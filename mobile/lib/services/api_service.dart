@@ -1,0 +1,232 @@
+import 'package:dio/dio.dart';
+import 'package:flutter_riverpod/flutter_riverpod.dart';
+import 'package:flutter_secure_storage/flutter_secure_storage.dart';
+
+/// Configuration de l'API
+class ApiConfig {
+  static const String baseUrl = 'http://localhost:3000'; // À changer en production
+  static const Duration connectTimeout = Duration(seconds: 30);
+  static const Duration receiveTimeout = Duration(seconds: 30);
+}
+
+/// Provider pour le service API
+final apiServiceProvider = Provider<ApiService>((ref) {
+  return ApiService();
+});
+
+/// Service principal pour les appels API
+class ApiService {
+  late final Dio _dio;
+  final FlutterSecureStorage _storage = const FlutterSecureStorage();
+
+  ApiService() {
+    _dio = Dio(BaseOptions(
+      baseUrl: ApiConfig.baseUrl,
+      connectTimeout: ApiConfig.connectTimeout,
+      receiveTimeout: ApiConfig.receiveTimeout,
+      headers: {
+        'Content-Type': 'application/json',
+        'Accept': 'application/json',
+      },
+    ));
+
+    // Intercepteur pour ajouter le token JWT
+    _dio.interceptors.add(InterceptorsWrapper(
+      onRequest: (options, handler) async {
+        final token = await _storage.read(key: 'jwt_token');
+        if (token != null) {
+          options.headers['Authorization'] = 'Bearer $token';
+        }
+        return handler.next(options);
+      },
+      onError: (error, handler) {
+        // Gérer les erreurs d'authentification (401)
+        if (error.response?.statusCode == 401) {
+          // TODO: Rediriger vers la page de connexion
+        }
+        return handler.next(error);
+      },
+    ));
+  }
+
+  // ==================== AUTH ====================
+
+  /// Inscription d'un nouvel utilisateur
+  Future<Map<String, dynamic>> register({
+    required String phoneNumber,
+    required String fullName,
+    required String pin,
+  }) async {
+    final response = await _dio.post('/auth/register', data: {
+      'phone_number': phoneNumber,
+      'full_name': fullName,
+      'pin': pin,
+    });
+    return response.data;
+  }
+
+  /// Connexion d'un utilisateur
+  Future<Map<String, dynamic>> login({
+    required String phoneNumber,
+    required String pin,
+  }) async {
+    final response = await _dio.post('/auth/login', data: {
+      'phone_number': phoneNumber,
+      'pin': pin,
+    });
+
+    // Sauvegarder le token JWT
+    if (response.data['access_token'] != null) {
+      await _storage.write(
+        key: 'jwt_token',
+        value: response.data['access_token'],
+      );
+    }
+
+    return response.data;
+  }
+
+  /// Vérification OTP
+  Future<Map<String, dynamic>> verifyOtp({
+    required String phoneNumber,
+    required String otp,
+  }) async {
+    final response = await _dio.post('/auth/verify-otp', data: {
+      'phone_number': phoneNumber,
+      'otp': otp,
+    });
+    return response.data;
+  }
+
+  /// Déconnexion
+  Future<void> logout() async {
+    await _storage.delete(key: 'jwt_token');
+  }
+
+  // ==================== USER ====================
+
+  /// Récupérer le profil de l'utilisateur connecté
+  Future<Map<String, dynamic>> getProfile() async {
+    final response = await _dio.get('/users/me');
+    return response.data;
+  }
+
+  /// Mettre à jour le PIN
+  Future<Map<String, dynamic>> updatePin({
+    required String currentPin,
+    required String newPin,
+  }) async {
+    final response = await _dio.patch('/users/update-pin', data: {
+      'current_pin': currentPin,
+      'new_pin': newPin,
+    });
+    return response.data;
+  }
+
+  // ==================== TONTINES ====================
+
+  /// Créer une nouvelle tontine
+  Future<Map<String, dynamic>> createTontine({
+    required String name,
+    String? description,
+    required double amountPerMember,
+    required String frequency,
+    required String selectionMethod,
+  }) async {
+    final response = await _dio.post('/tontines', data: {
+      'name': name,
+      'description': description,
+      'amount_per_member': amountPerMember,
+      'frequency': frequency,
+      'selection_method': selectionMethod,
+    });
+    return response.data;
+  }
+
+  /// Lister les tontines de l'utilisateur
+  Future<List<dynamic>> getTontines() async {
+    final response = await _dio.get('/tontines');
+    return response.data;
+  }
+
+  /// Détails d'une tontine
+  Future<Map<String, dynamic>> getTontineDetails(String id) async {
+    final response = await _dio.get('/tontines/$id');
+    return response.data;
+  }
+
+  /// Rejoindre une tontine
+  Future<Map<String, dynamic>> joinTontine(String inviteCode) async {
+    final response = await _dio.post('/tontines/join', data: {
+      'invite_code': inviteCode,
+    });
+    return response.data;
+  }
+
+  /// Démarrer une tontine (admin uniquement)
+  Future<Map<String, dynamic>> startTontine(String id) async {
+    final response = await _dio.post('/tontines/$id/start');
+    return response.data;
+  }
+
+  // ==================== CYCLES ====================
+
+  /// Détails d'un cycle
+  Future<Map<String, dynamic>> getCycleDetails(String cycleId) async {
+    final response = await _dio.get('/cycles/$cycleId');
+    return response.data;
+  }
+
+  // ==================== PAYMENTS ====================
+
+  /// Initier une cotisation
+  Future<Map<String, dynamic>> initiateContribution({
+    required String cycleId,
+    required double amount,
+    required String phoneNumber,
+    required String pin,
+  }) async {
+    final response = await _dio.post('/payments/contribute', data: {
+      'cycleId': cycleId,
+      'userId': 'me', // Backend should derive from token or be passed
+      'amount': amount,
+      'phoneNumber': phoneNumber,
+      'pin': pin,
+    });
+    return response.data;
+  }
+
+  /// Initier le versement du pot
+  Future<Map<String, dynamic>> initiatePayout({
+    required String cycleId,
+    required String beneficiaryId,
+    required double totalAmount,
+    required String phoneNumber,
+    required int memberCount,
+    required String pin,
+  }) async {
+    final response = await _dio.post('/payments/payout', data: {
+      'cycleId': cycleId,
+      'beneficiaryId': beneficiaryId,
+      'totalAmount': totalAmount,
+      'phoneNumber': phoneNumber,
+      'memberCount': memberCount,
+      'pin': pin,
+    });
+    return response.data;
+  }
+
+  /// Estimer les frais
+  Future<Map<String, dynamic>> estimateFees({
+    required double amount,
+    required String type,
+    required int memberCount,
+  }) async {
+    final response = await _dio.get('/payments/estimate-fees', queryParameters: {
+      'amount': amount.toString(),
+      'type': type,
+      'memberCount': memberCount.toString(),
+    });
+    return response.data;
+  }
+}
