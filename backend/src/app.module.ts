@@ -1,6 +1,25 @@
 import { Module } from '@nestjs/common';
 import { ConfigModule, ConfigService } from '@nestjs/config';
 import { TypeOrmModule } from '@nestjs/typeorm';
+
+// Polyfill pour Node.js 18 (NestJS 11 compat)
+if (typeof global.crypto === 'undefined' || !global.crypto.randomUUID) {
+  // eslint-disable-next-line @typescript-eslint/no-var-requires
+  const crypto = require('crypto');
+  if (typeof global.crypto === 'undefined') {
+    Object.defineProperty(global, 'crypto', {
+      value: {
+        getRandomValues: (arr: any) => crypto.randomBytes(arr.length),
+        randomUUID: () => crypto.randomUUID(),
+      },
+      writable: true,
+      configurable: true,
+    });
+  } else {
+    (global.crypto as any).randomUUID = () => crypto.randomUUID();
+  }
+}
+
 import { AppController } from './app.controller';
 import { AppService } from './app.service';
 import { User } from './common/entities/user.entity';

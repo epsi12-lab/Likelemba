@@ -13,10 +13,11 @@ import {
 export class MockPaymentProvider implements IPaymentProvider {
   private readonly logger = new Logger(MockPaymentProvider.name);
 
-  // Taux de succès simulé (90% de succès par défaut)
-  private readonly successRate = 0.9;
+  // Taux de succès simulé (100% pour les tests E2E par défaut)
+  private readonly successRate = 1.0;
 
-  // Frais simulés de l'agrégateur (2% pour collecte, 2.5% pour décaissement)
+  // Frais simulés de l'agrégateur (2$ fixe pour simplifier les tests e2e, sinon % par défaut)
+  private readonly fixedFee = 2.0;
   private readonly collectFeeRate = 0.02;
   private readonly payoutFeeRate = 0.025;
 
@@ -34,8 +35,10 @@ export class MockPaymentProvider implements IPaymentProvider {
       `[MOCK] Initiation cotisation: ${params.amount}$ de ${params.phoneNumber}`,
     );
 
-    // Simule un délai réseau (500ms à 2s)
-    await this.simulateNetworkDelay();
+    // Pas de délai pendant les tests E2E pour éviter les timeouts
+    if (process.env.NODE_ENV !== 'test') {
+      await this.simulateNetworkDelay();
+    }
 
     // Génère une référence de transaction simulée
     const mockRef = this.generateMockReference('CONTRIB');
@@ -80,8 +83,10 @@ export class MockPaymentProvider implements IPaymentProvider {
       `[MOCK] Détail: Frais Likelemba: ${params.likelembaFee}$, Frais agrégateur: ${params.aggregatorFee}$`,
     );
 
-    // Simule un délai réseau
-    await this.simulateNetworkDelay();
+    // Pas de délai pendant les tests E2E
+    if (process.env.NODE_ENV !== 'test') {
+      await this.simulateNetworkDelay();
+    }
 
     // Génère une référence de transaction simulée
     const mockRef = this.generateMockReference('PAYOUT');
@@ -136,6 +141,10 @@ export class MockPaymentProvider implements IPaymentProvider {
    * Estime les frais de l'agrégateur pour un montant donné
    */
   estimateFee(amount: number, type: 'CONTRIBUTION' | 'PAYOUT'): number {
+    // Pendant les tests E2E, on utilise un frais fixe pour la prévisibilité
+    if (process.env.NODE_ENV === 'test') {
+      return this.fixedFee;
+    }
     const rate = type === 'CONTRIBUTION' ? this.collectFeeRate : this.payoutFeeRate;
     const fee = Math.round(amount * rate * 100) / 100; // Arrondi à 2 décimales
     return fee;

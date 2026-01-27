@@ -2,15 +2,31 @@ import { Controller, Post, Get, Body, UseGuards, Request, Param } from '@nestjs/
 import { AuthGuard } from '@nestjs/passport';
 import { TontinesService } from './tontines.service';
 import { CreateTontineDto } from './dto/create-tontine.dto';
+import { CyclesService } from '../cycles/cycles.service';
 
 @Controller('tontines')
 @UseGuards(AuthGuard('jwt'))
 export class TontinesController {
-  constructor(private tontinesService: TontinesService) {}
+  constructor(
+    private tontinesService: TontinesService,
+    private cyclesService: CyclesService,
+  ) {}
 
   @Post()
   create(@Body() createTontineDto: CreateTontineDto, @Request() req: any) {
     return this.tontinesService.create(createTontineDto, req.user.userId);
+  }
+
+  @Post('join')
+  join(@Body() body: { tontineId: string }, @Request() req: any) {
+    // Dans le MVP réel, on utiliserait un inviteCode, ici on simplifie pour le test
+    return this.tontinesService.join(body.tontineId, req.user.userId);
+  }
+
+  @Post(':id/start')
+  async start(@Param('id') id: string) {
+    // Logique simplifiée : démarre la tontine et crée le premier cycle
+    return this.cyclesService.createInitialCycle(id);
   }
 
   @Get()

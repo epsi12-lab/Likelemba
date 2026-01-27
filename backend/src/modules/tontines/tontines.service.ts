@@ -35,6 +35,28 @@ export class TontinesService {
     return savedTontine;
   }
 
+  async join(tontineId: string, userId: string): Promise<Membership> {
+    // Vérifier si déjà membre
+    const existing = await this.membershipRepository.findOne({
+      where: { tontine_id: tontineId, user_id: userId },
+    });
+    if (existing) return existing;
+
+    // Compter les membres actuels pour définir la position
+    const count = await this.membershipRepository.count({
+      where: { tontine_id: tontineId },
+    });
+
+    const membership = this.membershipRepository.create({
+      tontine_id: tontineId,
+      user_id: userId,
+      role: MembershipRole.MEMBER,
+      position: count + 1,
+    });
+
+    return this.membershipRepository.save(membership);
+  }
+
   async findAll(userId: string): Promise<Tontine[]> {
     // Trouver toutes les tontines où l'utilisateur est membre
     const memberships = await this.membershipRepository.find({
