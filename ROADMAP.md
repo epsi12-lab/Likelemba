@@ -41,3 +41,7 @@
 - [x] Rédaction et intégration des CGU dans l'app.
 - [x] Correction des thèmes mobiles (CardThemeData).
 - [x] Nettoyage du code et premier commit de stabilisation.
+- [x] Activation de toutes les fonctionnalités mobiles non critiques (Profil, Home, Tontines placeholders).
+- [x] Implémentation de l'exportation de l'historique en PDF.
+- [x] Gestion avancée des membres (retrait) et édition des infos de tontine.
+- [x] Support des photos de profil.

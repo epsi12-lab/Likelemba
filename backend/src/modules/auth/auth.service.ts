@@ -82,4 +82,32 @@ export class AuthService {
       },
     };
   }
+
+  async requestResetPin(phoneNumber: string) {
+    const user = await this.userRepository.findOne({ where: { phone_number: phoneNumber } });
+    if (!user) {
+      throw new UnauthorizedException('User not found');
+    }
+    // Simulation d'envoi OTP
+    console.log(`OTP pour réinitialisation PIN envoyé au ${phoneNumber}: 1234`);
+    return { message: 'OTP sent' };
+  }
+
+  async resetPin(phoneNumber: string, otp: string, newPin: string) {
+    // Dans le MVP, on accepte n'importe quel OTP pour le test, idéalement on valide
+    if (otp !== '1234') {
+      throw new UnauthorizedException('Invalid OTP');
+    }
+
+    const user = await this.userRepository.findOne({ where: { phone_number: phoneNumber } });
+    if (!user) {
+      throw new UnauthorizedException('User not found');
+    }
+
+    const salt = await bcrypt.genSalt();
+    user.pin_hash = await bcrypt.hash(newPin, salt);
+    await this.userRepository.save(user);
+
+    return { message: 'PIN reset successful' };
+  }
 }

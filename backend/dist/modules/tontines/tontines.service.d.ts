@@ -10,4 +10,6 @@ export declare class TontinesService {
     join(tontineId: string, userId: string): Promise<Membership>;
     findAll(userId: string): Promise<Tontine[]>;
     findOne(id: string): Promise<Tontine>;
+    update(id: string, userId: string, updateData: Partial<CreateTontineDto>): Promise<Tontine>;
+    removeMember(tontineId: string, adminId: string, memberId: string): Promise<void>;
 }

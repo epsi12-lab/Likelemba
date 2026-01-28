@@ -40,6 +40,12 @@ let TontinesController = class TontinesController {
     findOne(id) {
         return this.tontinesService.findOne(id);
     }
+    update(id, updateData, req) {
+        return this.tontinesService.update(id, req.user.userId, updateData);
+    }
+    removeMember(id, memberId, req) {
+        return this.tontinesService.removeMember(id, req.user.userId, memberId);
+    }
 };
 exports.TontinesController = TontinesController;
 __decorate([
@@ -79,6 +85,24 @@ __decorate([
     __metadata("design:paramtypes", [String]),
     __metadata("design:returntype", void 0)
 ], TontinesController.prototype, "findOne", null);
+__decorate([
+    (0, common_1.Patch)(':id'),
+    __param(0, (0, common_1.Param)('id')),
+    __param(1, (0, common_1.Body)()),
+    __param(2, (0, common_1.Request)()),
+    __metadata("design:type", Function),
+    __metadata("design:paramtypes", [String, Object, Object]),
+    __metadata("design:returntype", void 0)
+], TontinesController.prototype, "update", null);
+__decorate([
+    (0, common_1.Delete)(':id/members/:memberId'),
+    __param(0, (0, common_1.Param)('id')),
+    __param(1, (0, common_1.Param)('memberId')),
+    __param(2, (0, common_1.Request)()),
+    __metadata("design:type", Function),
+    __metadata("design:paramtypes", [String, String, Object]),
+    __metadata("design:returntype", void 0)
+], TontinesController.prototype, "removeMember", null);
 exports.TontinesController = TontinesController = __decorate([
     (0, common_1.Controller)('tontines'),
     (0, common_1.UseGuards)((0, passport_1.AuthGuard)('jwt')),

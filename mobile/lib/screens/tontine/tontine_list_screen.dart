@@ -1,54 +1,58 @@
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
+import '../../providers/user_provider.dart';
 
 class TontineListScreen extends ConsumerWidget {
   const TontineListScreen({super.key});
 
   @override
   Widget build(BuildContext context, WidgetRef ref) {
-    // TODO: Remplacer par les vraies données via provider
-    final tontines = [
-      {
-        'id': '1',
-        'name': 'Famille Mbote',
-        'members': 8,
-        'amount': 50,
-        'frequency': 'Hebdomadaire',
-        'status': 'ACTIVE',
-        'isAdmin': true,
-      },
-      {
-        'id': '2',
-        'name': 'Collègues Bureau',
-        'members': 10,
-        'amount': 100,
-        'frequency': 'Mensuel',
-        'status': 'ACTIVE',
-        'isAdmin': false,
-      },
-      {
-        'id': '3',
-        'name': 'Amis Université',
-        'members': 6,
-        'amount': 25,
-        'frequency': 'Hebdomadaire',
-        'status': 'PENDING',
-        'isAdmin': true,
-      },
-    ];
+    final tontinesAsync = ref.watch(userTontinesProvider);
 
     return Scaffold(
       appBar: AppBar(
         title: const Text('Mes Tontines'),
       ),
-      body: ListView.builder(
-        padding: const EdgeInsets.all(16),
-        itemCount: tontines.length,
-        itemBuilder: (context, index) {
-          final tontine = tontines[index];
-          return _buildTontineCard(context, tontine);
-        },
+      body: tontinesAsync.when(
+        data: (tontines) => tontines.isEmpty
+            ? Center(
+                child: Column(
+                  mainAxisAlignment: MainAxisAlignment.center,
+                  children: [
+                    const Icon(Icons.groups_outlined, size: 64, color: Colors.grey),
+                    const SizedBox(height: 16),
+                    const Text('Vous n\'avez pas encore de tontine'),
+                    const SizedBox(height: 24),
+                    ElevatedButton(
+                      onPressed: () => context.goNamed('create-tontine'),
+                      child: const Text('Créer ma première tontine'),
+                    ),
+                  ],
+                ),
+              )
+            : ListView.builder(
+                padding: const EdgeInsets.all(16),
+                itemCount: tontines.length,
+                itemBuilder: (context, index) {
+                  final tontine = tontines[index];
+                  return _buildTontineCard(context, tontine);
+                },
+              ),
+        loading: () => const Center(child: CircularProgressIndicator()),
+        error: (error, stack) => Center(
+          child: Column(
+            mainAxisAlignment: MainAxisAlignment.center,
+            children: [
+              Text('Erreur: $error'),
+              const SizedBox(height: 16),
+              ElevatedButton(
+                onPressed: () => ref.refresh(userTontinesProvider),
+                child: const Text('Réessayer'),
+              ),
+            ],
+          ),
+        ),
       ),
       floatingActionButton: FloatingActionButton.extended(
         onPressed: () => context.goNamed('create-tontine'),
@@ -59,8 +63,9 @@ class TontineListScreen extends ConsumerWidget {
   }
 
   Widget _buildTontineCard(BuildContext context, Map<String, dynamic> tontine) {
-    final isActive = tontine['status'] == 'ACTIVE';
-    final isAdmin = tontine['isAdmin'] as bool;
+    final status = tontine['status'] as String;
+    final isActive = status == 'ACTIVE';
+    // final isAdmin = tontine['isAdmin'] as bool? ?? false; // Le backend doit renvoyer cette info ou on la déduit
 
     return Card(
       margin: const EdgeInsets.only(bottom: 16),
@@ -93,43 +98,19 @@ class TontineListScreen extends ConsumerWidget {
                     child: Column(
                       crossAxisAlignment: CrossAxisAlignment.start,
                       children: [
-                        Row(
-                          children: [
-                            Text(
-                              tontine['name'] as String,
-                              style: Theme.of(context).textTheme.titleMedium,
-                            ),
-                            if (isAdmin) ...[
-                              const SizedBox(width: 8),
-                              Container(
-                                padding: const EdgeInsets.symmetric(
-                                  horizontal: 8,
-                                  vertical: 2,
-                                ),
-                                decoration: BoxDecoration(
-                                  color: Theme.of(context).colorScheme.primary,
-                                  borderRadius: BorderRadius.circular(12),
-                                ),
-                                child: const Text(
-                                  'Admin',
-                                  style: TextStyle(
-                                    color: Colors.white,
-                                    fontSize: 10,
-                                  ),
-                                ),
-                              ),
-                            ],
-                          ],
+                        Text(
+                          tontine['name'] as String,
+                          style: Theme.of(context).textTheme.titleMedium,
                         ),
                         const SizedBox(height: 4),
                         Text(
-                          '${tontine['members']} membres • ${tontine['frequency']}',
+                          tontine['frequency'] as String,
                           style: Theme.of(context).textTheme.bodySmall,
                         ),
                       ],
                     ),
                   ),
-                  _buildStatusChip(context, tontine['status'] as String),
+                  _buildStatusChip(context, status),
                 ],
               ),
               const SizedBox(height: 16),
@@ -142,19 +123,19 @@ class TontineListScreen extends ConsumerWidget {
                     context,
                     icon: Icons.attach_money,
                     label: 'Cotisation',
-                    value: '\$${tontine['amount']}',
-                  ),
-                  _buildInfoItem(
-                    context,
-                    icon: Icons.people,
-                    label: 'Membres',
-                    value: '${tontine['members']}',
+                    value: '\$${tontine['amount_per_member']}',
                   ),
                   _buildInfoItem(
                     context,
                     icon: Icons.calendar_today,
                     label: 'Fréquence',
                     value: (tontine['frequency'] as String).substring(0, 4),
+                  ),
+                  _buildInfoItem(
+                    context,
+                    icon: Icons.settings_suggest,
+                    label: 'Méthode',
+                    value: tontine['selection_method'] as String,
                   ),
                 ],
               ),

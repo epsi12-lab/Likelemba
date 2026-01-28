@@ -25,4 +25,10 @@ export declare class AuthService {
     }>;
     validatePin(userId: string, pin: string): Promise<boolean>;
     private generateToken;
+    requestResetPin(phoneNumber: string): Promise<{
+        message: string;
+    }>;
+    resetPin(phoneNumber: string, otp: string, newPin: string): Promise<{
+        message: string;
+    }>;
 }

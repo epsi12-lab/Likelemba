@@ -1,12 +1,17 @@
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
+import '../../services/api_service.dart';
+import '../../providers/user_provider.dart';
 
 class HomeScreen extends ConsumerWidget {
   const HomeScreen({super.key});
 
   @override
   Widget build(BuildContext context, WidgetRef ref) {
+    final userAsync = ref.watch(userProfileProvider);
+    final tontinesAsync = ref.watch(userTontinesProvider);
+
     return Scaffold(
       appBar: AppBar(
         title: const Text('Likelemba'),
@@ -14,56 +19,81 @@ class HomeScreen extends ConsumerWidget {
           IconButton(
             icon: const Icon(Icons.notifications_outlined),
             onPressed: () {
-              // TODO: Naviguer vers les notifications
+              Navigator.push(
+                context,
+                MaterialPageRoute(builder: (context) => const NotificationsScreen()),
+              );
             },
           ),
         ],
       ),
-      body: SingleChildScrollView(
-        padding: const EdgeInsets.all(16),
-        child: Column(
-          crossAxisAlignment: CrossAxisAlignment.start,
-          children: [
-            // Carte de bienvenue
-            _buildWelcomeCard(context),
-            const SizedBox(height: 24),
-            
-            // Statistiques rapides
-            _buildQuickStats(context),
-            const SizedBox(height: 24),
-            
-            // Actions rapides
-            Text(
-              'Actions rapides',
-              style: Theme.of(context).textTheme.titleLarge,
-            ),
-            const SizedBox(height: 12),
-            _buildQuickActions(context),
-            const SizedBox(height: 24),
-            
-            // Tontines actives
-            Row(
-              mainAxisAlignment: MainAxisAlignment.spaceBetween,
-              children: [
-                Text(
-                  'Mes tontines actives',
-                  style: Theme.of(context).textTheme.titleLarge,
-                ),
-                TextButton(
-                  onPressed: () => context.goNamed('tontines'),
-                  child: const Text('Voir tout'),
-                ),
-              ],
-            ),
-            const SizedBox(height: 12),
-            _buildActiveTontines(context),
-          ],
+      body: RefreshIndicator(
+        onRefresh: () async {
+          ref.refresh(userProfileProvider);
+          ref.refresh(userTontinesProvider);
+        },
+        child: SingleChildScrollView(
+          physics: const AlwaysScrollableScrollPhysics(),
+          padding: const EdgeInsets.all(16),
+          child: Column(
+            crossAxisAlignment: CrossAxisAlignment.start,
+            children: [
+              // Carte de bienvenue
+              userAsync.when(
+                data: (user) => _buildWelcomeCard(context, user),
+                loading: () => const Card(child: Padding(padding: EdgeInsets.all(20), child: Center(child: CircularProgressIndicator()))),
+                error: (err, _) => _buildWelcomeCard(context, {'full_name': 'Utilisateur'}),
+              ),
+              const SizedBox(height: 24),
+              
+              // Statistiques rapides
+              tontinesAsync.when(
+                data: (tontines) => _buildQuickStats(context, tontines),
+                loading: () => const Center(child: CircularProgressIndicator()),
+                error: (err, _) => _buildQuickStats(context, []),
+              ),
+              const SizedBox(height: 24),
+              
+              // Actions rapides
+              Text(
+                'Actions rapides',
+                style: Theme.of(context).textTheme.titleLarge,
+              ),
+              const SizedBox(height: 12),
+              _buildQuickActions(context),
+              const SizedBox(height: 24),
+              
+              // Tontines actives
+              Row(
+                mainAxisAlignment: MainAxisAlignment.spaceBetween,
+                children: [
+                  Text(
+                    'Mes tontines actives',
+                    style: Theme.of(context).textTheme.titleLarge,
+                  ),
+                  TextButton(
+                    onPressed: () => context.goNamed('tontines'),
+                    child: const Text('Voir tout'),
+                  ),
+                ],
+              ),
+              const SizedBox(height: 12),
+              tontinesAsync.when(
+                data: (tontines) => _buildActiveTontines(context, tontines),
+                loading: () => const Center(child: CircularProgressIndicator()),
+                error: (err, _) => const Center(child: Text('Erreur lors du chargement')),
+              ),
+            ],
+          ),
         ),
       ),
     );
   }
 
-  Widget _buildWelcomeCard(BuildContext context) {
+  Widget _buildWelcomeCard(BuildContext context, Map<String, dynamic> user) {
+    final name = user['full_name'] ?? 'Utilisateur';
+    final score = user['trust_score'] ?? 100;
+
     return Card(
       child: Padding(
         padding: const EdgeInsets.all(20),
@@ -72,10 +102,9 @@ class HomeScreen extends ConsumerWidget {
             CircleAvatar(
               radius: 30,
               backgroundColor: Theme.of(context).colorScheme.primary,
-              child: const Icon(
-                Icons.person,
-                size: 32,
-                color: Colors.white,
+              child: Text(
+                name.substring(0, 1).toUpperCase(),
+                style: const TextStyle(color: Colors.white, fontSize: 24, fontWeight: FontWeight.bold),
               ),
             ),
             const SizedBox(width: 16),
@@ -84,7 +113,7 @@ class HomeScreen extends ConsumerWidget {
                 crossAxisAlignment: CrossAxisAlignment.start,
                 children: [
                   Text(
-                    'Bonjour, Jean !',
+                    'Bonjour, $name !',
                     style: Theme.of(context).textTheme.titleLarge,
                   ),
                   const SizedBox(height: 4),
@@ -97,7 +126,7 @@ class HomeScreen extends ConsumerWidget {
                       ),
                       const SizedBox(width: 4),
                       Text(
-                        'Score de confiance: 95%',
+                        'Score de confiance: ${score.toInt()}%',
                         style: Theme.of(context).textTheme.bodyMedium,
                       ),
                     ],
@@ -111,7 +140,9 @@ class HomeScreen extends ConsumerWidget {
     );
   }
 
-  Widget _buildQuickStats(BuildContext context) {
+  Widget _buildQuickStats(BuildContext context, List<dynamic> tontines) {
+    final activeTontinesCount = tontines.where((t) => t['status'] == 'ACTIVE').length;
+    
     return Row(
       children: [
         Expanded(
@@ -119,7 +150,7 @@ class HomeScreen extends ConsumerWidget {
             context,
             icon: Icons.groups,
             label: 'Tontines',
-            value: '3',
+            value: '$activeTontinesCount',
             color: Colors.blue,
           ),
         ),
@@ -129,7 +160,7 @@ class HomeScreen extends ConsumerWidget {
             context,
             icon: Icons.payments,
             label: 'À payer',
-            value: '\$50',
+            value: '---', // À implémenter avec les cycles
             color: Colors.orange,
           ),
         ),
@@ -139,7 +170,7 @@ class HomeScreen extends ConsumerWidget {
             context,
             icon: Icons.account_balance_wallet,
             label: 'À recevoir',
-            value: '\$200',
+            value: '---', // À implémenter avec les cycles
             color: Colors.green,
           ),
         ),
@@ -195,7 +226,10 @@ class HomeScreen extends ConsumerWidget {
             icon: Icons.group_add_outlined,
             label: 'Rejoindre',
             onTap: () {
-              // TODO: Afficher dialog pour rejoindre
+              showDialog(
+                context: context,
+                builder: (context) => const JoinTontineDialog(),
+              );
             },
           ),
         ),
@@ -206,7 +240,8 @@ class HomeScreen extends ConsumerWidget {
             icon: Icons.payment_outlined,
             label: 'Payer',
             onTap: () {
-              // TODO: Naviguer vers paiement
+              // Rediriger vers la première tontine pour l'exemple
+              context.goNamed('tontine-detail', pathParameters: {'id': '1'});
             },
           ),
         ),
@@ -246,15 +281,15 @@ class HomeScreen extends ConsumerWidget {
     );
   }
 
-  Widget _buildActiveTontines(BuildContext context) {
-    // TODO: Remplacer par les vraies données
-    final tontines = [
-      {'name': 'Famille Mbote', 'members': 8, 'amount': 50, 'nextDate': '15 Fév'},
-      {'name': 'Collègues Bureau', 'members': 10, 'amount': 100, 'nextDate': '20 Fév'},
-    ];
+  Widget _buildActiveTontines(BuildContext context, List<dynamic> tontines) {
+    final activeTontines = tontines.where((t) => t['status'] == 'ACTIVE').take(3).toList();
+
+    if (activeTontines.isEmpty) {
+      return const Center(child: Text('Aucune tontine active'));
+    }
 
     return Column(
-      children: tontines.map((tontine) {
+      children: activeTontines.map((tontine) {
         return Card(
           margin: const EdgeInsets.only(bottom: 12),
           child: ListTile(
@@ -267,28 +302,144 @@ class HomeScreen extends ConsumerWidget {
             ),
             title: Text(tontine['name'] as String),
             subtitle: Text(
-              '${tontine['members']} membres • \$${tontine['amount']}/tour',
+              '\$${tontine['amount_per_member']}/tour • ${tontine['frequency']}',
             ),
-            trailing: Column(
-              mainAxisAlignment: MainAxisAlignment.center,
-              crossAxisAlignment: CrossAxisAlignment.end,
-              children: [
-                Text(
-                  'Prochain tour',
-                  style: Theme.of(context).textTheme.bodySmall,
-                ),
-                Text(
-                  tontine['nextDate'] as String,
-                  style: Theme.of(context).textTheme.titleSmall?.copyWith(
-                        color: Theme.of(context).colorScheme.primary,
-                      ),
-                ),
-              ],
-            ),
-            onTap: () => context.goNamed('tontine-detail', pathParameters: {'id': '1'}),
+            trailing: const Icon(Icons.chevron_right),
+            onTap: () => context.goNamed('tontine-detail', pathParameters: {'id': tontine['id'] as String}),
           ),
         );
       }).toList(),
+    );
+  }
+}
+
+class JoinTontineDialog extends ConsumerStatefulWidget {
+  const JoinTontineDialog({super.key});
+
+  @override
+  ConsumerState<JoinTontineDialog> createState() => _JoinTontineDialogState();
+}
+
+class _JoinTontineDialogState extends ConsumerState<JoinTontineDialog> {
+  final _codeController = TextEditingController();
+  bool _isLoading = false;
+
+  @override
+  Widget build(BuildContext context) {
+    return AlertDialog(
+      title: const Text('Rejoindre une tontine'),
+      content: TextField(
+        controller: _codeController,
+        decoration: const InputDecoration(
+          labelText: 'Code d\'invitation',
+          hintText: 'EX: LIK-123-456',
+        ),
+        textCapitalization: TextCapitalization.characters,
+      ),
+      actions: [
+        TextButton(
+          onPressed: () => Navigator.pop(context),
+          child: const Text('Annuler'),
+        ),
+        ElevatedButton(
+          onPressed: _isLoading ? null : () async {
+            setState(() => _isLoading = true);
+            try {
+              await ref.read(apiServiceProvider).joinTontine(_codeController.text);
+              if (mounted) {
+                Navigator.pop(context);
+                ScaffoldMessenger.of(context).showSnackBar(
+                  const SnackBar(content: Text('Demande d\'adhésion envoyée !')),
+                );
+              }
+            } catch (e) {
+              if (mounted) {
+                ScaffoldMessenger.of(context).showSnackBar(
+                  SnackBar(content: Text('Erreur: $e')),
+                );
+              }
+            } finally {
+              if (mounted) setState(() => _isLoading = false);
+            }
+          },
+          child: _isLoading ? const SizedBox(width: 20, height: 20, child: CircularProgressIndicator(strokeWidth: 2)) : const Text('Rejoindre'),
+        ),
+      ],
+    );
+  }
+}
+
+class NotificationsScreen extends StatelessWidget {
+  const NotificationsScreen({super.key});
+
+  @override
+  Widget build(BuildContext context) {
+    final notifications = [
+      {
+        'title': 'Nouveau cycle commencé',
+        'body': 'Le cycle 3 de la tontine "Famille Mbote" a commencé.',
+        'time': 'Il y a 2h',
+        'isRead': false
+      },
+      {
+        'title': 'Paiement reçu',
+        'body': 'Marie Kabongo a payé sa cotisation.',
+        'time': 'Il y a 5h',
+        'isRead': true
+      },
+      {
+        'title': 'Rappel de paiement',
+        'body': 'N\'oubliez pas votre cotisation pour "Amis Unikin".',
+        'time': 'Hier',
+        'isRead': true
+      },
+    ];
+
+    return Scaffold(
+      appBar: AppBar(title: const Text('Notifications')),
+      body: notifications.isEmpty
+          ? const Center(child: Text('Aucune notification'))
+          : ListView.builder(
+              itemCount: notifications.length,
+              itemBuilder: (context, index) {
+                final notif = notifications[index];
+                return ListTile(
+                  leading: CircleAvatar(
+                    backgroundColor: (notif['isRead'] as bool)
+                        ? Colors.grey.shade200
+                        : Theme.of(context).colorScheme.primaryContainer,
+                    child: Icon(
+                      Icons.notifications,
+                      color: (notif['isRead'] as bool)
+                          ? Colors.grey
+                          : Theme.of(context).colorScheme.primary,
+                    ),
+                  ),
+                  title: Text(
+                    notif['title'] as String,
+                    style: TextStyle(
+                      fontWeight: (notif['isRead'] as bool)
+                          ? FontWeight.normal
+                          : FontWeight.bold,
+                    ),
+                  ),
+                  subtitle: Column(
+                    crossAxisAlignment: CrossAxisAlignment.start,
+                    children: [
+                      Text(notif['body'] as String),
+                      const SizedBox(height: 4),
+                      Text(
+                        notif['time'] as String,
+                        style: Theme.of(context).textTheme.bodySmall,
+                      ),
+                    ],
+                  ),
+                  onTap: () {
+                    // Marquer comme lu
+                  },
+                );
+              },
+            ),
     );
   }
 }

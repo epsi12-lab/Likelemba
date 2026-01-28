@@ -20,4 +20,10 @@ export declare class AuthController {
             full_name: string;
         };
     }>;
+    requestResetPin(phoneNumber: string): Promise<{
+        message: string;
+    }>;
+    resetPin(phoneNumber: string, otp: string, newPin: string): Promise<{
+        message: string;
+    }>;
 }

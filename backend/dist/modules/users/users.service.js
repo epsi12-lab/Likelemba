@@ -29,6 +29,14 @@ let UsersService = class UsersService {
         }
         return user;
     }
+    async updateProfile(id, updateData) {
+        const user = await this.findOne(id);
+        if (updateData.full_name)
+            user.full_name = updateData.full_name;
+        if (updateData.profile_photo_url)
+            user.profile_photo_url = updateData.profile_photo_url;
+        return this.userRepository.save(user);
+    }
 };
 exports.UsersService = UsersService;
 exports.UsersService = UsersService = __decorate([

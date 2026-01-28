@@ -17,6 +17,7 @@ let User = class User {
     full_name;
     pin_hash;
     trust_score;
+    profile_photo_url;
     created_at;
     updated_at;
 };
@@ -41,6 +42,10 @@ __decorate([
     (0, typeorm_1.Column)({ type: 'float', default: 100 }),
     __metadata("design:type", Number)
 ], User.prototype, "trust_score", void 0);
+__decorate([
+    (0, typeorm_1.Column)({ nullable: true }),
+    __metadata("design:type", String)
+], User.prototype, "profile_photo_url", void 0);
 __decorate([
     (0, typeorm_1.CreateDateColumn)(),
     __metadata("design:type", Date)

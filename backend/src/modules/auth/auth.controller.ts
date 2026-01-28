@@ -17,4 +17,20 @@ export class AuthController {
   login(@Body() loginDto: LoginDto) {
     return this.authService.login(loginDto);
   }
+
+  @Post('request-reset-pin')
+  @HttpCode(HttpStatus.OK)
+  requestResetPin(@Body('phone_number') phoneNumber: string) {
+    return this.authService.requestResetPin(phoneNumber);
+  }
+
+  @Post('reset-pin')
+  @HttpCode(HttpStatus.OK)
+  resetPin(
+    @Body('phone_number') phoneNumber: string,
+    @Body('otp') otp: string,
+    @Body('new_pin') newPin: string,
+  ) {
+    return this.authService.resetPin(phoneNumber, otp, newPin);
+  }
 }

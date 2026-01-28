@@ -1,6 +1,7 @@
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
+import '../../services/api_service.dart';
 
 class LoginScreen extends ConsumerStatefulWidget {
   const LoginScreen({super.key});
@@ -29,11 +30,18 @@ class _LoginScreenState extends ConsumerState<LoginScreen> {
     setState(() => _isLoading = true);
 
     try {
-      // TODO: Implémenter l'appel API de connexion
-      await Future.delayed(const Duration(seconds: 2)); // Simulation
+      final response = await ref.read(apiServiceProvider).login(
+            phoneNumber: _phoneController.text,
+            pin: _pinController.text,
+          );
       
       if (mounted) {
-        context.goNamed('home');
+        // Si l'utilisateur a besoin de vérifier son OTP
+        if (response['requires_otp'] == true) {
+           context.goNamed('otp', extra: _phoneController.text);
+        } else {
+           context.goNamed('home');
+        }
       }
     } catch (e) {
       if (mounted) {
@@ -135,6 +143,14 @@ class _LoginScreenState extends ConsumerState<LoginScreen> {
                 ),
                 
                 const SizedBox(height: 24),
+                
+                // Lien PIN oublié
+                TextButton(
+                  onPressed: () => context.pushNamed('forgot-pin'),
+                  child: const Text('Code PIN oublié ?'),
+                ),
+
+                const SizedBox(height: 8),
                 
                 // Bouton de connexion
                 ElevatedButton(

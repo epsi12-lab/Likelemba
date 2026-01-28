@@ -4,7 +4,9 @@ import 'package:flutter_secure_storage/flutter_secure_storage.dart';
 
 /// Configuration de l'API
 class ApiConfig {
-  static const String baseUrl = 'http://localhost:3000'; // À changer en production
+  // Pour l'émulateur Android, 10.0.2.2 pointe vers le localhost de la machine hôte.
+  // Si vous utilisez un appareil physique, remplacez par l'IP locale de votre PC (ex: 192.168.x.x).
+  static const String baseUrl = 'http://10.0.2.2:3000'; 
   static const Duration connectTimeout = Duration(seconds: 30);
   static const Duration receiveTimeout = Duration(seconds: 30);
 }
@@ -103,11 +105,47 @@ class ApiService {
     await _storage.delete(key: 'jwt_token');
   }
 
+  /// Demander la réinitialisation du PIN (envoi OTP)
+  Future<Map<String, dynamic>> requestResetPin({
+    required String phoneNumber,
+  }) async {
+    final response = await _dio.post('/auth/request-reset-pin', data: {
+      'phone_number': phoneNumber,
+    });
+    return response.data;
+  }
+
+  /// Réinitialiser le PIN avec OTP
+  Future<Map<String, dynamic>> resetPin({
+    required String phoneNumber,
+    required String otp,
+    required String newPin,
+  }) async {
+    final response = await _dio.post('/auth/reset-pin', data: {
+      'phone_number': phoneNumber,
+      'otp': otp,
+      'new_pin': newPin,
+    });
+    return response.data;
+  }
+
   // ==================== USER ====================
 
   /// Récupérer le profil de l'utilisateur connecté
   Future<Map<String, dynamic>> getProfile() async {
     final response = await _dio.get('/users/me');
+    return response.data;
+  }
+
+  /// Mettre à jour le profil
+  Future<Map<String, dynamic>> updateProfile({
+    String? fullName,
+    String? profilePhotoUrl,
+  }) async {
+    final response = await _dio.patch('/users/me', data: {
+      if (fullName != null) 'full_name': fullName,
+      if (profilePhotoUrl != null) 'profile_photo_url': profilePhotoUrl,
+    });
     return response.data;
   }
 
@@ -167,6 +205,17 @@ class ApiService {
   Future<Map<String, dynamic>> startTontine(String id) async {
     final response = await _dio.post('/tontines/$id/start');
     return response.data;
+  }
+
+  /// Mettre à jour une tontine (admin uniquement)
+  Future<Map<String, dynamic>> updateTontine(String id, Map<String, dynamic> data) async {
+    final response = await _dio.patch('/tontines/$id', data: data);
+    return response.data;
+  }
+
+  /// Retirer un membre d'une tontine (admin uniquement)
+  Future<void> removeMember(String tontineId, String memberId) async {
+    await _dio.delete('/tontines/$tontineId/members/$memberId');
   }
 
   // ==================== CYCLES ====================

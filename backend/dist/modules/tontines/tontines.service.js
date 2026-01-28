@@ -65,11 +65,49 @@ let TontinesService = class TontinesService {
         return memberships.map((m) => m.tontine);
     }
     async findOne(id) {
-        const tontine = await this.tontineRepository.findOne({ where: { id } });
+        const tontine = await this.tontineRepository.findOne({
+            where: { id },
+            relations: ['creator'],
+        });
         if (!tontine) {
             throw new common_1.NotFoundException('Tontine not found');
         }
+        const memberships = await this.membershipRepository.find({
+            where: { tontine_id: id },
+            relations: ['user'],
+            order: { position: 'ASC' },
+        });
+        tontine.members = memberships;
         return tontine;
+    }
+    async update(id, userId, updateData) {
+        const tontine = await this.findOne(id);
+        const membership = await this.membershipRepository.findOne({
+            where: { tontine_id: id, user_id: userId, role: membership_entity_1.MembershipRole.ADMIN },
+        });
+        if (!membership) {
+            throw new common_1.NotFoundException('Only admin can update tontine info');
+        }
+        Object.assign(tontine, updateData);
+        return this.tontineRepository.save(tontine);
+    }
+    async removeMember(tontineId, adminId, memberId) {
+        const adminMembership = await this.membershipRepository.findOne({
+            where: { tontine_id: tontineId, user_id: adminId, role: membership_entity_1.MembershipRole.ADMIN },
+        });
+        if (!adminMembership) {
+            throw new common_1.NotFoundException('Only admin can remove members');
+        }
+        if (adminId === memberId) {
+            throw new common_1.NotFoundException('Admin cannot remove themselves');
+        }
+        const memberMembership = await this.membershipRepository.findOne({
+            where: { tontine_id: tontineId, user_id: memberId },
+        });
+        if (!memberMembership) {
+            throw new common_1.NotFoundException('Member not found');
+        }
+        await this.membershipRepository.remove(memberMembership);
     }
 };
 exports.TontinesService = TontinesService;

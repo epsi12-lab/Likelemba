@@ -68,10 +68,66 @@ export class TontinesService {
   }
 
   async findOne(id: string): Promise<Tontine> {
-    const tontine = await this.tontineRepository.findOne({ where: { id } });
+    const tontine = await this.tontineRepository.findOne({
+      where: { id },
+      relations: ['creator'],
+    });
     if (!tontine) {
       throw new NotFoundException('Tontine not found');
     }
+
+    // Récupérer les membres
+    const memberships = await this.membershipRepository.find({
+      where: { tontine_id: id },
+      relations: ['user'],
+      order: { position: 'ASC' },
+    });
+
+    // On peut attacher les membres dynamiquement ou renvoyer un objet personnalisé
+    (tontine as any).members = memberships;
+    
     return tontine;
+  }
+
+  async update(id: string, userId: string, updateData: Partial<CreateTontineDto>): Promise<Tontine> {
+    const tontine = await this.findOne(id);
+    
+    // Vérifier si l'utilisateur est l'admin
+    const membership = await this.membershipRepository.findOne({
+      where: { tontine_id: id, user_id: userId, role: MembershipRole.ADMIN },
+    });
+
+    if (!membership) {
+      throw new NotFoundException('Only admin can update tontine info');
+    }
+
+    Object.assign(tontine, updateData);
+    return this.tontineRepository.save(tontine);
+  }
+
+  async removeMember(tontineId: string, adminId: string, memberId: string): Promise<void> {
+    // Vérifier si adminId est bien admin
+    const adminMembership = await this.membershipRepository.findOne({
+      where: { tontine_id: tontineId, user_id: adminId, role: MembershipRole.ADMIN },
+    });
+
+    if (!adminMembership) {
+      throw new NotFoundException('Only admin can remove members');
+    }
+
+    // On ne peut pas se supprimer soi-même si on est admin
+    if (adminId === memberId) {
+      throw new NotFoundException('Admin cannot remove themselves');
+    }
+
+    const memberMembership = await this.membershipRepository.findOne({
+      where: { tontine_id: tontineId, user_id: memberId },
+    });
+
+    if (!memberMembership) {
+      throw new NotFoundException('Member not found');
+    }
+
+    await this.membershipRepository.remove(memberMembership);
   }
 }

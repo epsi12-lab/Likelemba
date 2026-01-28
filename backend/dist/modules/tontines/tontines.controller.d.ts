@@ -12,4 +12,6 @@ export declare class TontinesController {
     start(id: string): Promise<import("../../common/entities/cycle.entity").Cycle>;
     findAll(req: any): Promise<import("../../common/entities/tontine.entity").Tontine[]>;
     findOne(id: string): Promise<import("../../common/entities/tontine.entity").Tontine>;
+    update(id: string, updateData: Partial<CreateTontineDto>, req: any): Promise<import("../../common/entities/tontine.entity").Tontine>;
+    removeMember(id: string, memberId: string, req: any): Promise<void>;
 }

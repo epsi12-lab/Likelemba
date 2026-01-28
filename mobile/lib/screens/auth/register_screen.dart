@@ -1,6 +1,7 @@
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
+import '../../services/api_service.dart';
 
 class RegisterScreen extends ConsumerStatefulWidget {
   const RegisterScreen({super.key});
@@ -34,8 +35,11 @@ class _RegisterScreenState extends ConsumerState<RegisterScreen> {
     setState(() => _isLoading = true);
 
     try {
-      // TODO: Implémenter l'appel API d'inscription
-      await Future.delayed(const Duration(seconds: 2)); // Simulation
+      await ref.read(apiServiceProvider).register(
+            phoneNumber: _phoneController.text,
+            fullName: _nameController.text,
+            pin: _pinController.text,
+          );
       
       if (mounted) {
         context.goNamed('otp', extra: _phoneController.text);

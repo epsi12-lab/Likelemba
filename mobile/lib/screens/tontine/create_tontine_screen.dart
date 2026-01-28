@@ -1,6 +1,7 @@
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
+import '../../services/api_service.dart';
 
 class CreateTontineScreen extends ConsumerStatefulWidget {
   const CreateTontineScreen({super.key});
@@ -33,8 +34,13 @@ class _CreateTontineScreenState extends ConsumerState<CreateTontineScreen> {
     setState(() => _isLoading = true);
 
     try {
-      // TODO: Implémenter l'appel API de création
-      await Future.delayed(const Duration(seconds: 2)); // Simulation
+      await ref.read(apiServiceProvider).createTontine(
+            name: _nameController.text,
+            description: _descriptionController.text,
+            amountPerMember: double.parse(_amountController.text),
+            frequency: _frequency,
+            selectionMethod: _selectionMethod,
+          );
       
       if (mounted) {
         ScaffoldMessenger.of(context).showSnackBar(

@@ -24,6 +24,9 @@ export class User {
   @Column({ type: 'float', default: 100 })
   trust_score: number;
 
+  @Column({ nullable: true })
+  profile_photo_url: string;
+
   @CreateDateColumn()
   created_at: Date;
 
