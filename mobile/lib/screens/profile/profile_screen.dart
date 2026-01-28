@@ -546,30 +546,40 @@ class ChangePinDialog extends ConsumerStatefulWidget {
 class _ChangePinDialogState extends ConsumerState<ChangePinDialog> {
   final _currentPinController = TextEditingController();
   final _newPinController = TextEditingController();
+  final _confirmPinController = TextEditingController();
   bool _isLoading = false;
 
   @override
   Widget build(BuildContext context) {
     return AlertDialog(
       title: const Text('Changer le PIN'),
-      content: Column(
-        mainAxisSize: MainAxisSize.min,
-        children: [
-          TextField(
-            controller: _currentPinController,
-            obscureText: true,
-            decoration: const InputDecoration(labelText: 'PIN actuel'),
-            keyboardType: TextInputType.number,
-            maxLength: 6,
-          ),
-          TextField(
-            controller: _newPinController,
-            obscureText: true,
-            decoration: const InputDecoration(labelText: 'Nouveau PIN'),
-            keyboardType: TextInputType.number,
-            maxLength: 6,
-          ),
-        ],
+      content: SingleChildScrollView(
+        child: Column(
+          mainAxisSize: MainAxisSize.min,
+          children: [
+            TextField(
+              controller: _currentPinController,
+              obscureText: true,
+              decoration: const InputDecoration(labelText: 'PIN actuel'),
+              keyboardType: TextInputType.number,
+              maxLength: 6,
+            ),
+            TextField(
+              controller: _newPinController,
+              obscureText: true,
+              decoration: const InputDecoration(labelText: 'Nouveau PIN'),
+              keyboardType: TextInputType.number,
+              maxLength: 6,
+            ),
+            TextField(
+              controller: _confirmPinController,
+              obscureText: true,
+              decoration: const InputDecoration(labelText: 'Confirmer le nouveau PIN'),
+              keyboardType: TextInputType.number,
+              maxLength: 6,
+            ),
+          ],
+        ),
       ),
       actions: [
         TextButton(
@@ -578,6 +588,20 @@ class _ChangePinDialogState extends ConsumerState<ChangePinDialog> {
         ),
         ElevatedButton(
           onPressed: _isLoading ? null : () async {
+            if (_newPinController.text != _confirmPinController.text) {
+              ScaffoldMessenger.of(context).showSnackBar(
+                const SnackBar(content: Text('Les nouveaux PIN ne correspondent pas')),
+              );
+              return;
+            }
+
+            if (_newPinController.text.length < 4) {
+              ScaffoldMessenger.of(context).showSnackBar(
+                const SnackBar(content: Text('Le nouveau PIN doit contenir au moins 4 chiffres')),
+              );
+              return;
+            }
+
             setState(() => _isLoading = true);
             try {
               await ref.read(apiServiceProvider).updatePin(
