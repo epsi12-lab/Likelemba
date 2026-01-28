@@ -1,6 +1,8 @@
+import { join } from 'path';
 import { Module } from '@nestjs/common';
 import { ConfigModule, ConfigService } from '@nestjs/config';
 import { TypeOrmModule } from '@nestjs/typeorm';
+import { ServeStaticModule } from '@nestjs/serve-static';
 
 // Polyfill pour Node.js 18 (NestJS 11 compat)
 if (typeof global.crypto === 'undefined' || !global.crypto.randomUUID) {
@@ -52,6 +54,9 @@ import { PaymentsModule } from './modules/payments/payments.module';
         entities: [User, Tontine, Membership, Cycle, Transaction],
         synchronize: configService.get<string>('NODE_ENV') !== 'production', // Use migrations for production
       }),
+    }),
+    ServeStaticModule.forRoot({
+      rootPath: join(__dirname, '..', 'public'),
     }),
     AuthModule,
     UsersModule,

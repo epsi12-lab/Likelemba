@@ -7,9 +7,11 @@ var __decorate = (this && this.__decorate) || function (decorators, target, key,
 };
 Object.defineProperty(exports, "__esModule", { value: true });
 exports.AppModule = void 0;
+const path_1 = require("path");
 const common_1 = require("@nestjs/common");
 const config_1 = require("@nestjs/config");
 const typeorm_1 = require("@nestjs/typeorm");
+const serve_static_1 = require("@nestjs/serve-static");
 if (typeof global.crypto === 'undefined' || !global.crypto.randomUUID) {
     const crypto = require('crypto');
     if (typeof global.crypto === 'undefined') {
@@ -61,6 +63,9 @@ exports.AppModule = AppModule = __decorate([
                     entities: [user_entity_1.User, tontine_entity_1.Tontine, membership_entity_1.Membership, cycle_entity_1.Cycle, transaction_entity_1.Transaction],
                     synchronize: configService.get('NODE_ENV') !== 'production',
                 }),
+            }),
+            serve_static_1.ServeStaticModule.forRoot({
+                rootPath: (0, path_1.join)(__dirname, '..', 'public'),
             }),
             auth_module_1.AuthModule,
             users_module_1.UsersModule,
