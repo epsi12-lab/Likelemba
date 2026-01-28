@@ -274,7 +274,29 @@ class ProfileScreen extends ConsumerWidget {
               icon: Icons.help_outline,
               title: 'Aide & Support',
               onTap: () {
-                // TODO: Aide
+                showDialog(
+                  context: context,
+                  builder: (context) => AlertDialog(
+                    title: const Text('Aide & Support'),
+                    content: const Column(
+                      mainAxisSize: MainAxisSize.min,
+                      crossAxisAlignment: CrossAxisAlignment.start,
+                      children: [
+                        Text('Besoin d\'aide avec Likelemba ?'),
+                        SizedBox(height: 16),
+                        Text('Contactez-nous :'),
+                        Text('📧 support@likelemba.cd'),
+                        Text('📞 +243 812 345 678'),
+                      ],
+                    ),
+                    actions: [
+                      TextButton(
+                        onPressed: () => Navigator.pop(context),
+                        child: const Text('Fermer'),
+                      ),
+                    ],
+                  ),
+                );
               },
             ),
             const Divider(height: 1),
@@ -283,7 +305,42 @@ class ProfileScreen extends ConsumerWidget {
               icon: Icons.description_outlined,
               title: 'Conditions d\'utilisation',
               onTap: () {
-                // TODO: CGU
+                showModalBottomSheet(
+                  context: context,
+                  isScrollControlled: true,
+                  builder: (context) => DraggableScrollableSheet(
+                    initialChildSize: 0.9,
+                    minChildSize: 0.5,
+                    maxChildSize: 0.95,
+                    expand: false,
+                    builder: (context, scrollController) => SingleChildScrollView(
+                      controller: scrollController,
+                      padding: const EdgeInsets.all(24),
+                      child: const Column(
+                        crossAxisAlignment: CrossAxisAlignment.start,
+                        children: [
+                          Text(
+                            'Conditions Générales d\'Utilisation',
+                            style: TextStyle(
+                              fontSize: 20,
+                              fontWeight: FontWeight.bold,
+                            ),
+                          ),
+                          SizedBox(height: 16),
+                          Text(
+                            'Likelemba agit en tant que facilitateur technologique. '
+                            'Les tontines sont gérées par les membres. '
+                            'Une commission de 2% est prélevée pour les groupes de 6 membres et plus.',
+                          ),
+                          SizedBox(height: 8),
+                          Text(
+                            'Pour consulter la version complète, veuillez vous référer au document docs/cgu/cgu_v1.md.',
+                          ),
+                        ],
+                      ),
+                    ),
+                  ),
+                );
               },
             ),
           ],

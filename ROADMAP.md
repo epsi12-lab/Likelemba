@@ -31,7 +31,13 @@
 - [x] Validation serveur et PIN personnel pour actions sensibles.
 
 ## 5. Tests et Déploiement ⚪
-- [ ] Tests Alpha (cycles fictifs avec MockProvider).
+- [x] Tests Alpha (cycles fictifs avec MockProvider).
 - [ ] Intégration agrégateur réel (FlexPay/PayDunya).
 - [ ] Déploiement Cloud (Render/Railway).
 - [ ] Lancement Beta et MVP.
+
+## 6. Finalisation Technique et Nettoyage ✅ (Terminée)
+- [x] Documentation API Swagger intégrée.
+- [x] Rédaction et intégration des CGU dans l'app.
+- [x] Correction des thèmes mobiles (CardThemeData).
+- [x] Nettoyage du code et premier commit de stabilisation.
