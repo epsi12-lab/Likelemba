@@ -45,3 +45,4 @@
 - [x] Implémentation de l'exportation de l'historique en PDF.
 - [x] Gestion avancée des membres (retrait) et édition des infos de tontine.
 - [x] Support des photos de profil.
+- [x] Implémentation du flux de récupération de PIN (PIN oublié).
