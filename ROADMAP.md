@@ -36,13 +36,9 @@
 - [ ] Déploiement Cloud (Render/Railway).
 - [ ] Lancement Beta et MVP.
 
-## 6. Finalisation Technique et Nettoyage ✅ (Terminée)
-- [x] Documentation API Swagger intégrée.
-- [x] Rédaction et intégration des CGU dans l'app.
-- [x] Correction des thèmes mobiles (CardThemeData).
-- [x] Nettoyage du code et premier commit de stabilisation.
-- [x] Activation de toutes les fonctionnalités mobiles non critiques (Profil, Home, Tontines placeholders).
-- [x] Implémentation de l'exportation de l'historique en PDF.
-- [x] Gestion avancée des membres (retrait) et édition des infos de tontine.
-- [x] Support des photos de profil.
-- [x] Implémentation du flux de récupération de PIN (PIN oublié).
+## 7. Plateforme Web et Visibilité ⚪
+- [x] Conception de la structure de la Landing Page.
+- [x] Création des fichiers statiques (HTML/CSS) pour la vitrine.
+- [x] Configuration du backend pour servir la Landing Page.
+- [ ] Rédaction des contenus définitifs (FAQ, Tutoriels).
+- [ ] Intégration du logo final sur le site.

@@ -1,0 +1,54 @@
+
+> backend@0.0.1 start:dev
+> nest start --watch
+
+[2J[3J[H[[90m19:03:23[0m] Starting compilation in watch mode...
+
+[[90m19:03:29[0m] Found 0 errors. Watching for file changes.
+
+[32m[Nest] 79145  - [39m28/01/2026 19:03:31 [32m    LOG[39m [38;5;3m[NestFactory] [39m[32mStarting Nest application...[39m
+[32m[Nest] 79145  - [39m28/01/2026 19:03:31 [32m    LOG[39m [38;5;3m[InstanceLoader] [39m[32mTypeOrmModule dependencies initialized[39m[38;5;3m +24ms[39m
+[32m[Nest] 79145  - [39m28/01/2026 19:03:31 [32m    LOG[39m [38;5;3m[InstanceLoader] [39m[32mPassportModule dependencies initialized[39m[38;5;3m +0ms[39m
+[32m[Nest] 79145  - [39m28/01/2026 19:03:31 [32m    LOG[39m [38;5;3m[InstanceLoader] [39m[32mConfigHostModule dependencies initialized[39m[38;5;3m +0ms[39m
+[32m[Nest] 79145  - [39m28/01/2026 19:03:31 [32m    LOG[39m [38;5;3m[InstanceLoader] [39m[32mAppModule dependencies initialized[39m[38;5;3m +2ms[39m
+[32m[Nest] 79145  - [39m28/01/2026 19:03:31 [32m    LOG[39m [38;5;3m[InstanceLoader] [39m[32mConfigModule dependencies initialized[39m[38;5;3m +0ms[39m
+[32m[Nest] 79145  - [39m28/01/2026 19:03:31 [32m    LOG[39m [38;5;3m[InstanceLoader] [39m[32mConfigModule dependencies initialized[39m[38;5;3m +0ms[39m
+[32m[Nest] 79145  - [39m28/01/2026 19:03:31 [32m    LOG[39m [38;5;3m[InstanceLoader] [39m[32mServeStaticModule dependencies initialized[39m[38;5;3m +1ms[39m
+[32m[Nest] 79145  - [39m28/01/2026 19:03:31 [32m    LOG[39m [38;5;3m[InstanceLoader] [39m[32mJwtModule dependencies initialized[39m[38;5;3m +68ms[39m
+[32m[Nest] 79145  - [39m28/01/2026 19:03:31 [32m    LOG[39m [38;5;3m[InstanceLoader] [39m[32mTypeOrmCoreModule dependencies initialized[39m[38;5;3m +133ms[39m
+[32m[Nest] 79145  - [39m28/01/2026 19:03:31 [32m    LOG[39m [38;5;3m[InstanceLoader] [39m[32mTypeOrmModule dependencies initialized[39m[38;5;3m +0ms[39m
+[32m[Nest] 79145  - [39m28/01/2026 19:03:31 [32m    LOG[39m [38;5;3m[InstanceLoader] [39m[32mTypeOrmModule dependencies initialized[39m[38;5;3m +0ms[39m
+[32m[Nest] 79145  - [39m28/01/2026 19:03:31 [32m    LOG[39m [38;5;3m[InstanceLoader] [39m[32mTypeOrmModule dependencies initialized[39m[38;5;3m +0ms[39m
+[32m[Nest] 79145  - [39m28/01/2026 19:03:31 [32m    LOG[39m [38;5;3m[InstanceLoader] [39m[32mTypeOrmModule dependencies initialized[39m[38;5;3m +0ms[39m
+[32m[Nest] 79145  - [39m28/01/2026 19:03:31 [32m    LOG[39m [38;5;3m[InstanceLoader] [39m[32mTypeOrmModule dependencies initialized[39m[38;5;3m +1ms[39m
+[32m[Nest] 79145  - [39m28/01/2026 19:03:31 [32m    LOG[39m [38;5;3m[InstanceLoader] [39m[32mTypeOrmModule dependencies initialized[39m[38;5;3m +0ms[39m
+[32m[Nest] 79145  - [39m28/01/2026 19:03:31 [32m    LOG[39m [38;5;3m[InstanceLoader] [39m[32mCyclesModule dependencies initialized[39m[38;5;3m +0ms[39m
+[32m[Nest] 79145  - [39m28/01/2026 19:03:31 [32m    LOG[39m [38;5;3m[InstanceLoader] [39m[32mTransactionsModule dependencies initialized[39m[38;5;3m +0ms[39m
+[32m[Nest] 79145  - [39m28/01/2026 19:03:31 [32m    LOG[39m [38;5;3m[InstanceLoader] [39m[32mAuthModule dependencies initialized[39m[38;5;3m +1ms[39m
+[32m[Nest] 79145  - [39m28/01/2026 19:03:31 [32m    LOG[39m [38;5;3m[InstanceLoader] [39m[32mUsersModule dependencies initialized[39m[38;5;3m +1ms[39m
+[32m[Nest] 79145  - [39m28/01/2026 19:03:31 [32m    LOG[39m [38;5;3m[InstanceLoader] [39m[32mTontinesModule dependencies initialized[39m[38;5;3m +0ms[39m
+[32m[Nest] 79145  - [39m28/01/2026 19:03:31 [32m    LOG[39m [38;5;3m[InstanceLoader] [39m[32mPaymentsModule dependencies initialized[39m[38;5;3m +0ms[39m
+[32m[Nest] 79145  - [39m28/01/2026 19:03:31 [32m    LOG[39m [38;5;3m[RoutesResolver] [39m[32mAppController {/}:[39m[38;5;3m +27ms[39m
+[32m[Nest] 79145  - [39m28/01/2026 19:03:31 [32m    LOG[39m [38;5;3m[RouterExplorer] [39m[32mMapped {/, GET} route[39m[38;5;3m +3ms[39m
+[32m[Nest] 79145  - [39m28/01/2026 19:03:31 [32m    LOG[39m [38;5;3m[RoutesResolver] [39m[32mAuthController {/auth}:[39m[38;5;3m +0ms[39m
+[32m[Nest] 79145  - [39m28/01/2026 19:03:31 [32m    LOG[39m [38;5;3m[RouterExplorer] [39m[32mMapped {/auth/register, POST} route[39m[38;5;3m +1ms[39m
+[32m[Nest] 79145  - [39m28/01/2026 19:03:31 [32m    LOG[39m [38;5;3m[RouterExplorer] [39m[32mMapped {/auth/login, POST} route[39m[38;5;3m +0ms[39m
+[32m[Nest] 79145  - [39m28/01/2026 19:03:31 [32m    LOG[39m [38;5;3m[RouterExplorer] [39m[32mMapped {/auth/request-reset-pin, POST} route[39m[38;5;3m +1ms[39m
+[32m[Nest] 79145  - [39m28/01/2026 19:03:31 [32m    LOG[39m [38;5;3m[RouterExplorer] [39m[32mMapped {/auth/reset-pin, POST} route[39m[38;5;3m +0ms[39m
+[32m[Nest] 79145  - [39m28/01/2026 19:03:31 [32m    LOG[39m [38;5;3m[RoutesResolver] [39m[32mUsersController {/users}:[39m[38;5;3m +0ms[39m
+[32m[Nest] 79145  - [39m28/01/2026 19:03:31 [32m    LOG[39m [38;5;3m[RouterExplorer] [39m[32mMapped {/users/me, GET} route[39m[38;5;3m +1ms[39m
+[32m[Nest] 79145  - [39m28/01/2026 19:03:31 [32m    LOG[39m [38;5;3m[RouterExplorer] [39m[32mMapped {/users/me, PATCH} route[39m[38;5;3m +0ms[39m
+[32m[Nest] 79145  - [39m28/01/2026 19:03:31 [32m    LOG[39m [38;5;3m[RoutesResolver] [39m[32mTontinesController {/tontines}:[39m[38;5;3m +0ms[39m
+[32m[Nest] 79145  - [39m28/01/2026 19:03:31 [32m    LOG[39m [38;5;3m[RouterExplorer] [39m[32mMapped {/tontines, POST} route[39m[38;5;3m +1ms[39m
+[32m[Nest] 79145  - [39m28/01/2026 19:03:31 [32m    LOG[39m [38;5;3m[RouterExplorer] [39m[32mMapped {/tontines/join, POST} route[39m[38;5;3m +0ms[39m
+[32m[Nest] 79145  - [39m28/01/2026 19:03:31 [32m    LOG[39m [38;5;3m[RouterExplorer] [39m[32mMapped {/tontines/:id/start, POST} route[39m[38;5;3m +1ms[39m
+[32m[Nest] 79145  - [39m28/01/2026 19:03:31 [32m    LOG[39m [38;5;3m[RouterExplorer] [39m[32mMapped {/tontines, GET} route[39m[38;5;3m +0ms[39m
+[32m[Nest] 79145  - [39m28/01/2026 19:03:31 [32m    LOG[39m [38;5;3m[RouterExplorer] [39m[32mMapped {/tontines/:id, GET} route[39m[38;5;3m +0ms[39m
+[32m[Nest] 79145  - [39m28/01/2026 19:03:31 [32m    LOG[39m [38;5;3m[RouterExplorer] [39m[32mMapped {/tontines/:id, PATCH} route[39m[38;5;3m +1ms[39m
+[32m[Nest] 79145  - [39m28/01/2026 19:03:31 [32m    LOG[39m [38;5;3m[RouterExplorer] [39m[32mMapped {/tontines/:id/members/:memberId, DELETE} route[39m[38;5;3m +0ms[39m
+[32m[Nest] 79145  - [39m28/01/2026 19:03:31 [32m    LOG[39m [38;5;3m[RoutesResolver] [39m[32mPaymentsController {/payments}:[39m[38;5;3m +0ms[39m
+[32m[Nest] 79145  - [39m28/01/2026 19:03:31 [32m    LOG[39m [38;5;3m[RouterExplorer] [39m[32mMapped {/payments/contribute, POST} route[39m[38;5;3m +1ms[39m
+[32m[Nest] 79145  - [39m28/01/2026 19:03:31 [32m    LOG[39m [38;5;3m[RouterExplorer] [39m[32mMapped {/payments/payout, POST} route[39m[38;5;3m +0ms[39m
+[32m[Nest] 79145  - [39m28/01/2026 19:03:31 [32m    LOG[39m [38;5;3m[RouterExplorer] [39m[32mMapped {/payments/webhook, POST} route[39m[38;5;3m +0ms[39m
+[32m[Nest] 79145  - [39m28/01/2026 19:03:31 [32m    LOG[39m [38;5;3m[RouterExplorer] [39m[32mMapped {/payments/estimate-fees, GET} route[39m[38;5;3m +0ms[39m
+[32m[Nest] 79145  - [39m28/01/2026 19:03:31 [32m    LOG[39m [38;5;3m[NestApplication] [39m[32mNest application successfully started[39m[38;5;3m +5ms[39m

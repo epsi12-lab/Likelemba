@@ -1,0 +1,79 @@
+
+> backend@0.0.1 start:dev
+> nest start --watch
+
+[2J[3J[H[[90m21:03:59[0m] Starting compilation in watch mode...
+
+[[90m21:04:02[0m] Found 0 errors. Watching for file changes.
+
+[32m[Nest] 100216  - [39m28/01/2026 21:04:03 [32m    LOG[39m [38;5;3m[NestFactory] [39m[32mStarting Nest application...[39m
+[32m[Nest] 100216  - [39m28/01/2026 21:04:03 [32m    LOG[39m [38;5;3m[InstanceLoader] [39m[32mTypeOrmModule dependencies initialized[39m[38;5;3m +17ms[39m
+[32m[Nest] 100216  - [39m28/01/2026 21:04:03 [32m    LOG[39m [38;5;3m[InstanceLoader] [39m[32mPassportModule dependencies initialized[39m[38;5;3m +0ms[39m
+[32m[Nest] 100216  - [39m28/01/2026 21:04:03 [32m    LOG[39m [38;5;3m[InstanceLoader] [39m[32mConfigHostModule dependencies initialized[39m[38;5;3m +0ms[39m
+[32m[Nest] 100216  - [39m28/01/2026 21:04:03 [32m    LOG[39m [38;5;3m[InstanceLoader] [39m[32mAppModule dependencies initialized[39m[38;5;3m +1ms[39m
+[32m[Nest] 100216  - [39m28/01/2026 21:04:03 [32m    LOG[39m [38;5;3m[InstanceLoader] [39m[32mConfigModule dependencies initialized[39m[38;5;3m +0ms[39m
+[32m[Nest] 100216  - [39m28/01/2026 21:04:03 [32m    LOG[39m [38;5;3m[InstanceLoader] [39m[32mConfigModule dependencies initialized[39m[38;5;3m +0ms[39m
+[32m[Nest] 100216  - [39m28/01/2026 21:04:03 [32m    LOG[39m [38;5;3m[InstanceLoader] [39m[32mServeStaticModule dependencies initialized[39m[38;5;3m +0ms[39m
+[32m[Nest] 100216  - [39m28/01/2026 21:04:03 [32m    LOG[39m [38;5;3m[InstanceLoader] [39m[32mJwtModule dependencies initialized[39m[38;5;3m +46ms[39m
+[32m[Nest] 100216  - [39m28/01/2026 21:04:03 [32m    LOG[39m [38;5;3m[InstanceLoader] [39m[32mTypeOrmCoreModule dependencies initialized[39m[38;5;3m +96ms[39m
+[32m[Nest] 100216  - [39m28/01/2026 21:04:03 [32m    LOG[39m [38;5;3m[InstanceLoader] [39m[32mTypeOrmModule dependencies initialized[39m[38;5;3m +0ms[39m
+[32m[Nest] 100216  - [39m28/01/2026 21:04:03 [32m    LOG[39m [38;5;3m[InstanceLoader] [39m[32mTypeOrmModule dependencies initialized[39m[38;5;3m +0ms[39m
+[32m[Nest] 100216  - [39m28/01/2026 21:04:03 [32m    LOG[39m [38;5;3m[InstanceLoader] [39m[32mTypeOrmModule dependencies initialized[39m[38;5;3m +0ms[39m
+[32m[Nest] 100216  - [39m28/01/2026 21:04:03 [32m    LOG[39m [38;5;3m[InstanceLoader] [39m[32mTypeOrmModule dependencies initialized[39m[38;5;3m +0ms[39m
+[32m[Nest] 100216  - [39m28/01/2026 21:04:03 [32m    LOG[39m [38;5;3m[InstanceLoader] [39m[32mTypeOrmModule dependencies initialized[39m[38;5;3m +0ms[39m
+[32m[Nest] 100216  - [39m28/01/2026 21:04:03 [32m    LOG[39m [38;5;3m[InstanceLoader] [39m[32mTypeOrmModule dependencies initialized[39m[38;5;3m +1ms[39m
+[32m[Nest] 100216  - [39m28/01/2026 21:04:03 [32m    LOG[39m [38;5;3m[InstanceLoader] [39m[32mCyclesModule dependencies initialized[39m[38;5;3m +0ms[39m
+[32m[Nest] 100216  - [39m28/01/2026 21:04:03 [32m    LOG[39m [38;5;3m[InstanceLoader] [39m[32mTransactionsModule dependencies initialized[39m[38;5;3m +0ms[39m
+[32m[Nest] 100216  - [39m28/01/2026 21:04:03 [32m    LOG[39m [38;5;3m[InstanceLoader] [39m[32mAuthModule dependencies initialized[39m[38;5;3m +1ms[39m
+[32m[Nest] 100216  - [39m28/01/2026 21:04:03 [32m    LOG[39m [38;5;3m[InstanceLoader] [39m[32mUsersModule dependencies initialized[39m[38;5;3m +0ms[39m
+[32m[Nest] 100216  - [39m28/01/2026 21:04:03 [32m    LOG[39m [38;5;3m[InstanceLoader] [39m[32mTontinesModule dependencies initialized[39m[38;5;3m +1ms[39m
+[32m[Nest] 100216  - [39m28/01/2026 21:04:03 [32m    LOG[39m [38;5;3m[InstanceLoader] [39m[32mPaymentsModule dependencies initialized[39m[38;5;3m +0ms[39m
+[32m[Nest] 100216  - [39m28/01/2026 21:04:03 [32m    LOG[39m [38;5;3m[RoutesResolver] [39m[32mAppController {/}:[39m[38;5;3m +19ms[39m
+[32m[Nest] 100216  - [39m28/01/2026 21:04:03 [32m    LOG[39m [38;5;3m[RouterExplorer] [39m[32mMapped {/hello, GET} route[39m[38;5;3m +1ms[39m
+[32m[Nest] 100216  - [39m28/01/2026 21:04:03 [32m    LOG[39m [38;5;3m[RoutesResolver] [39m[32mAuthController {/auth}:[39m[38;5;3m +1ms[39m
+[32m[Nest] 100216  - [39m28/01/2026 21:04:03 [32m    LOG[39m [38;5;3m[RouterExplorer] [39m[32mMapped {/auth/register, POST} route[39m[38;5;3m +0ms[39m
+[32m[Nest] 100216  - [39m28/01/2026 21:04:03 [32m    LOG[39m [38;5;3m[RouterExplorer] [39m[32mMapped {/auth/login, POST} route[39m[38;5;3m +0ms[39m
+[32m[Nest] 100216  - [39m28/01/2026 21:04:03 [32m    LOG[39m [38;5;3m[RouterExplorer] [39m[32mMapped {/auth/request-reset-pin, POST} route[39m[38;5;3m +0ms[39m
+[32m[Nest] 100216  - [39m28/01/2026 21:04:03 [32m    LOG[39m [38;5;3m[RouterExplorer] [39m[32mMapped {/auth/reset-pin, POST} route[39m[38;5;3m +1ms[39m
+[32m[Nest] 100216  - [39m28/01/2026 21:04:03 [32m    LOG[39m [38;5;3m[RoutesResolver] [39m[32mUsersController {/users}:[39m[38;5;3m +0ms[39m
+[32m[Nest] 100216  - [39m28/01/2026 21:04:03 [32m    LOG[39m [38;5;3m[RouterExplorer] [39m[32mMapped {/users/me, GET} route[39m[38;5;3m +0ms[39m
+[32m[Nest] 100216  - [39m28/01/2026 21:04:03 [32m    LOG[39m [38;5;3m[RouterExplorer] [39m[32mMapped {/users/me, PATCH} route[39m[38;5;3m +0ms[39m
+[32m[Nest] 100216  - [39m28/01/2026 21:04:03 [32m    LOG[39m [38;5;3m[RoutesResolver] [39m[32mTontinesController {/tontines}:[39m[38;5;3m +1ms[39m
+[32m[Nest] 100216  - [39m28/01/2026 21:04:03 [32m    LOG[39m [38;5;3m[RouterExplorer] [39m[32mMapped {/tontines, POST} route[39m[38;5;3m +0ms[39m
+[32m[Nest] 100216  - [39m28/01/2026 21:04:03 [32m    LOG[39m [38;5;3m[RouterExplorer] [39m[32mMapped {/tontines/join, POST} route[39m[38;5;3m +0ms[39m
+[32m[Nest] 100216  - [39m28/01/2026 21:04:03 [32m    LOG[39m [38;5;3m[RouterExplorer] [39m[32mMapped {/tontines/:id/start, POST} route[39m[38;5;3m +1ms[39m
+[32m[Nest] 100216  - [39m28/01/2026 21:04:03 [32m    LOG[39m [38;5;3m[RouterExplorer] [39m[32mMapped {/tontines, GET} route[39m[38;5;3m +0ms[39m
+[32m[Nest] 100216  - [39m28/01/2026 21:04:03 [32m    LOG[39m [38;5;3m[RouterExplorer] [39m[32mMapped {/tontines/:id, GET} route[39m[38;5;3m +1ms[39m
+[32m[Nest] 100216  - [39m28/01/2026 21:04:03 [32m    LOG[39m [38;5;3m[RouterExplorer] [39m[32mMapped {/tontines/:id, PATCH} route[39m[38;5;3m +0ms[39m
+[32m[Nest] 100216  - [39m28/01/2026 21:04:03 [32m    LOG[39m [38;5;3m[RouterExplorer] [39m[32mMapped {/tontines/:id/members/:memberId, DELETE} route[39m[38;5;3m +0ms[39m
+[32m[Nest] 100216  - [39m28/01/2026 21:04:03 [32m    LOG[39m [38;5;3m[RoutesResolver] [39m[32mPaymentsController {/payments}:[39m[38;5;3m +1ms[39m
+[32m[Nest] 100216  - [39m28/01/2026 21:04:03 [32m    LOG[39m [38;5;3m[RouterExplorer] [39m[32mMapped {/payments/contribute, POST} route[39m[38;5;3m +0ms[39m
+[32m[Nest] 100216  - [39m28/01/2026 21:04:03 [32m    LOG[39m [38;5;3m[RouterExplorer] [39m[32mMapped {/payments/payout, POST} route[39m[38;5;3m +0ms[39m
+[32m[Nest] 100216  - [39m28/01/2026 21:04:03 [32m    LOG[39m [38;5;3m[RouterExplorer] [39m[32mMapped {/payments/webhook, POST} route[39m[38;5;3m +0ms[39m
+[32m[Nest] 100216  - [39m28/01/2026 21:04:03 [32m    LOG[39m [38;5;3m[RouterExplorer] [39m[32mMapped {/payments/estimate-fees, GET} route[39m[38;5;3m +1ms[39m
+[32m[Nest] 100216  - [39m28/01/2026 21:04:03 [32m    LOG[39m [38;5;3m[NestApplication] [39m[32mNest application successfully started[39m[38;5;3m +2ms[39m
+[31m[Nest] 100216  - [39m28/01/2026 21:04:03 [31m  ERROR[39m [38;5;3m[NestApplication] [39m[31mError: listen EADDRINUSE: address already in use :::3000[39m[38;5;3m +4ms[39m
+node:internal/errors:496
+    ErrorCaptureStackTrace(err);
+    ^
+
+Error: listen EADDRINUSE: address already in use :::3000
+    at __node_internal_captureLargerStackTrace (node:internal/errors:496:5)
+    at __node_internal_uvExceptionWithHostPort (node:internal/errors:593:12)
+    at Server.setupListenHandle [as _listen2] (node:net:1811:16)
+    at listenInCluster (node:net:1859:12)
+    at Server.listen (node:net:1947:7)
+    at ExpressAdapter.listen (/home/epsilon12/Documents/projects/Likelemba/backend/node_modules/@nestjs/platform-express/adapters/express-adapter.js:127:32)
+    at /home/epsilon12/Documents/projects/Likelemba/backend/node_modules/@nestjs/core/nest-application.js:188:30
+    at new Promise (<anonymous>)
+    at NestApplication.listen (/home/epsilon12/Documents/projects/Likelemba/backend/node_modules/@nestjs/core/nest-application.js:178:16)
+    at process.processTicksAndRejections (node:internal/process/task_queues:95:5)
+    at bootstrap (/home/epsilon12/Documents/projects/Likelemba/backend/src/main.ts:22:3) {
+  code: 'EADDRINUSE',
+  errno: -98,
+  syscall: 'listen',
+  address: '::',
+  port: 3000
+}
+
+Node.js v18.19.1
