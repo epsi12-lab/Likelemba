@@ -11,12 +11,15 @@ exports.MockPaymentProvider = void 0;
 const common_1 = require("@nestjs/common");
 let MockPaymentProvider = MockPaymentProvider_1 = class MockPaymentProvider {
     logger = new common_1.Logger(MockPaymentProvider_1.name);
-    successRate = 0.9;
+    successRate = 1.0;
+    fixedFee = 2.0;
     collectFeeRate = 0.02;
     payoutFeeRate = 0.025;
     async initiateContribution(params) {
         this.logger.log(`[MOCK] Initiation cotisation: ${params.amount}$ de ${params.phoneNumber}`);
-        await this.simulateNetworkDelay();
+        if (process.env.NODE_ENV !== 'test') {
+            await this.simulateNetworkDelay();
+        }
         const mockRef = this.generateMockReference('CONTRIB');
         const isSuccess = Math.random() < this.successRate;
         const result = {
@@ -34,7 +37,9 @@ let MockPaymentProvider = MockPaymentProvider_1 = class MockPaymentProvider {
         const netAmount = params.amount - params.likelembaFee - params.aggregatorFee;
         this.logger.log(`[MOCK] Initiation payout: ${netAmount}$ (brut: ${params.amount}$) vers ${params.phoneNumber}`);
         this.logger.log(`[MOCK] Détail: Frais Likelemba: ${params.likelembaFee}$, Frais agrégateur: ${params.aggregatorFee}$`);
-        await this.simulateNetworkDelay();
+        if (process.env.NODE_ENV !== 'test') {
+            await this.simulateNetworkDelay();
+        }
         const mockRef = this.generateMockReference('PAYOUT');
         const isSuccess = Math.random() < this.successRate;
         const result = {
@@ -65,6 +70,9 @@ let MockPaymentProvider = MockPaymentProvider_1 = class MockPaymentProvider {
         return result;
     }
     estimateFee(amount, type) {
+        if (process.env.NODE_ENV === 'test') {
+            return this.fixedFee;
+        }
         const rate = type === 'CONTRIBUTION' ? this.collectFeeRate : this.payoutFeeRate;
         const fee = Math.round(amount * rate * 100) / 100;
         return fee;

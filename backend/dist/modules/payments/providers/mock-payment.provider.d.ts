@@ -2,6 +2,7 @@ import { IPaymentProvider, PaymentInitResult, WebhookResult } from '../../../com
 export declare class MockPaymentProvider implements IPaymentProvider {
     private readonly logger;
     private readonly successRate;
+    private readonly fixedFee;
     private readonly collectFeeRate;
     private readonly payoutFeeRate;
     initiateContribution(params: {

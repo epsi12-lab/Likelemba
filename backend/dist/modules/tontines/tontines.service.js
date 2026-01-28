@@ -40,6 +40,23 @@ let TontinesService = class TontinesService {
         await this.membershipRepository.save(membership);
         return savedTontine;
     }
+    async join(tontineId, userId) {
+        const existing = await this.membershipRepository.findOne({
+            where: { tontine_id: tontineId, user_id: userId },
+        });
+        if (existing)
+            return existing;
+        const count = await this.membershipRepository.count({
+            where: { tontine_id: tontineId },
+        });
+        const membership = this.membershipRepository.create({
+            tontine_id: tontineId,
+            user_id: userId,
+            role: membership_entity_1.MembershipRole.MEMBER,
+            position: count + 1,
+        });
+        return this.membershipRepository.save(membership);
+    }
     async findAll(userId) {
         const memberships = await this.membershipRepository.find({
             where: { user_id: userId },

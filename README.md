@@ -109,10 +109,15 @@ npm run test:e2e
 
 ## 📄 Documentation
 
-- [ROADMAP.md](./ROADMAP.md) - Feuille de route détaillée
-- [SPECS.md](./SPECS.md) - Spécifications techniques et métier
-- [backend/README.md](./backend/README.md) - Documentation du backend
-- [mobile/README.md](./mobile/README.md) - Documentation de l'app mobile
+Likelemba utilise une approche de "Documentation as Code" pour assurer la maintenabilité du projet.
+
+- **Documentation API (Swagger)** : Accessible via `/api/docs` sur le serveur backend. Permet de tester les endpoints en temps réel.
+- **Guide Utilisateur & Admin** : [Consulter le guide](./docs/guide/user_guide.md)
+- **Conditions Générales d'Utilisation (CGU)** : [Consulter les CGU](./docs/cgu/cgu_v1.md)
+- **Spécifications Techniques** : [SPECS.md](./SPECS.md)
+- **Feuille de Route** : [ROADMAP.md](./ROADMAP.md)
+
+*Note: Pour une documentation web enrichie, nous recommandons le déploiement du dossier `/docs` avec Docusaurus.*
 
 ## 🔒 Sécurité
 
@@ -125,6 +130,8 @@ npm run test:e2e
 ## 📜 Conditions d'Utilisation
 
 Likelemba agit en tant que **facilitateur technologique** et non comme une institution financière. Les fonds sont détenus et transférés par des Émetteurs de Monnaie Électronique (EME) agréés par la Banque Centrale du Congo.
+
+Vous pouvez consulter la version complète des [CGU ici](./docs/cgu/cgu_v1.md).
 
 ## 🤝 Contribution
 

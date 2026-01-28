@@ -10,6 +10,22 @@ exports.AppModule = void 0;
 const common_1 = require("@nestjs/common");
 const config_1 = require("@nestjs/config");
 const typeorm_1 = require("@nestjs/typeorm");
+if (typeof global.crypto === 'undefined' || !global.crypto.randomUUID) {
+    const crypto = require('crypto');
+    if (typeof global.crypto === 'undefined') {
+        Object.defineProperty(global, 'crypto', {
+            value: {
+                getRandomValues: (arr) => crypto.randomBytes(arr.length),
+                randomUUID: () => crypto.randomUUID(),
+            },
+            writable: true,
+            configurable: true,
+        });
+    }
+    else {
+        global.crypto.randomUUID = () => crypto.randomUUID();
+    }
+}
 const app_controller_1 = require("./app.controller");
 const app_service_1 = require("./app.service");
 const user_entity_1 = require("./common/entities/user.entity");

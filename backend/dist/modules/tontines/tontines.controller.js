@@ -17,13 +17,22 @@ const common_1 = require("@nestjs/common");
 const passport_1 = require("@nestjs/passport");
 const tontines_service_1 = require("./tontines.service");
 const create_tontine_dto_1 = require("./dto/create-tontine.dto");
+const cycles_service_1 = require("../cycles/cycles.service");
 let TontinesController = class TontinesController {
     tontinesService;
-    constructor(tontinesService) {
+    cyclesService;
+    constructor(tontinesService, cyclesService) {
         this.tontinesService = tontinesService;
+        this.cyclesService = cyclesService;
     }
     create(createTontineDto, req) {
         return this.tontinesService.create(createTontineDto, req.user.userId);
+    }
+    join(body, req) {
+        return this.tontinesService.join(body.tontineId, req.user.userId);
+    }
+    async start(id) {
+        return this.cyclesService.createInitialCycle(id);
     }
     findAll(req) {
         return this.tontinesService.findAll(req.user.userId);
@@ -42,6 +51,21 @@ __decorate([
     __metadata("design:returntype", void 0)
 ], TontinesController.prototype, "create", null);
 __decorate([
+    (0, common_1.Post)('join'),
+    __param(0, (0, common_1.Body)()),
+    __param(1, (0, common_1.Request)()),
+    __metadata("design:type", Function),
+    __metadata("design:paramtypes", [Object, Object]),
+    __metadata("design:returntype", void 0)
+], TontinesController.prototype, "join", null);
+__decorate([
+    (0, common_1.Post)(':id/start'),
+    __param(0, (0, common_1.Param)('id')),
+    __metadata("design:type", Function),
+    __metadata("design:paramtypes", [String]),
+    __metadata("design:returntype", Promise)
+], TontinesController.prototype, "start", null);
+__decorate([
     (0, common_1.Get)(),
     __param(0, (0, common_1.Request)()),
     __metadata("design:type", Function),
@@ -58,6 +82,7 @@ __decorate([
 exports.TontinesController = TontinesController = __decorate([
     (0, common_1.Controller)('tontines'),
     (0, common_1.UseGuards)((0, passport_1.AuthGuard)('jwt')),
-    __metadata("design:paramtypes", [tontines_service_1.TontinesService])
+    __metadata("design:paramtypes", [tontines_service_1.TontinesService,
+        cycles_service_1.CyclesService])
 ], TontinesController);
 //# sourceMappingURL=tontines.controller.js.map
