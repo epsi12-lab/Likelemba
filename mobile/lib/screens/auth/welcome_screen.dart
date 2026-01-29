@@ -48,7 +48,7 @@ class WelcomeScreen extends StatelessWidget {
               const SizedBox(height: 32),
               // Nom de l'app
               const Text(
-                'Likelemba',
+                'LIKELEMBA',
                 style: TextStyle(
                   color: Colors.white,
                   fontSize: 32,

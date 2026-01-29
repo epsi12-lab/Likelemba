@@ -538,7 +538,7 @@ class AboutDialogContent extends StatelessWidget {
           mainAxisSize: MainAxisSize.min,
           children: [
             const Text(
-              'Likelemba',
+              'LIKELEMBA',
               style: TextStyle(fontSize: 22, fontWeight: FontWeight.bold, letterSpacing: 2),
             ),
             const Text(
