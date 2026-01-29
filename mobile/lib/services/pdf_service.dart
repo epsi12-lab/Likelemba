@@ -36,7 +36,7 @@ class PdfService {
                       ),
                       pw.SizedBox(width: 10),
                       pw.Text(
-                        'LIKELEMBA',
+                        'Likelemba',
                         style: pw.TextStyle(
                           fontSize: 24,
                           fontWeight: pw.FontWeight.bold,
