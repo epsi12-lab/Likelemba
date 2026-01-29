@@ -608,6 +608,7 @@ class TontineSettingsSheet extends ConsumerWidget {
   final Map<String, dynamic> tontine;
   const TontineSettingsSheet({super.key, required this.tontine});
 
+  @override
   Widget build(BuildContext context, WidgetRef ref) {
     return Container(
       padding: const EdgeInsets.symmetric(vertical: 24),
@@ -666,24 +667,25 @@ class TontineSettingsSheet extends ConsumerWidget {
                 );
               },
             ),
-          ListTile(
-            leading: const Icon(Icons.person_remove, color: Colors.red),
-            title: const Text('Gérer les membres', style: TextStyle(color: Colors.red)),
-            onTap: () {
-               Navigator.pop(context);
-               ScaffoldMessenger.of(context).showSnackBar(const SnackBar(content: Text('Pour retirer un membre, utilisez le bouton de retrait dans la liste des membres.')));
-            },
-          ),
-          const Divider(),
-          ListTile(
-            leading: const Icon(Icons.close, color: Colors.red),
-            title: const Text('Clôturer la tontine', style: TextStyle(color: Colors.red)),
-            onTap: () {
-              Navigator.pop(context);
-              _showDeleteDialog(context, ref, tontine);
-            },
-          ),
-        ],
+            ListTile(
+              leading: const Icon(Icons.person_remove, color: Colors.red),
+              title: const Text('Gérer les membres', style: TextStyle(color: Colors.red)),
+              onTap: () {
+                 Navigator.pop(context);
+                 ScaffoldMessenger.of(context).showSnackBar(const SnackBar(content: Text('Pour retirer un membre, utilisez le bouton de retrait dans la liste des membres.')));
+              },
+            ),
+            const Divider(),
+            ListTile(
+              leading: const Icon(Icons.close, color: Colors.red),
+              title: const Text('Clôturer la tontine', style: TextStyle(color: Colors.red)),
+              onTap: () {
+                Navigator.pop(context);
+                _showDeleteDialog(context, ref, tontine);
+              },
+            ),
+          ],
+        ),
       ),
     );
   }
