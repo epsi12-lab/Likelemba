@@ -89,13 +89,13 @@ export class AuthService {
       throw new UnauthorizedException('User not found');
     }
     // Simulation d'envoi OTP
-    console.log(`OTP pour réinitialisation PIN envoyé au ${phoneNumber}: 1234`);
+    console.log(`OTP pour réinitialisation PIN envoyé au ${phoneNumber}: 123456`);
     return { message: 'OTP sent' };
   }
 
   async resetPin(phoneNumber: string, otp: string, newPin: string) {
     // Dans le MVP, on accepte n'importe quel OTP pour le test, idéalement on valide
-    if (otp !== '1234') {
+    if (otp !== '123456') {
       throw new UnauthorizedException('Invalid OTP');
     }
 
