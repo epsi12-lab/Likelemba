@@ -19,6 +19,7 @@ const typeorm_1 = require("@nestjs/typeorm");
 const typeorm_2 = require("typeorm");
 const transaction_entity_1 = require("../../common/entities/transaction.entity");
 const cycle_entity_1 = require("../../common/entities/cycle.entity");
+const tontine_entity_1 = require("../../common/entities/tontine.entity");
 const LIKELEMBA_FEE_RATE = 0.02;
 const FREE_MEMBER_THRESHOLD = 4;
 let PaymentsService = PaymentsService_1 = class PaymentsService {
@@ -54,6 +55,7 @@ let PaymentsService = PaymentsService_1 = class PaymentsService {
             phoneNumber,
             reference,
             cycleId,
+            currency: cycle?.tontine?.currency || tontine_entity_1.Currency.USD,
             userId,
         });
         if (paymentResult.success) {
@@ -106,6 +108,7 @@ let PaymentsService = PaymentsService_1 = class PaymentsService {
             cycleId,
             beneficiaryId,
             likelembaFee,
+            currency: cycle?.tontine?.currency || tontine_entity_1.Currency.USD,
             aggregatorFee,
         });
         if (paymentResult.success) {

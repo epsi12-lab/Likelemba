@@ -3,6 +3,7 @@ import { InjectRepository } from '@nestjs/typeorm';
 import { Repository } from 'typeorm';
 import { Transaction, TransactionStatus, TransactionType } from '../../common/entities/transaction.entity';
 import { Cycle } from '../../common/entities/cycle.entity';
+import { Currency } from '../../common/entities/tontine.entity';
 import type { IPaymentProvider, PaymentInitResult, WebhookResult } from '../../common/interfaces/payment-provider.interface';
 
 // Constantes de monétisation
@@ -63,6 +64,7 @@ export class PaymentsService {
       phoneNumber,
       reference,
       cycleId,
+      currency: cycle?.tontine?.currency || Currency.USD,
       userId,
     });
 
@@ -150,6 +152,7 @@ export class PaymentsService {
       cycleId,
       beneficiaryId,
       likelembaFee,
+      currency: cycle?.tontine?.currency || Currency.USD,
       aggregatorFee,
     });
 
