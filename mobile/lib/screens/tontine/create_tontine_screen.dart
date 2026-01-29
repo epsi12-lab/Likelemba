@@ -16,6 +16,7 @@ class _CreateTontineScreenState extends ConsumerState<CreateTontineScreen> {
   final _descriptionController = TextEditingController();
   final _amountController = TextEditingController();
   
+  String _currency = 'USD';
   String _frequency = 'WEEKLY';
   String _selectionMethod = 'FIXED';
   bool _isLoading = false;
@@ -38,6 +39,7 @@ class _CreateTontineScreenState extends ConsumerState<CreateTontineScreen> {
             name: _nameController.text,
             description: _descriptionController.text,
             amountPerMember: double.parse(_amountController.text),
+            currency: _currency,
             frequency: _frequency,
             selectionMethod: _selectionMethod,
           );
@@ -111,24 +113,53 @@ class _CreateTontineScreenState extends ConsumerState<CreateTontineScreen> {
               const SizedBox(height: 16),
               
               // Montant de cotisation
-              TextFormField(
-                controller: _amountController,
-                keyboardType: TextInputType.number,
-                decoration: const InputDecoration(
-                  labelText: 'Montant de cotisation (\$)',
-                  hintText: 'Ex: 50',
-                  prefixIcon: Icon(Icons.attach_money),
-                ),
-                validator: (value) {
-                  if (value == null || value.isEmpty) {
-                    return 'Veuillez entrer un montant';
-                  }
-                  final amount = double.tryParse(value);
-                  if (amount == null || amount <= 0) {
-                    return 'Montant invalide';
-                  }
-                  return null;
-                },
+              Row(
+                crossAxisAlignment: CrossAxisAlignment.start,
+                children: [
+                  Expanded(
+                    flex: 2,
+                    child: TextFormField(
+                      controller: _amountController,
+                      keyboardType: TextInputType.number,
+                      decoration: InputDecoration(
+                        labelText: 'Montant de cotisation',
+                        hintText: 'Ex: 50',
+                        prefixIcon: Icon(_currency == 'USD' ? Icons.attach_money : Icons.money),
+                      ),
+                      validator: (value) {
+                        if (value == null || value.isEmpty) {
+                          return 'Veuillez entrer un montant';
+                        }
+                        final amount = double.tryParse(value);
+                        if (amount == null || amount <= 0) {
+                          return 'Montant invalide';
+                        }
+                        return null;
+                      },
+                    ),
+                  ),
+                  const SizedBox(width: 12),
+                  Expanded(
+                    flex: 1,
+                    child: DropdownButtonFormField<String>(
+                      value: _currency,
+                      decoration: const InputDecoration(
+                        labelText: 'Devise',
+                      ),
+                      items: const [
+                        DropdownMenuItem(value: 'USD', child: Text('USD (\$)')),
+                        DropdownMenuItem(value: 'CDF', child: Text('CDF')),
+                      ],
+                      onChanged: (value) {
+                        if (value != null) {
+                          setState(() {
+                            _currency = value;
+                          });
+                        }
+                      },
+                    ),
+                  ),
+                ],
               ),
               
               const SizedBox(height: 24),
@@ -363,11 +394,11 @@ class _CreateTontineScreenState extends ConsumerState<CreateTontineScreen> {
             ),
             const SizedBox(height: 8),
             Text(
-              '• Gratuit pour les groupes de 5 membres ou moins',
+              '• Gratuit pour les groupes de 4 membres ou moins',
               style: TextStyle(color: Colors.blue.shade900),
             ),
             Text(
-              '• 2% sur les redistributions pour les groupes de 6+ membres',
+              '• 2% sur les redistributions pour les groupes de 5+ membres',
               style: TextStyle(color: Colors.blue.shade900),
             ),
           ],

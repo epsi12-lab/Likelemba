@@ -170,6 +170,7 @@ class ApiService {
     required String name,
     String? description,
     required double amountPerMember,
+    required String currency,
     required String frequency,
     required String selectionMethod,
   }) async {
@@ -177,6 +178,7 @@ class ApiService {
       'name': name,
       'description': description,
       'amount_per_member': amountPerMember,
+      'currency': currency,
       'frequency': frequency,
       'selection_method': selectionMethod,
     });

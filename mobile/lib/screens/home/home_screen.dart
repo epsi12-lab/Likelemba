@@ -306,7 +306,7 @@ class HomeScreen extends ConsumerWidget {
             ),
             title: Text(tontine['name'] as String),
             subtitle: Text(
-              '\$${tontine['amount_per_member']}/tour • ${tontine['frequency']}',
+              '${tontine['amount_per_member']}${tontine['currency'] == 'CDF' ? ' CDF' : '\$'}/tour • ${tontine['frequency']}',
             ),
             trailing: const Icon(Icons.chevron_right),
             onTap: () => context.goNamed('tontine-detail', pathParameters: {'id': tontine['id'] as String}),

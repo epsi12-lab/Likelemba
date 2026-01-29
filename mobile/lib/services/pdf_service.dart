@@ -72,10 +72,12 @@ class PdfService {
                 headers: ['Date', 'Description', 'Montant', 'Status'],
                 data: transactions.map((tx) {
                   final amount = tx['amount'] as double;
+                  final currency = tx['currency'] as String? ?? 'USD';
+                  final currencySymbol = currency == 'CDF' ? ' CDF' : '\$';
                   return [
                     tx['date'] as String,
                     tx['title'] as String,
-                    '${amount > 0 ? "+" : ""}${amount.toStringAsFixed(2)}\$',
+                    '${amount > 0 ? "+" : ""}${amount.toStringAsFixed(2)}$currencySymbol',
                     tx['status'] as String,
                   ];
                 }).toList(),

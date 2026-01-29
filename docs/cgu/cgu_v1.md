@@ -22,8 +22,8 @@ Likelemba agit exclusivement en tant que **prestataire technique**.
 - **Cotisations :** Chaque membre s'engage à verser sa cotisation selon la fréquence définie.
 
 ## 5. Frais de Service et Monétisation
-- **Gratuité :** Le service est 100% gratuit pour les groupes de 5 membres ou moins.
-- **Commission Likelemba :** Pour les groupes de 6 membres ou plus, une commission de **2%** est prélevée sur le montant total collecté (le "pot") au moment de la redistribution au bénéficiaire.
+- **Gratuité :** Le service est 100% gratuit pour les groupes de 4 membres ou moins.
+- **Commission Likelemba :** Pour les groupes de 5 membres ou plus, une commission de **2%** est prélevée sur le montant total collecté (le "pot") au moment de la redistribution au bénéficiaire.
 - **Frais Tiers :** Les frais d'opérateurs (M-Pesa, Orange Money, etc.) et les frais d'agrégateurs sont à la charge de l'utilisateur et sont affichés avant chaque transaction.
 
 ## 6. Responsabilités

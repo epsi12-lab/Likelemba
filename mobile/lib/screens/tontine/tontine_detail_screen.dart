@@ -93,8 +93,8 @@ class TontineDetailScreen extends ConsumerWidget {
               _buildHeaderStat(
                 context,
                 label: 'Cotisation',
-                value: '\$${tontine['amount_per_member']}',
-                icon: Icons.attach_money,
+                value: '${tontine['amount_per_member']}${tontine['currency'] == 'CDF' ? ' CDF' : '\$'}',
+                icon: tontine['currency'] == 'CDF' ? Icons.money : Icons.attach_money,
               ),
               _buildHeaderStat(
                 context,

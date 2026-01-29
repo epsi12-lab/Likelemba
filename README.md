@@ -21,8 +21,8 @@ Digitaliser la gestion des tontines en RDC tout en renforçant la confiance et l
 - ✅ **Notifications** : Système simulé de SMS et Push pour les rappels de paiement.
 
 ### Modèle de Monétisation
-- **Seuil de Gratuité** : Utilisation 100% gratuite pour les petits groupes (≤ 5 membres).
-- **Commission Likelemba** : **2% de frais de service** sur le pot final pour les groupes de 6+ membres.
+- **Seuil de Gratuité** : Utilisation 100% gratuite pour les petits groupes (≤ 4 membres).
+- **Commission Likelemba** : **2% de frais de service** sur le pot final pour les groupes de 5+ membres.
 - **Transparence** : Les frais d'agrégateur sont calculés et affichés séparément pour protéger la marge de l'administrateur.
 
 ## 🏗️ Architecture
