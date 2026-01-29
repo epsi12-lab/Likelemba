@@ -314,6 +314,18 @@ class ProfileScreen extends ConsumerWidget {
           children: [
             _buildMenuItem(
               context,
+              icon: Icons.info_outline,
+              title: 'À propos de Likelemba',
+              onTap: () {
+                showDialog(
+                  context: context,
+                  builder: (context) => const AboutDialogContent(),
+                );
+              },
+            ),
+            const Divider(height: 1),
+            _buildMenuItem(
+              context,
               icon: Icons.lock_outline,
               title: 'Changer le PIN',
               onTap: () {
@@ -384,40 +396,33 @@ class ProfileScreen extends ConsumerWidget {
               icon: Icons.description_outlined,
               title: 'Conditions d\'utilisation',
               onTap: () {
-                showModalBottomSheet(
+                showDialog(
                   context: context,
-                  isScrollControlled: true,
-                  builder: (context) => DraggableScrollableSheet(
-                    initialChildSize: 0.9,
-                    minChildSize: 0.5,
-                    maxChildSize: 0.95,
-                    expand: false,
-                    builder: (context, scrollController) => SingleChildScrollView(
-                      controller: scrollController,
-                      padding: const EdgeInsets.all(24),
-                      child: const Column(
+                  builder: (context) => AlertDialog(
+                    title: const Text('Conditions Générales d\'Utilisation'),
+                    content: const SingleChildScrollView(
+                      child: Column(
+                        mainAxisSize: MainAxisSize.min,
                         crossAxisAlignment: CrossAxisAlignment.start,
                         children: [
-                          Text(
-                            'Conditions Générales d\'Utilisation',
-                            style: TextStyle(
-                              fontSize: 20,
-                              fontWeight: FontWeight.bold,
-                            ),
-                          ),
-                          SizedBox(height: 16),
                           Text(
                             'Likelemba agit en tant que facilitateur technologique. '
                             'Les tontines sont gérées par les membres. '
                             'Une commission de 2% est prélevée pour les groupes de 6 membres et plus.',
                           ),
-                          SizedBox(height: 8),
+                          SizedBox(height: 16),
                           Text(
-                            'Pour consulter la version complète, veuillez vous référer au document docs/cgu/cgu_v1.md.',
+                            'Pour consulter la version complète, veuillez visiter notre site web.',
                           ),
                         ],
                       ),
                     ),
+                    actions: [
+                      TextButton(
+                        onPressed: () => Navigator.pop(context),
+                        child: const Text('Fermer'),
+                      ),
+                    ],
                   ),
                 );
               },
@@ -485,6 +490,59 @@ class ProfileScreen extends ConsumerWidget {
         ),
       ),
     );
+  }
+}
+
+class AboutDialogContent extends StatelessWidget {
+  const AboutDialogContent({super.key});
+
+  @override
+  Widget build(BuildContext context) {
+    return AlertDialog(
+      title: const Text('À propos de Likelemba'),
+      content: SingleChildScrollView(
+        child: Column(
+          mainAxisSize: MainAxisSize.min,
+          crossAxisAlignment: CrossAxisAlignment.start,
+          children: [
+            const Text(
+              'Likelemba v1.0.0',
+              style: TextStyle(fontWeight: FontWeight.bold),
+            ),
+            const SizedBox(height: 16),
+            const Text(
+              'Digitalisez vos groupes de solidarité. Gérez vos cotisations et recevez vos pots directement sur votre Mobile Money.',
+            ),
+            const SizedBox(height: 16),
+            const Text(
+              'La confiance au coeur de vos tontines.',
+              style: TextStyle(fontStyle: FontStyle.italic),
+            ),
+            const SizedBox(height: 24),
+            const Text('Liens utiles :', style: TextStyle(fontWeight: FontWeight.bold)),
+            TextButton(
+              onPressed: () => _launchURL('https://likelemba.cd/legal/about.html'),
+              child: const Text('En savoir plus'),
+            ),
+            TextButton(
+              onPressed: () => _launchURL('https://likelemba.cd/legal/cgu.html'),
+              child: const Text('Conditions d\'utilisation'),
+            ),
+          ],
+        ),
+      ),
+      actions: [
+        TextButton(
+          onPressed: () => Navigator.pop(context),
+          child: const Text('Fermer'),
+        ),
+      ],
+    );
+  }
+
+  Future<void> _launchURL(String url) async {
+    // Note: Utiliser url_launcher ici en production
+    // print('Ouverture de l\'URL: $url');
   }
 }
 

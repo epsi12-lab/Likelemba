@@ -1,0 +1,93 @@
+<!DOCTYPE html>
+<html lang="fr">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Likelemba - À Propos</title>
+    <link rel="stylesheet" href="../css/style.css">
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.0.0/css/all.min.css">
+    <style>
+        .about-content {
+            padding: 120px 0 80px;
+            max-width: 800px;
+            margin: 0 auto;
+        }
+        .about-card {
+            background: white;
+            padding: 40px;
+            border-radius: 15px;
+            box-shadow: 0 10px 30px rgba(0,0,0,0.05);
+            margin-bottom: 30px;
+        }
+        h2 { color: var(--primary-color); margin: 30px 0 15px; }
+        p { margin-bottom: 15px; font-size: 1.1rem; line-height: 1.8; }
+        .vision-box {
+            background: var(--light-bg);
+            padding: 25px;
+            border-left: 5px solid var(--primary-color);
+            margin: 20px 0;
+        }
+    </style>
+</head>
+<body class="bg-light-bg">
+    <header>
+        <nav class="container">
+            <div class="logo">
+                <a href="../index.html" style="text-decoration:none; color:inherit; display: flex; align-items: center; gap: 10px;">
+                    <svg width="30" height="30" viewBox="0 0 100 100">
+                        <defs>
+                            <linearGradient id="headerLogoGrad" x1="0%" x2="100%" y1="0%" y2="100%">
+                                <stop offset="0%" style="stop-color:#065f46;stop-opacity:1"></stop>
+                                <stop offset="60%" style="stop-color:#13ec92;stop-opacity:1"></stop>
+                                <stop offset="100%" style="stop-color:#fbbf24;stop-opacity:1"></stop>
+                            </linearGradient>
+                        </defs>
+                        <path d="M35 25 V65 Q35 75 45 75 H70" fill="none" stroke="url(#headerLogoGrad)" stroke-linecap="round" stroke-linejoin="round" stroke-width="14"></path>
+                    </svg>
+                    <span>Likelemba</span>
+                </a>
+            </div>
+            <a href="../index.html" class="btn-primary">Retour à l'accueil</a>
+        </nav>
+    </header>
+
+    <main class="container about-content">
+        <div class="about-card">
+            <h1 class="section-title" style="text-align: left; margin-bottom: 30px;">À Propos de Likelemba</h1>
+            
+            <p>Likelemba est une solution technologique innovante née d'une volonté simple : moderniser et sécuriser l'une des traditions financières les plus ancrées en République Démocratique du Congo, la <strong>Tontine</strong>.</p>
+
+            <div class="vision-box">
+                <strong>Notre Vision :</strong> Devenir la plateforme de référence pour l'inclusion financière communautaire en RDC, en alliant tradition et modernité digitale.
+            </div>
+
+            <h2>Pourquoi Likelemba ?</h2>
+            <p>La tontine traditionnelle repose sur la confiance. Cependant, elle est souvent limitée par des contraintes géographiques, des risques liés au transport d'espèces, et un manque de traçabilité. Likelemba lève ces barrières.</p>
+            
+            <ul>
+                <li><strong>Accessibilité :</strong> Rejoignez vos groupes de solidarité où que vous soyez.</li>
+                <li><strong>Sécurité :</strong> Vos transactions sont protégées par PIN et traitées par des partenaires agréés.</li>
+                <li><strong>Transparence :</strong> Un historique immuable et des relevés clairs pour chaque membre.</li>
+            </ul>
+
+            <h2>Notre Engagement</h2>
+            <p>Nous nous engageons à fournir une plateforme robuste et intuitive, facilitant l'entraide financière sans jamais détenir directement les fonds des utilisateurs. La confiance est notre moteur, la technologie est notre outil.</p>
+
+            <div style="text-align: center; margin-top: 50px;">
+                <p><strong>Likelemba - La confiance au cœur de vos tontines</strong></p>
+                <div class="social-links" style="display: flex; justify-content: center; gap: 20px; font-size: 1.5rem;">
+                    <a href="#" style="color: var(--primary-color);"><i class="fab fa-facebook"></i></a>
+                    <a href="#" style="color: var(--primary-color);"><i class="fab fa-instagram"></i></a>
+                    <a href="#" style="color: var(--primary-color);"><i class="fab fa-whatsapp"></i></a>
+                </div>
+            </div>
+        </div>
+    </main>
+
+    <footer>
+        <div class="container footer-bottom">
+            <p>&copy; 2026 Likelemba. Fait avec <i class="fas fa-heart"></i> pour la RDC.</p>
+        </div>
+    </footer>
+</body>
+</html>
