@@ -317,7 +317,8 @@ class TontineDetailScreen extends ConsumerWidget {
     );
   }
 
-  Widget _buildTransactionHistory(BuildContext context) {
+  Widget _buildTransactionHistory(BuildContext context, Map<String, dynamic> tontine) {
+    final currency = tontine['currency'] as String? ?? 'USD';
     return Padding(
       padding: const EdgeInsets.all(16),
       child: Column(
@@ -332,7 +333,7 @@ class TontineDetailScreen extends ConsumerWidget {
               ),
               TextButton(
                 onPressed: () {
-                  // TODO: Voir tout l'historique
+                  context.push('/profile/history');
                 },
                 child: const Text('Voir tout'),
               ),
@@ -347,6 +348,7 @@ class TontineDetailScreen extends ConsumerWidget {
                   amount: 50,
                   date: '25 Jan 2026',
                   isIncoming: false,
+                  currency: currency,
                 ),
                 const Divider(height: 1),
                 _buildTransactionTile(
@@ -355,6 +357,7 @@ class TontineDetailScreen extends ConsumerWidget {
                   amount: 400,
                   date: '18 Jan 2026',
                   isIncoming: true,
+                  currency: currency,
                 ),
               ],
             ),
@@ -370,7 +373,9 @@ class TontineDetailScreen extends ConsumerWidget {
     required double amount,
     required String date,
     required bool isIncoming,
+    String currency = 'USD',
   }) {
+    final currencySymbol = currency == 'CDF' ? ' CDF' : '\$';
     return ListTile(
       leading: CircleAvatar(
         backgroundColor: isIncoming ? Colors.green.shade100 : Colors.red.shade100,
@@ -382,7 +387,7 @@ class TontineDetailScreen extends ConsumerWidget {
       title: Text(type),
       subtitle: Text(date),
       trailing: Text(
-        '${isIncoming ? '+' : '-'}\$$amount',
+        '${isIncoming ? '+' : '-'}$amount$currencySymbol',
         style: TextStyle(
           color: isIncoming ? Colors.green : Colors.red,
           fontWeight: FontWeight.bold,

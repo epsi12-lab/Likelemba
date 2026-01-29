@@ -774,11 +774,7 @@ class TransactionHistoryScreen extends ConsumerWidget {
   @override
   Widget build(BuildContext context, WidgetRef ref) {
     final userAsync = ref.watch(userProfileProvider);
-    final transactions = [
-      {'title': 'Cotisation - Famille Mbote', 'amount': -50.0, 'date': '2023-10-25', 'status': 'SUCCESS'},
-      {'title': 'Versement Pot - Amis Unikin', 'amount': 600.0, 'date': '2023-10-20', 'status': 'SUCCESS'},
-      {'title': 'Cotisation - Groupe Travail', 'amount': -100.0, 'date': '2023-10-15', 'status': 'SUCCESS'},
-    ];
+    final transactionsAsync = ref.watch(userTransactionsProvider);
 
     return Scaffold(
       appBar: AppBar(
@@ -787,44 +783,76 @@ class TransactionHistoryScreen extends ConsumerWidget {
           IconButton(
             icon: const Icon(Icons.picture_as_pdf),
             tooltip: 'Télécharger le relevé PDF',
-            onPressed: () {
-              final userName = userAsync.when(
-                data: (user) => user['full_name'] as String? ?? 'Utilisateur',
-                loading: () => 'Utilisateur',
-                error: (_, __) => 'Utilisateur',
-              );
-              final phoneNumber = userAsync.when(
-                data: (user) => user['phone_number'] as String? ?? 'Non renseigné',
-                loading: () => 'Chargement...',
-                error: (_, __) => 'Erreur',
-              );
-              PdfService.generateAndPrintHistory(userName, phoneNumber, transactions);
-            },
+            onPressed: transactionsAsync.when(
+              data: (transactions) => () {
+                final userName = userAsync.when(
+                  data: (user) => user['full_name'] as String? ?? 'Utilisateur',
+                  loading: () => 'Utilisateur',
+                  error: (_, __) => 'Utilisateur',
+                );
+                final phoneNumber = userAsync.when(
+                  data: (user) => user['phone_number'] as String? ?? 'Non renseigné',
+                  loading: () => 'Chargement...',
+                  error: (_, __) => 'Erreur',
+                );
+
+                final formattedTransactions = transactions.map((tx) {
+                  return {
+                    'title': tx['type'] == 'CONTRIBUTION' 
+                        ? 'Cotisation - ${tx['cycle']?['tontine']?['name'] ?? 'Tontine'}'
+                        : 'Versement Pot - ${tx['cycle']?['tontine']?['name'] ?? 'Tontine'}',
+                    'amount': double.tryParse(tx['amount'].toString()) ?? 0.0,
+                    'date': tx['created_at'].toString().split('T')[0],
+                    'status': tx['status'],
+                    'currency': tx['currency'],
+                  };
+                }).toList();
+
+                PdfService.generateAndPrintHistory(userName, phoneNumber, formattedTransactions);
+              },
+              loading: () => null,
+              error: (_, __) => null,
+            ),
           ),
         ],
       ),
-      body: ListView.separated(
-        itemCount: transactions.length,
-        separatorBuilder: (context, index) => const Divider(height: 1),
-        itemBuilder: (context, index) {
-          final tx = transactions[index];
-          final isCredit = (tx['amount'] as double) > 0;
-          return ListTile(
-            leading: Icon(
-              isCredit ? Icons.arrow_downward : Icons.arrow_upward,
-              color: isCredit ? Colors.green : Colors.red,
-            ),
-            title: Text(tx['title'] as String),
-            subtitle: Text(tx['date'] as String),
-            trailing: Text(
-              '${isCredit ? "+" : ""}${tx['amount']}\$',
-              style: TextStyle(
-                fontWeight: FontWeight.bold,
-                color: isCredit ? Colors.green : Colors.red,
-              ),
-            ),
+      body: transactionsAsync.when(
+        data: (transactions) {
+          if (transactions.isEmpty) {
+            return const Center(child: Text('Aucune transaction trouvée'));
+          }
+          return ListView.separated(
+            itemCount: transactions.length,
+            separatorBuilder: (context, index) => const Divider(height: 1),
+            itemBuilder: (context, index) {
+              final tx = transactions[index];
+              final amount = double.tryParse(tx['amount'].toString()) ?? 0.0;
+              final isCredit = tx['type'] == 'PAYOUT';
+              final currency = tx['currency'] ?? 'USD';
+              final currencySymbol = currency == 'CDF' ? ' CDF' : '\$';
+              
+              return ListTile(
+                leading: Icon(
+                  isCredit ? Icons.arrow_downward : Icons.arrow_upward,
+                  color: isCredit ? Colors.green : Colors.red,
+                ),
+                title: Text(tx['type'] == 'CONTRIBUTION' 
+                    ? 'Cotisation - ${tx['cycle']?['tontine']?['name'] ?? 'Tontine'}'
+                    : 'Versement Pot - ${tx['cycle']?['tontine']?['name'] ?? 'Tontine'}'),
+                subtitle: Text(tx['created_at'].toString().split('T')[0]),
+                trailing: Text(
+                  '${isCredit ? "+" : "-"}${amount.toStringAsFixed(2)}$currencySymbol',
+                  style: TextStyle(
+                    fontWeight: FontWeight.bold,
+                    color: isCredit ? Colors.green : Colors.red,
+                  ),
+                ),
+              );
+            },
           );
         },
+        loading: () => const Center(child: CircularProgressIndicator()),
+        error: (err, stack) => Center(child: Text('Erreur: $err')),
       ),
     );
   }

@@ -284,4 +284,10 @@ class ApiService {
     });
     return response.data;
   }
+
+  /// Récupérer l'historique des transactions de l'utilisateur
+  Future<List<dynamic>> getTransactions() async {
+    final response = await _dio.get('/payments/my-transactions');
+    return response.data;
+  }
 }

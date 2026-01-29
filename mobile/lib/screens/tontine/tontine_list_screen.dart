@@ -121,9 +121,9 @@ class TontineListScreen extends ConsumerWidget {
                 children: [
                   _buildInfoItem(
                     context,
-                    icon: Icons.attach_money,
+                    icon: tontine['currency'] == 'CDF' ? Icons.money : Icons.attach_money,
                     label: 'Cotisation',
-                    value: '\$${tontine['amount_per_member']}',
+                    value: '${tontine['currency'] == 'CDF' ? '' : '\$'}${tontine['amount_per_member']}${tontine['currency'] == 'CDF' ? ' CDF' : ''}',
                   ),
                   _buildInfoItem(
                     context,

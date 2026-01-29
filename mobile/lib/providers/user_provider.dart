@@ -12,3 +12,9 @@ final userTontinesProvider = FutureProvider<List<dynamic>>((ref) async {
   final apiService = ref.read(apiServiceProvider);
   return apiService.getTontines();
 });
+
+/// Provider pour l'historique des transactions de l'utilisateur
+final userTransactionsProvider = FutureProvider<List<dynamic>>((ref) async {
+  final apiService = ref.read(apiServiceProvider);
+  return apiService.getTransactions();
+});

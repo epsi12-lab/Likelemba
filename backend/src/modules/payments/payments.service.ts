@@ -206,6 +206,14 @@ export class PaymentsService {
     }
   }
 
+  async getUserTransactions(userId: string): Promise<Transaction[]> {
+    return this.transactionRepository.find({
+      where: { user_id: userId },
+      order: { created_at: 'DESC' },
+      relations: ['cycle', 'cycle.tontine'],
+    });
+  }
+
   /**
    * Estime les frais totaux pour une transaction
    */

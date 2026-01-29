@@ -140,4 +140,14 @@ export class PaymentsController {
       netAmount: fees.netAmount,
     };
   }
+
+  /**
+   * Récupère l'historique des transactions de l'utilisateur connecté
+   * GET /payments/my-transactions
+   */
+  @UseGuards(JwtAuthGuard)
+  @Get('my-transactions')
+  async getMyTransactions(@Request() req: any) {
+    return this.paymentsService.getUserTransactions(req.user.id);
+  }
 }
