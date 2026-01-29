@@ -53,7 +53,7 @@ class TontineDetailScreen extends ConsumerWidget {
                 _buildMembersList(context, members, tontineId: tontineId, ref: ref),
                 
                 // Historique des transactions (Placeholder)
-                _buildTransactionHistory(context),
+                _buildTransactionHistory(context, tontine),
               ],
             ),
           );
