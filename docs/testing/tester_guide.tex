@@ -1,0 +1,100 @@
+\documentclass[12pt,a4paper]{article}
+\usepackage[utf8]{inputenc}
+\usepackage[french]{babel}
+\usepackage[T1]{fontenc}
+\usepackage{amsmath}
+\usepackage{amsfonts}
+\usepackage{amssymb}
+\usepackage{graphicx}
+\usepackage{hyperref}
+\usepackage{geometry}
+\usepackage{xcolor}
+\usepackage{titlesec}
+\usepackage{enumitem}
+
+\geometry{margin=2.5cm}
+
+\titleformat{\section}{\color{darkgreen}\normalfont\Large\bfseries}{\thesection}{1em}{}
+\titleformat{\subsection}{\color{darkgreen}\normalfont\large\bfseries}{\thesubsection}{1em}{}
+
+\definecolor{darkgreen}{HTML}{065F46}
+\definecolor{lightgreen}{HTML}{E1F2EB}
+
+\hypersetup{
+    colorlinks=true,
+    linkcolor=darkgreen,
+    urlcolor=blue
+}
+
+\title{\Huge \textbf{Guide du Testeur Beta} \\ \Large Likelemba - Mode Simulation (Mock)}
+\author{Équipe Likelemba}
+\date{\today}
+
+\begin{document}
+
+\maketitle
+
+\section{Introduction}
+Bienvenue dans la phase de test Beta de \textbf{Likelemba}. Ce guide est destiné aux utilisateurs qui vont tester l'application avant son lancement officiel. Pour faciliter les tests, l'application est actuellement configurée en \textbf{Mode Mock} (Simulation).
+
+\section{Le Mode Simulation (Mock)}
+Le mode simulation vous permet de tester l'intégralité des fonctionnalités financières sans utiliser d'argent réel.
+\begin{itemize}
+    \item \textbf{Paiements} : Les cotisations sont simulées. Vous devez entrer votre code PIN, mais aucun débit réel ne sera effectué sur votre compte Mobile Money.
+    \item \textbf{Délais} : Les confirmations de paiement sont quasi-instantanées pour fluidifier les tests.
+\end{itemize}
+
+\section{Étapes pour Tester}
+
+\subsection{1. Installation et Inscription}
+\begin{enumerate}
+    \item Installez l'APK fourni sur votre téléphone Android.
+    \item Lancez l'application et cliquez sur \textbf{"S'inscrire"}.
+    \item Remplissez vos informations réelles (Nom, Numéro).
+    \item Définissez un \textbf{Code PIN} à 4 ou 6 chiffres. \textit{Important : Mémorisez-le, il sera demandé pour chaque transaction.}
+    \item Pour l'étape de validation OTP (SMS), utilisez le code \textbf{123456}.
+\end{enumerate}
+
+\subsection{2. Création ou Adhésion à une Tontine}
+\textbf{Si vous êtes l'organisateur :}
+\begin{enumerate}
+    \item Cliquez sur \textbf{"Créer une tontine"}.
+    \item Définissez le montant (ex: 10 USD) et la fréquence.
+    \item Partagez le \textbf{Code d'invitation} ou montrez le \textbf{QR Code} à vos amis.
+\end{enumerate}
+
+\textbf{Si vous rejoignez un groupe :}
+\begin{enumerate}
+    \item Cliquez sur \textbf{"Rejoindre"}.
+    \item Scannez le QR Code de l'organisateur ou saisissez le code court (ex: LIK-AB12).
+\end{enumerate}
+
+\subsection{3. Lancement et Cotisation}
+\begin{enumerate}
+    \item Une fois les membres inscrits, l'administrateur clique sur \textbf{"Démarrer la tontine"}.
+    \item Chaque membre peut alors cliquer sur \textbf{"Payer ma cotisation"}.
+    \item Saisissez votre PIN pour valider. Le statut passera de \textit{"En attente"} à \textit{"Succès"} rapidement.
+\end{enumerate}
+
+\section{Points d'Attention pour le Test}
+Merci de vérifier particulièrement les points suivants :
+\begin{itemize}
+    \item \textbf{Affichage} : Les montants et devises (\$ ou CDF) sont-ils corrects ?
+    \item \textbf{Navigation} : Est-il facile de passer d'un écran à l'autre ?
+    \item \textbf{QR Code} : Le scan fonctionne-t-il bien dans différentes conditions de lumière ?
+    \item \textbf{PDF} : Générez un relevé dans votre profil et vérifiez sa lisibilité.
+\end{itemize}
+
+\section{Support et Retours}
+En cas de bug ou pour toute suggestion, contactez-nous :
+\begin{itemize}
+    \item \textbf{Email} : \href{mailto:likelemba.rdc@gmail.com}{likelemba.rdc@gmail.com}
+    \item \textbf{WhatsApp} : +243 815 012 462
+\end{itemize}
+
+\vspace{2cm}
+\begin{center}
+    \textit{Merci pour votre précieuse contribution au succès de Likelemba !}
+\end{center}
+
+\end{document}

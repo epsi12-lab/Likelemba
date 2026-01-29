@@ -50,7 +50,7 @@ class _LoginScreenState extends ConsumerState<LoginScreen> {
         String errorMessage = 'Erreur de connexion';
         
         if (e is DioException) {
-          if (e.response?.statusCode == 401) {
+          if (e.response?.statusCode == 401 || e.response?.statusCode == 404) {
             errorMessage = 'Numéro de téléphone ou code PIN incorrect.';
           } else if (e.type == DioExceptionType.connectionTimeout || 
                      e.type == DioExceptionType.receiveTimeout ||

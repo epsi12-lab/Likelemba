@@ -43,6 +43,11 @@ export class TontinesController {
     return this.tontinesService.update(id, req.user.userId, updateData);
   }
 
+  @Delete(':id')
+  delete(@Param('id') id: string, @Request() req: any) {
+    return this.tontinesService.delete(id, req.user.userId);
+  }
+
   @Delete(':id/members/:memberId')
   removeMember(@Param('id') id: string, @Param('memberId') memberId: string, @Request() req: any) {
     return this.tontinesService.removeMember(id, req.user.userId, memberId);

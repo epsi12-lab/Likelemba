@@ -16,6 +16,7 @@ class TontineDetailScreen extends ConsumerWidget {
   @override
   Widget build(BuildContext context, WidgetRef ref) {
     final tontineAsync = ref.watch(tontineDetailsProvider(tontineId));
+    final userProfile = ref.watch(userProfileProvider).value;
 
     return Scaffold(
       appBar: AppBar(
@@ -26,15 +27,18 @@ class TontineDetailScreen extends ConsumerWidget {
         ),
         actions: [
           tontineAsync.when(
-            data: (tontine) => IconButton(
-              icon: const Icon(Icons.settings),
-              onPressed: () {
-                showModalBottomSheet(
-                  context: context,
-                  builder: (context) => TontineSettingsSheet(tontine: tontine),
-                );
-              },
-            ),
+            data: (tontine) {
+              final isCreator = tontine['creator_id'] == userProfile?['id'];
+              return IconButton(
+                icon: const Icon(Icons.settings),
+                onPressed: () {
+                  showModalBottomSheet(
+                    context: context,
+                    builder: (context) => TontineSettingsSheet(tontine: tontine, isCreator: isCreator),
+                  );
+                },
+              );
+            },
             loading: () => const SizedBox.shrink(),
             error: (_, __) => const SizedBox.shrink(),
           ),
@@ -413,6 +417,8 @@ class TontineDetailScreen extends ConsumerWidget {
   Widget _buildBottomActions(BuildContext context, Map<String, dynamic> tontine) {
     final status = tontine['status'] as String;
     final isPending = status == 'PENDING';
+    final userProfile = ref.read(userProfileProvider).value;
+    final isCreator = tontine['creator_id'] == userProfile?['id'];
 
     return Container(
       padding: const EdgeInsets.all(16),
@@ -445,12 +451,14 @@ class TontineDetailScreen extends ConsumerWidget {
           Expanded(
             flex: 2,
             child: isPending
-                ? ElevatedButton.icon(
-                    onPressed: () => _showStartTontineDialog(context, tontine),
-                    icon: const Icon(Icons.play_arrow),
-                    label: const Text('Démarrer la tontine'),
-                    style: ElevatedButton.styleFrom(backgroundColor: Colors.green, foregroundColor: Colors.white),
-                  )
+                ? (isCreator
+                    ? ElevatedButton.icon(
+                        onPressed: () => _showStartTontineDialog(context, tontine),
+                        icon: const Icon(Icons.play_arrow),
+                        label: const Text('Démarrer la tontine'),
+                        style: ElevatedButton.styleFrom(backgroundColor: Colors.green, foregroundColor: Colors.white),
+                      )
+                    : const Center(child: Text('En attente du démarrage', style: TextStyle(fontStyle: FontStyle.italic))))
                 : ElevatedButton.icon(
                     onPressed: () {
                       _showPaymentDialog(context, tontine);
@@ -606,7 +614,8 @@ class TontineDetailScreen extends ConsumerWidget {
 
 class TontineSettingsSheet extends ConsumerWidget {
   final Map<String, dynamic> tontine;
-  const TontineSettingsSheet({super.key, required this.tontine});
+  final bool isCreator;
+  const TontineSettingsSheet({super.key, required this.tontine, required this.isCreator});
 
   @override
   Widget build(BuildContext context, WidgetRef ref) {
@@ -675,15 +684,17 @@ class TontineSettingsSheet extends ConsumerWidget {
                  ScaffoldMessenger.of(context).showSnackBar(const SnackBar(content: Text('Pour retirer un membre, utilisez le bouton de retrait dans la liste des membres.')));
               },
             ),
-            const Divider(),
-            ListTile(
-              leading: const Icon(Icons.close, color: Colors.red),
-              title: const Text('Clôturer la tontine', style: TextStyle(color: Colors.red)),
-              onTap: () {
-                Navigator.pop(context);
-                _showDeleteDialog(context, ref, tontine);
-              },
-            ),
+            if (isCreator) ...[
+              const Divider(),
+              ListTile(
+                leading: const Icon(Icons.close, color: Colors.red),
+                title: const Text('Clôturer la tontine', style: TextStyle(color: Colors.red)),
+                onTap: () {
+                  Navigator.pop(context);
+                  _showDeleteDialog(context, ref, tontine);
+                },
+              ),
+            ],
           ],
         ),
       ),
@@ -701,12 +712,7 @@ class TontineSettingsSheet extends ConsumerWidget {
           ElevatedButton(
             onPressed: () async {
               try {
-                // Pour le moment on utilise l'endpoint update avec status: 'COMPLETED' ou similaire
-                // car il n'y a pas d'endpoint DELETE direct documenté, 
-                // mais l'admin peut modifier le statut.
-                await ref.read(apiServiceProvider).updateTontine(tontine['id'], {
-                  'status': 'COMPLETED',
-                });
+                await ref.read(apiServiceProvider).deleteTontine(tontine['id']);
                 if (context.mounted) {
                   Navigator.pop(dialogContext);
                   ScaffoldMessenger.of(context).showSnackBar(const SnackBar(content: Text('Tontine clôturée avec succès.')));

@@ -50,7 +50,7 @@ export class TontinesService {
   async join(inviteCode: string, userId: string): Promise<Membership> {
     // Trouver la tontine par son code d'invitation ou son ID
     const tontine = await this.tontineRepository.findOne({
-      where: [{ invite_code: inviteCode }, { id: inviteCode }],
+      where: [{ invite_code: inviteCode }, { id: (inviteCode && inviteCode.length === 36) ? inviteCode : undefined }],
     });
 
     if (!tontine) {
@@ -152,5 +152,23 @@ export class TontinesService {
     }
 
     await this.membershipRepository.remove(memberMembership);
+  }
+
+  async delete(id: string, userId: string): Promise<void> {
+    const tontine = await this.findOne(id);
+
+    // Vérifier si l'utilisateur est le créateur
+    if (tontine.creator_id !== userId) {
+      throw new NotFoundException('Only creator can delete tontine');
+    }
+
+    // Supprimer les adhésions d'abord
+    const memberships = await this.membershipRepository.find({
+      where: { tontine_id: id },
+    });
+    await this.membershipRepository.remove(memberships);
+
+    // Supprimer la tontine
+    await this.tontineRepository.remove(tontine);
   }
 }

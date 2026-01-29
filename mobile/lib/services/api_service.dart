@@ -224,6 +224,11 @@ class ApiService {
     await _dio.delete('/tontines/$tontineId/members/$memberId');
   }
 
+  /// Supprimer une tontine (créateur uniquement)
+  Future<void> deleteTontine(String id) async {
+    await _dio.delete('/tontines/$id');
+  }
+
   // ==================== CYCLES ====================
 
   /// Détails d'un cycle
