@@ -2,6 +2,7 @@ import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
 import 'package:image_picker/image_picker.dart';
+import 'package:url_launcher/url_launcher.dart';
 import 'dart:io';
 import '../../services/api_service.dart';
 import '../../services/pdf_service.dart';
@@ -314,18 +315,6 @@ class ProfileScreen extends ConsumerWidget {
           children: [
             _buildMenuItem(
               context,
-              icon: Icons.info_outline,
-              title: 'À propos de Likelemba',
-              onTap: () {
-                showDialog(
-                  context: context,
-                  builder: (context) => const AboutDialogContent(),
-                );
-              },
-            ),
-            const Divider(height: 1),
-            _buildMenuItem(
-              context,
               icon: Icons.lock_outline,
               title: 'Changer le PIN',
               onTap: () {
@@ -398,32 +387,19 @@ class ProfileScreen extends ConsumerWidget {
               onTap: () {
                 showDialog(
                   context: context,
-                  builder: (context) => AlertDialog(
-                    title: const Text('Conditions Générales d\'Utilisation'),
-                    content: const SingleChildScrollView(
-                      child: Column(
-                        mainAxisSize: MainAxisSize.min,
-                        crossAxisAlignment: CrossAxisAlignment.start,
-                        children: [
-                          Text(
-                            'Likelemba agit en tant que facilitateur technologique. '
-                            'Les tontines sont gérées par les membres. '
-                            'Une commission de 2% est prélevée pour les groupes de 6 membres et plus.',
-                          ),
-                          SizedBox(height: 16),
-                          Text(
-                            'Pour consulter la version complète, veuillez visiter notre site web.',
-                          ),
-                        ],
-                      ),
-                    ),
-                    actions: [
-                      TextButton(
-                        onPressed: () => Navigator.pop(context),
-                        child: const Text('Fermer'),
-                      ),
-                    ],
-                  ),
+                  builder: (context) => const CGUDialogContent(),
+                );
+              },
+            ),
+            const Divider(height: 1),
+            _buildMenuItem(
+              context,
+              icon: Icons.info_outline,
+              title: 'À propos de Likelemba',
+              onTap: () {
+                showDialog(
+                  context: context,
+                  builder: (context) => const AboutDialogContent(),
                 );
               },
             ),
@@ -493,40 +469,42 @@ class ProfileScreen extends ConsumerWidget {
   }
 }
 
-class AboutDialogContent extends StatelessWidget {
-  const AboutDialogContent({super.key});
+class CGUDialogContent extends StatelessWidget {
+  const CGUDialogContent({super.key});
 
   @override
   Widget build(BuildContext context) {
     return AlertDialog(
-      title: const Text('À propos de Likelemba'),
+      title: const Text('Conditions Générales'),
       content: SingleChildScrollView(
         child: Column(
           mainAxisSize: MainAxisSize.min,
           crossAxisAlignment: CrossAxisAlignment.start,
           children: [
             const Text(
-              'Likelemba v1.0.0',
-              style: TextStyle(fontWeight: FontWeight.bold),
+              'Likelemba agit en tant que facilitateur technologique. '
+              'Les tontines sont gérées par les membres eux-mêmes. '
+              'Une commission de 2% est prélevée sur le pot final pour les groupes de 6 membres et plus.',
+              style: TextStyle(fontSize: 14),
             ),
-            const SizedBox(height: 16),
+            const SizedBox(height: 20),
+            const Divider(),
+            const SizedBox(height: 10),
             const Text(
-              'Digitalisez vos groupes de solidarité. Gérez vos cotisations et recevez vos pots directement sur votre Mobile Money.',
+              'Pour consulter la version complète et détaillée, veuillez visiter notre site web officiel :',
+              style: TextStyle(fontSize: 13, fontWeight: FontWeight.w500),
             ),
-            const SizedBox(height: 16),
-            const Text(
-              'La confiance au coeur de vos tontines.',
-              style: TextStyle(fontStyle: FontStyle.italic),
-            ),
-            const SizedBox(height: 24),
-            const Text('Liens utiles :', style: TextStyle(fontWeight: FontWeight.bold)),
-            TextButton(
-              onPressed: () => _launchURL('https://likelemba.cd/legal/about.html'),
-              child: const Text('En savoir plus'),
-            ),
-            TextButton(
-              onPressed: () => _launchURL('https://likelemba.cd/legal/cgu.html'),
-              child: const Text('Conditions d\'utilisation'),
+            const SizedBox(height: 8),
+            InkWell(
+              onTap: () => _launchURL('https://likelemba.cd/legal/cgu.html'),
+              child: const Text(
+                'https://likelemba.cd/legal/cgu.html',
+                style: TextStyle(
+                  color: Colors.blue,
+                  decoration: TextDecoration.underline,
+                  fontSize: 13,
+                ),
+              ),
             ),
           ],
         ),
@@ -541,8 +519,69 @@ class AboutDialogContent extends StatelessWidget {
   }
 
   Future<void> _launchURL(String url) async {
-    // Note: Utiliser url_launcher ici en production
-    // print('Ouverture de l\'URL: $url');
+    final uri = Uri.parse(url);
+    if (!await launchUrl(uri, mode: LaunchMode.externalApplication)) {
+      throw Exception('Could not launch $url');
+    }
+  }
+}
+
+class AboutDialogContent extends StatelessWidget {
+  const AboutDialogContent({super.key});
+
+  @override
+  Widget build(BuildContext context) {
+    return AlertDialog(
+      title: const Text('À propos de Likelemba'),
+      content: SingleChildScrollView(
+        child: Column(
+          mainAxisSize: MainAxisSize.min,
+          children: [
+            const Text(
+              'Likelemba',
+              style: TextStyle(fontSize: 22, fontWeight: FontWeight.bold, letterSpacing: 2),
+            ),
+            const Text(
+              'Version 1.0.0',
+              style: TextStyle(color: Colors.grey, fontSize: 12),
+            ),
+            const SizedBox(height: 20),
+            const Text(
+              'Digitalisez vos groupes de solidarité. Gérez vos cotisations et recevez vos pots directement sur votre Mobile Money.',
+              textAlign: TextAlign.center,
+              style: TextStyle(fontSize: 14),
+            ),
+            const SizedBox(height: 20),
+            const Text(
+              'La confiance au coeur de vos tontines.',
+              style: TextStyle(fontStyle: FontStyle.italic, color: Colors.green),
+              textAlign: TextAlign.center,
+            ),
+            const SizedBox(height: 20),
+            const Divider(),
+            const SizedBox(height: 10),
+            TextButton.icon(
+              onPressed: () => _launchURL('https://likelemba.cd'),
+              icon: const Icon(Icons.language),
+              label: const Text('Visiter notre site web'),
+            ),
+          ],
+        ),
+      ),
+      actions: [
+        TextButton(
+          onPressed: () => Navigator.pop(context),
+          child: const Text('Fermer'),
+        ),
+      ],
+    );
+  }
+
+  Future<void> _launchURL(String url) async {
+    final uri = Uri.parse(url);
+    if (!await launchUrl(uri, mode: LaunchMode.externalApplication)) {
+      throw Exception('Could not launch $url');
+    }
   }
 }
 
