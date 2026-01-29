@@ -1,6 +1,7 @@
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
+import 'package:flutter_svg/flutter_svg.dart';
 import '../../services/api_service.dart';
 
 class LoginScreen extends ConsumerStatefulWidget {
@@ -70,15 +71,17 @@ class _LoginScreenState extends ConsumerState<LoginScreen> {
                 const SizedBox(height: 60),
                 
                 // Logo et titre
-                Icon(
-                  Icons.account_balance_wallet,
-                  size: 80,
-                  color: Theme.of(context).colorScheme.primary,
+                SvgPicture.asset(
+                  'assets/images/logo_icon.svg',
+                  height: 100,
                 ),
                 const SizedBox(height: 16),
                 Text(
-                  'Likelemba',
-                  style: Theme.of(context).textTheme.headlineLarge,
+                  'LIKELEMBA',
+                  style: Theme.of(context).textTheme.headlineLarge?.copyWith(
+                    fontWeight: FontWeight.bold,
+                    letterSpacing: 4,
+                  ),
                   textAlign: TextAlign.center,
                 ),
                 const SizedBox(height: 8),

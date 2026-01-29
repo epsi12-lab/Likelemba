@@ -1,0 +1,59 @@
+<!DOCTYPE html>
+<html class="light" lang="en">
+<head>
+    <meta charset="utf-8"/>
+    <meta content="width=device-width, initial-scale=1.0" name="viewport"/>
+    <title>LIKELEMBA - Logo Official</title>
+    <script src="https://cdn.tailwindcss.com"></script>
+    <link href="https://fonts.googleapis.com/css2?family=Manrope:wght@400;700;800&display=swap" rel="stylesheet"/>
+    <script>
+        tailwind.config = {
+            theme: {
+                extend: {
+                    colors: {
+                        "primary": "#13ec92",
+                        "dark-charcoal": "#1a1a1a",
+                        "emerald-deep": "#065f46",
+                        "gold-subtle": "#fbbf24"
+                    },
+                    fontFamily: {
+                        "display": ["Manrope", "sans-serif"]
+                    }
+                },
+            },
+        }
+    </script>
+    <style type="text/tailwindcss">
+        .logo-shadow {
+            filter: drop-shadow(0 20px 30px rgba(6, 95, 70, 0.15));
+        }
+    </style>
+</head>
+<body class="bg-slate-50 font-display flex items-center justify-center min-h-screen">
+    <div class="flex flex-col items-center">
+        <div class="logo-shadow mb-8 relative group transform transition-transform hover:scale-105 duration-500">
+            <div class="w-64 h-64 flex items-center justify-center bg-white rounded-[3rem] shadow-inner border border-gray-50">
+                <svg class="w-48 h-48" viewBox="0 0 100 100">
+                    <defs>
+                        <linearGradient id="logoGrad" x1="0%" x2="100%" y1="0%" y2="100%">
+                            <stop offset="0%" style="stop-color:#065f46;stop-opacity:1"></stop>
+                            <stop offset="60%" style="stop-color:#13ec92;stop-opacity:1"></stop>
+                            <stop offset="100%" style="stop-color:#fbbf24;stop-opacity:1"></stop>
+                        </linearGradient>
+                    </defs>
+                    <path d="M35 20 V65 Q35 75 45 75 H70" fill="none" stroke="url(#logoGrad)" stroke-linecap="round" stroke-linejoin="round" stroke-width="14"></path>
+                </svg>
+            </div>
+            <div class="absolute -top-4 -right-4 w-12 h-12 bg-gold-subtle rounded-full opacity-20 blur-xl"></div>
+        </div>
+        <div class="text-center">
+            <h1 class="text-dark-charcoal tracking-[0.4em] text-3xl font-extrabold leading-none uppercase">LIKELEMBA</h1>
+            <div class="flex items-center justify-center gap-4 mt-4">
+                <span class="h-[1px] w-8 bg-gray-300"></span>
+                <p class="text-dark-charcoal/50 text-sm font-medium tracking-[0.5em] uppercase">Tontine Digitale</p>
+                <span class="h-[1px] w-8 bg-gray-300"></span>
+            </div>
+        </div>
+    </div>
+</body>
+</html>

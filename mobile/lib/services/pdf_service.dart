@@ -1,4 +1,5 @@
 import 'dart:typed_data';
+import 'package:flutter/services.dart';
 import 'package:intl/intl.dart';
 import 'package:pdf/pdf.dart';
 import 'package:pdf/widgets.dart' as pw;
@@ -11,6 +12,11 @@ class PdfService {
   ) async {
     final pdf = pw.Document();
 
+    // Chargement du logo
+    final logoData = await rootBundle.load('assets/images/logo_icon.svg');
+    final logoSvg = logoData.buffer.asUint8List();
+    final logoImage = pw.SvgImage(svg: String.fromCharCodes(logoSvg));
+
     pdf.addPage(
       pw.Page(
         pageFormat: PdfPageFormat.a4,
@@ -21,13 +27,23 @@ class PdfService {
               pw.Row(
                 mainAxisAlignment: pw.MainAxisAlignment.spaceBetween,
                 children: [
-                  pw.Text(
-                    'Likelemba - Relevé de compte',
-                    style: pw.TextStyle(
-                      fontSize: 24,
-                      fontWeight: pw.FontWeight.bold,
-                      color: PdfColors.blue900,
-                    ),
+                  pw.Row(
+                    children: [
+                      pw.Container(
+                        width: 40,
+                        height: 40,
+                        child: logoImage,
+                      ),
+                      pw.SizedBox(width: 10),
+                      pw.Text(
+                        'LIKELEMBA',
+                        style: pw.TextStyle(
+                          fontSize: 24,
+                          fontWeight: pw.FontWeight.bold,
+                          color: PdfColors.green900,
+                        ),
+                      ),
+                    ],
                   ),
                   pw.Text(
                     DateFormat('dd/MM/yyyy HH:mm').format(DateTime.now()),
@@ -35,13 +51,33 @@ class PdfService {
                   ),
                 ],
               ),
+              pw.SizedBox(height: 10),
+              pw.Text(
+                'La confiance au coeur de vos tontines',
+                style: pw.TextStyle(
+                  fontSize: 10,
+                  fontStyle: pw.FontStyle.italic,
+                  color: PdfColors.green700,
+                ),
+              ),
               pw.SizedBox(height: 20),
-              pw.Text('Client : $userName', style: pw.TextStyle(fontSize: 14, fontWeight: pw.FontWeight.bold)),
+              pw.Divider(color: PdfColors.green),
+              pw.SizedBox(height: 20),
+              pw.Text(
+                'RELEVÉ DE COMPTE',
+                style: pw.TextStyle(
+                  fontSize: 18,
+                  fontWeight: pw.FontWeight.bold,
+                  color: PdfColors.black,
+                ),
+              ),
+              pw.SizedBox(height: 10),
+              pw.Text('Client : $userName', style: pw.TextStyle(fontSize: 12, fontWeight: pw.FontWeight.bold)),
               pw.SizedBox(height: 30),
               pw.TableHelper.fromTextArray(
                 context: context,
                 headerStyle: pw.TextStyle(fontWeight: pw.FontWeight.bold, color: PdfColors.white),
-                headerDecoration: const pw.BoxDecoration(color: PdfColors.blue700),
+                headerDecoration: const pw.BoxDecoration(color: PdfColors.green800),
                 cellHeight: 30,
                 cellAlignments: {
                   0: pw.Alignment.centerLeft,
@@ -67,6 +103,13 @@ class PdfService {
                 child: pw.Text(
                   'Merci d\'utiliser Likelemba pour vos tontines.',
                   style: const pw.TextStyle(fontSize: 10, color: PdfColors.grey600),
+                ),
+              ),
+              pw.SizedBox(height: 5),
+              pw.Center(
+                child: pw.Text(
+                  'Ceci est un document officiel généré par Likelemba.',
+                  style: const pw.TextStyle(fontSize: 8, color: PdfColors.grey400),
                 ),
               ),
             ],

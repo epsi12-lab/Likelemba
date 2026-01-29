@@ -1,6 +1,7 @@
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
+import 'package:flutter_svg/flutter_svg.dart';
 import '../../services/api_service.dart';
 
 class RegisterScreen extends ConsumerStatefulWidget {
@@ -77,9 +78,20 @@ class _RegisterScreenState extends ConsumerState<RegisterScreen> {
               children: [
                 const SizedBox(height: 24),
                 
+                Center(
+                  child: SvgPicture.asset(
+                    'assets/images/logo_icon.svg',
+                    height: 80,
+                  ),
+                ),
+                const SizedBox(height: 16),
+                
                 Text(
                   'Créer un compte',
-                  style: Theme.of(context).textTheme.headlineMedium,
+                  style: Theme.of(context).textTheme.headlineMedium?.copyWith(
+                    fontWeight: FontWeight.bold,
+                  ),
+                  textAlign: TextAlign.center,
                 ),
                 const SizedBox(height: 8),
                 Text(
