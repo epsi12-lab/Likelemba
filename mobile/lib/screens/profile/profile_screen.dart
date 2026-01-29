@@ -793,7 +793,12 @@ class TransactionHistoryScreen extends ConsumerWidget {
                 loading: () => 'Utilisateur',
                 error: (_, __) => 'Utilisateur',
               );
-              PdfService.generateAndPrintHistory(userName, transactions);
+              final phoneNumber = userAsync.when(
+                data: (user) => user['phone_number'] as String? ?? 'Non renseigné',
+                loading: () => 'Chargement...',
+                error: (_, __) => 'Erreur',
+              );
+              PdfService.generateAndPrintHistory(userName, phoneNumber, transactions);
             },
           ),
         ],

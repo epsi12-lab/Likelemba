@@ -61,7 +61,10 @@ class _RegisterScreenState extends ConsumerState<RegisterScreen> {
   @override
   Widget build(BuildContext context) {
     return Scaffold(
+      backgroundColor: Colors.white,
       appBar: AppBar(
+        backgroundColor: Colors.white,
+        elevation: 0,
         title: const Text('Inscription'),
         leading: IconButton(
           icon: const Icon(Icons.arrow_back),
@@ -80,8 +83,8 @@ class _RegisterScreenState extends ConsumerState<RegisterScreen> {
                 
                 Center(
                   child: SvgPicture.asset(
-                    'assets/images/logo_icon.svg',
-                    height: 80,
+                    'assets/images/logo_full.svg',
+                    height: 150,
                   ),
                 ),
                 const SizedBox(height: 16),
@@ -97,6 +100,7 @@ class _RegisterScreenState extends ConsumerState<RegisterScreen> {
                 Text(
                   'Rejoignez Likelemba pour gérer vos tontines',
                   style: Theme.of(context).textTheme.bodyMedium,
+                  textAlign: TextAlign.center,
                 ),
                 
                 const SizedBox(height: 32),

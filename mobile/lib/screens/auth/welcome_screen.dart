@@ -15,8 +15,8 @@ class WelcomeScreen extends StatelessWidget {
             begin: Alignment.topLeft,
             end: Alignment.bottomRight,
             colors: [
-              Color(0xFF065F46), // emerald-deep
-              Color(0xFF13EC92), // primary
+              Color(0xFF044030), // Vert très profond (plus sombre)
+              Color(0xFF065F46), // Vert émeraude
             ],
           ),
         ),
@@ -25,46 +25,47 @@ class WelcomeScreen extends StatelessWidget {
             mainAxisAlignment: MainAxisAlignment.center,
             children: [
               const Spacer(),
-              // Logo
+              // Logo et Texte
               Container(
-                padding: const EdgeInsets.all(24),
                 decoration: BoxDecoration(
-                  color: Colors.white,
-                  borderRadius: BorderRadius.circular(32),
+                  shape: BoxShape.circle,
                   boxShadow: [
                     BoxShadow(
-                      color: Colors.black.withOpacity(0.1),
-                      blurRadius: 20,
-                      offset: const Offset(0, 10),
+                      color: Colors.white.withOpacity(0.2),
+                      blurRadius: 40,
+                      spreadRadius: 5,
                     ),
                   ],
                 ),
-                child: SvgPicture.asset(
-                  'assets/images/logo_icon.svg',
-                  height: 120,
-                  width: 120,
+                child: Column(
+                  children: [
+                    SvgPicture.asset(
+                      'assets/images/logo_icon.svg',
+                      height: 180,
+                      width: 180,
+                    ),
+                    const SizedBox(height: 12),
+                    const Text(
+                      'LIKELEMBA',
+                      style: TextStyle(
+                        color: Colors.white,
+                        fontSize: 32,
+                        fontWeight: FontWeight.bold,
+                        letterSpacing: 10,
+                      ),
+                    ),
+                  ],
                 ),
               ),
-              const SizedBox(height: 32),
-              // Nom de l'app
-              const Text(
-                'LIKELEMBA',
-                style: TextStyle(
-                  color: Colors.white,
-                  fontSize: 32,
-                  fontWeight: FontWeight.bold,
-                  letterSpacing: 8,
-                ),
-              ),
-              const SizedBox(height: 8),
+              const SizedBox(height: 40),
               // Devise
               Text(
-                'Tontine Digitale'.toUpperCase(),
+                'VOTRE TONTINE DIGITALE'.toUpperCase(),
                 style: TextStyle(
                   color: Colors.white.withOpacity(0.8),
-                  fontSize: 14,
+                  fontSize: 18,
                   fontWeight: FontWeight.w300,
-                  letterSpacing: 4,
+                  letterSpacing: 6,
                 ),
               ),
               const SizedBox(height: 48),

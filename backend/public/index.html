@@ -11,17 +11,7 @@
     <header>
         <nav class="container">
             <div class="logo">
-                <svg width="40" height="40" viewBox="0 0 100 100">
-                    <defs>
-                        <linearGradient id="headerLogoGrad" x1="0%" x2="100%" y1="0%" y2="100%">
-                            <stop offset="0%" style="stop-color:#065f46;stop-opacity:1"></stop>
-                            <stop offset="60%" style="stop-color:#13ec92;stop-opacity:1"></stop>
-                            <stop offset="100%" style="stop-color:#fbbf24;stop-opacity:1"></stop>
-                        </linearGradient>
-                    </defs>
-                    <path d="M35 25 V65 Q35 75 45 75 H70" fill="none" stroke="url(#headerLogoGrad)" stroke-linecap="round" stroke-linejoin="round" stroke-width="14"></path>
-                </svg>
-                <span>LIKELEMBA</span>
+                <img src="logo/logo_full.svg" alt="Likelemba Logo" width="180">
             </div>
             <ul class="nav-links">
                 <li><a href="#features">Comment ça marche</a></li>
@@ -47,11 +37,9 @@
                 <div class="phone-mockup">
                     <div class="phone-screen">
                         <div style="background: linear-gradient(135deg, #065f46 0%, #13ec92 100%); height: 100%; display: flex; flex-direction: column; align-items: center; justify-content: center; color: white; text-align: center; padding: 20px;">
-                            <svg width="120" height="120" viewBox="0 0 100 100">
-                                <path d="M35 25 V65 Q35 75 45 75 H70" fill="none" stroke="white" stroke-linecap="round" stroke-linejoin="round" stroke-width="14"></path>
-                            </svg>
-                            <h2 style="margin-top: 20px; font-size: 1.8rem; letter-spacing: 5px;">Likelemba</h2>
-                            <p style="font-size: 0.8rem; opacity: 0.8; margin-top: 10px; letter-spacing: 2px;">VOTRE TONTINE DIGITALE</p>
+                            <img src="logo/logo_icon.svg" alt="Likelemba Icon" width="100" style="margin-bottom: 20px;">
+                            <h2 style="font-size: 1.8rem; letter-spacing: 5px; color: white;">Likelemba</h2>
+                            <p style="font-size: 0.8rem; opacity: 0.8; margin-top: 10px; letter-spacing: 2px; color: white;">VOTRE TONTINE DIGITALE</p>
                         </div>
                     </div>
                 </div>
@@ -63,19 +51,30 @@
         <h2 class="section-title">Comment ça marche ?</h2>
         <div class="features-grid">
             <div class="feature-card">
+                <div class="step-number">1</div>
                 <i class="fas fa-users"></i>
                 <h3>Créez ou Rejoignez</h3>
                 <p>Formez un groupe avec vos proches ou utilisez un code d'invitation pour rejoindre une tontine existante.</p>
             </div>
             <div class="feature-card">
+                <div class="step-number">2</div>
                 <i class="fas fa-mobile-alt"></i>
                 <h3>Cotisez en un clic</h3>
                 <p>Payez vos tours en toute sécurité via M-Pesa, Orange Money ou Airtel Money directement depuis l'application.</p>
             </div>
             <div class="feature-card">
+                <div class="step-number">3</div>
                 <i class="fas fa-hand-holding-usd"></i>
                 <h3>Recevez le Pot</h3>
-                <p>Le système redistribue automatiquement l'argent au bénéficiaire du cycle sans délai et en toute transparence.</p>
+                <p>Le système redistribue automatiquement l'argent au bénéficiaire du cycle dans les 24h, en toute transparence.</p>
+            </div>
+        </div>
+        
+        <div class="tutorial-preview" style="margin-top: 40px; text-align: center; background: #eef2ff; padding: 30px; border-radius: 15px;">
+            <h3><i class="fas fa-play-circle"></i> Guide Rapide</h3>
+            <p>Découvrez en 2 minutes comment Likelemba simplifie votre épargne communautaire.</p>
+            <div style="max-width: 600px; margin: 20px auto; background: #000; aspect-ratio: 16/9; border-radius: 10px; display: flex; align-items: center; justify-content: center; color: #666;">
+                <p>[Vidéo Tutorielle Bientôt Disponible]</p>
             </div>
         </div>
     </section>
@@ -141,9 +140,10 @@
         <h2 class="section-title">Prêt à commencer ?</h2>
         <p style="font-size: 1.2rem; margin-bottom: 30px;">Téléchargez l'application Likelemba et rejoignez la révolution de la tontine digitale en RDC.</p>
         <div class="hero-btns" style="justify-content: center; display: flex; gap: 20px; flex-wrap: wrap;">
-            <a href="#" class="btn-store"><i class="fab fa-google-play"></i> Google Play</a>
-            <a href="#" class="btn-outline" style="color: var(--primary-color); border-color: var(--primary-color);"><i class="fas fa-download"></i> Télécharger l'APK</a>
+            <a href="https://play.google.com/store/apps/details?id=com.likelemba.app" class="btn-store"><i class="fab fa-google-play"></i> Google Play</a>
+            <a href="/downloads/likelemba-v1.apk" class="btn-outline" style="color: var(--primary-color); border-color: var(--primary-color);"><i class="fas fa-download"></i> Télécharger l'APK</a>
         </div>
+        <p style="margin-top: 20px; font-size: 0.9rem; color: #666;">* La version Beta est actuellement disponible via lien direct APK.</p>
     </section>
 
     <footer>

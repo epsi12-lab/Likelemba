@@ -175,6 +175,24 @@ nav {
     text-align: center;
     transition: all 0.3s ease;
     border: 1px solid rgba(0,0,0,0.02);
+    position: relative;
+}
+
+.step-number {
+    position: absolute;
+    top: 15px;
+    left: 15px;
+    background: var(--primary-color);
+    color: white;
+    width: 30px;
+    height: 30px;
+    border-radius: 50%;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    font-weight: bold;
+    font-size: 1rem;
+    box-shadow: 2px 2px 5px rgba(0,0,0,0.1);
 }
 
 .feature-card:hover {

@@ -8,12 +8,13 @@ import 'package:printing/printing.dart';
 class PdfService {
   static Future<void> generateAndPrintHistory(
     String userName,
+    String phoneNumber,
     List<Map<String, dynamic>> transactions,
   ) async {
     final pdf = pw.Document();
 
     // Chargement du logo
-    final logoData = await rootBundle.load('assets/images/logo_icon.svg');
+    final logoData = await rootBundle.load('assets/images/logo_full.svg');
     final logoSvg = logoData.buffer.asUint8List();
     final logoImage = pw.SvgImage(svg: String.fromCharCodes(logoSvg));
 
@@ -27,23 +28,10 @@ class PdfService {
               pw.Row(
                 mainAxisAlignment: pw.MainAxisAlignment.spaceBetween,
                 children: [
-                  pw.Row(
-                    children: [
-                      pw.Container(
-                        width: 40,
-                        height: 40,
-                        child: logoImage,
-                      ),
-                      pw.SizedBox(width: 10),
-                      pw.Text(
-                        'Likelemba',
-                        style: pw.TextStyle(
-                          fontSize: 24,
-                          fontWeight: pw.FontWeight.bold,
-                          color: PdfColors.green900,
-                        ),
-                      ),
-                    ],
+                  pw.Container(
+                    width: 220,
+                    height: 80,
+                    child: logoImage,
                   ),
                   pw.Text(
                     DateFormat('dd/MM/yyyy HH:mm').format(DateTime.now()),
@@ -51,28 +39,24 @@ class PdfService {
                   ),
                 ],
               ),
-              pw.SizedBox(height: 10),
-              pw.Text(
-                'La confiance au coeur de vos tontines',
-                style: pw.TextStyle(
-                  fontSize: 10,
-                  fontStyle: pw.FontStyle.italic,
-                  color: PdfColors.green700,
+              pw.SizedBox(height: 20),
+              pw.Divider(color: PdfColors.black, thickness: 1.5),
+              pw.SizedBox(height: 5),
+              pw.Center(
+                child: pw.Text(
+                  'RELEVÉ DE COMPTE',
+                  style: pw.TextStyle(
+                    fontSize: 20,
+                    fontWeight: pw.FontWeight.bold,
+                    color: PdfColors.black,
+                  ),
                 ),
               ),
+              pw.SizedBox(height: 5),
+              pw.Divider(color: PdfColors.black, thickness: 1.5),
               pw.SizedBox(height: 20),
-              pw.Divider(color: PdfColors.green),
-              pw.SizedBox(height: 20),
-              pw.Text(
-                'RELEVÉ DE COMPTE',
-                style: pw.TextStyle(
-                  fontSize: 18,
-                  fontWeight: pw.FontWeight.bold,
-                  color: PdfColors.black,
-                ),
-              ),
-              pw.SizedBox(height: 10),
               pw.Text('Client : $userName', style: pw.TextStyle(fontSize: 12, fontWeight: pw.FontWeight.bold)),
+              pw.Text('Numéro : $phoneNumber', style: const pw.TextStyle(fontSize: 11)),
               pw.SizedBox(height: 30),
               pw.TableHelper.fromTextArray(
                 context: context,
@@ -101,11 +85,22 @@ class PdfService {
               pw.SizedBox(height: 10),
               pw.Center(
                 child: pw.Text(
-                  'Merci d\'utiliser Likelemba pour vos tontines.',
+                  'Merci d\'utiliser Likelemba.',
                   style: const pw.TextStyle(fontSize: 10, color: PdfColors.grey600),
                 ),
               ),
               pw.SizedBox(height: 5),
+              pw.Center(
+                child: pw.Text(
+                  'La confiance au coeur de vos tontines',
+                  style: pw.TextStyle(
+                    fontSize: 10,
+                    fontStyle: pw.FontStyle.italic,
+                    color: PdfColors.black,
+                  ),
+                ),
+              ),
+              pw.SizedBox(height: 10),
               pw.Center(
                 child: pw.Text(
                   'Ceci est un document officiel généré par Likelemba.',

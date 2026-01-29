@@ -60,6 +60,7 @@ class _LoginScreenState extends ConsumerState<LoginScreen> {
   @override
   Widget build(BuildContext context) {
     return Scaffold(
+      backgroundColor: Colors.white,
       body: SafeArea(
         child: SingleChildScrollView(
           padding: const EdgeInsets.all(24),
@@ -71,20 +72,13 @@ class _LoginScreenState extends ConsumerState<LoginScreen> {
                 const SizedBox(height: 60),
                 
                 // Logo et titre
-                SvgPicture.asset(
-                  'assets/images/logo_icon.svg',
-                  height: 100,
+                Center(
+                  child: SvgPicture.asset(
+                    'assets/images/logo_full.svg',
+                    height: 180,
+                  ),
                 ),
                 const SizedBox(height: 16),
-                Text(
-                  'LIKELEMBA',
-                  style: Theme.of(context).textTheme.headlineLarge?.copyWith(
-                    fontWeight: FontWeight.bold,
-                    letterSpacing: 4,
-                  ),
-                  textAlign: TextAlign.center,
-                ),
-                const SizedBox(height: 8),
                 Text(
                   'Gérez vos tontines en toute confiance',
                   style: Theme.of(context).textTheme.bodyMedium,

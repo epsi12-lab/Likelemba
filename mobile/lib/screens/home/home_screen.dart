@@ -14,6 +14,10 @@ class HomeScreen extends ConsumerWidget {
 
     return Scaffold(
       appBar: AppBar(
+        leading: Padding(
+          padding: const EdgeInsets.only(left: 16.0, top: 8.0, bottom: 8.0),
+          child: Image.asset('assets/images/logo_icon.png'),
+        ),
         title: const Text('Likelemba'),
         actions: [
           IconButton(
