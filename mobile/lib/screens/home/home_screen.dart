@@ -377,26 +377,7 @@ class NotificationsScreen extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    final notifications = [
-      {
-        'title': 'Nouveau cycle commencé',
-        'body': 'Le cycle 3 de la tontine "Famille Mbote" a commencé.',
-        'time': 'Il y a 2h',
-        'isRead': false
-      },
-      {
-        'title': 'Paiement reçu',
-        'body': 'Marie Kabongo a payé sa cotisation.',
-        'time': 'Il y a 5h',
-        'isRead': true
-      },
-      {
-        'title': 'Rappel de paiement',
-        'body': 'N\'oubliez pas votre cotisation pour "Amis Unikin".',
-        'time': 'Hier',
-        'isRead': true
-      },
-    ];
+    final notifications = [];
 
     return Scaffold(
       appBar: AppBar(title: const Text('Notifications')),
