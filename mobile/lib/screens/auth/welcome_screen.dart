@@ -31,7 +31,7 @@ class WelcomeScreen extends StatelessWidget {
                   shape: BoxShape.circle,
                   boxShadow: [
                     BoxShadow(
-                      color: Colors.white.withOpacity(0.2),
+                      color: Colors.white.withAlpha(51),
                       blurRadius: 40,
                       spreadRadius: 5,
                     ),
@@ -62,7 +62,7 @@ class WelcomeScreen extends StatelessWidget {
               Text(
                 'VOTRE TONTINE DIGITALE'.toUpperCase(),
                 style: TextStyle(
-                  color: Colors.white.withOpacity(0.8),
+                  color: Colors.white.withAlpha(204),
                   fontSize: 18,
                   fontWeight: FontWeight.w300,
                   letterSpacing: 6,

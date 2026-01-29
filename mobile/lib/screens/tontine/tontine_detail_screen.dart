@@ -1,6 +1,8 @@
 import 'package:flutter/material.dart';
+import 'package:flutter/services.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
+import 'package:share_plus/share_plus.dart';
 import '../../providers/tontine_provider.dart';
 import '../../services/api_service.dart';
 
@@ -84,7 +86,7 @@ class TontineDetailScreen extends ConsumerWidget {
   Widget _buildHeader(BuildContext context, Map<String, dynamic> tontine) {
     return Container(
       padding: const EdgeInsets.all(20),
-      color: Theme.of(context).colorScheme.primaryContainer.withOpacity(0.3),
+      color: Theme.of(context).colorScheme.primaryContainer.withAlpha(77),
       child: Column(
         children: [
           Row(
@@ -416,7 +418,7 @@ class TontineDetailScreen extends ConsumerWidget {
         color: Colors.white,
         boxShadow: [
           BoxShadow(
-            color: Colors.black.withOpacity(0.1),
+            color: Colors.black.withAlpha(26),
             blurRadius: 10,
             offset: const Offset(0, -2),
           ),
@@ -562,11 +564,16 @@ class TontineSettingsSheet extends ConsumerWidget {
             leading: const Icon(Icons.share),
             title: const Text('Inviter un membre'),
             subtitle: Text('ID: ${tontine['id']}'),
+            onTap: () {
+              Share.share('Rejoins ma tontine "${tontine['name']}" sur Likelemba !\nCode d\'invitation : ${tontine['id']}');
+            },
             trailing: IconButton(
               icon: const Icon(Icons.copy),
               onPressed: () {
-                // Simulation copie
-                ScaffoldMessenger.of(context).showSnackBar(const SnackBar(content: Text('ID copié !')));
+                Clipboard.setData(ClipboardData(text: tontine['id']));
+                ScaffoldMessenger.of(context).showSnackBar(
+                  const SnackBar(content: Text('ID copié dans le presse-papier !'))
+                );
               },
             ),
           ),

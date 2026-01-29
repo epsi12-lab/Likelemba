@@ -321,7 +321,7 @@ class _CreateTontineScreenState extends ConsumerState<CreateTontineScreen> {
         padding: const EdgeInsets.all(16),
         decoration: BoxDecoration(
           color: isSelected
-              ? Theme.of(context).colorScheme.primaryContainer.withOpacity(0.5)
+              ? Theme.of(context).colorScheme.primaryContainer.withAlpha(128)
               : Colors.grey.shade50,
           borderRadius: BorderRadius.circular(12),
           border: Border.all(

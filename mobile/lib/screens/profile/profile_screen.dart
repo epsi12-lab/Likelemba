@@ -81,7 +81,7 @@ class ProfileScreen extends ConsumerWidget {
     return Container(
       width: double.infinity,
       padding: const EdgeInsets.all(24),
-      color: Theme.of(context).colorScheme.primaryContainer.withOpacity(0.3),
+      color: Theme.of(context).colorScheme.primaryContainer.withAlpha(77),
       child: Column(
         children: [
           Stack(
@@ -198,7 +198,7 @@ class ProfileScreen extends ConsumerWidget {
                           vertical: 4,
                         ),
                         decoration: BoxDecoration(
-                          color: scoreColor.withOpacity(0.1),
+                          color: scoreColor.withAlpha(26),
                           borderRadius: BorderRadius.circular(12),
                         ),
                         child: Text(
