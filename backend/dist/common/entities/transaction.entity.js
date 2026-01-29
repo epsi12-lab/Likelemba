@@ -13,6 +13,7 @@ exports.Transaction = exports.TransactionStatus = exports.TransactionType = void
 const typeorm_1 = require("typeorm");
 const user_entity_1 = require("./user.entity");
 const cycle_entity_1 = require("./cycle.entity");
+const tontine_entity_1 = require("./tontine.entity");
 var TransactionType;
 (function (TransactionType) {
     TransactionType["CONTRIBUTION"] = "CONTRIBUTION";
@@ -35,6 +36,7 @@ let Transaction = class Transaction {
     amount;
     fee_amount;
     aggregator_fee;
+    currency;
     provider_ref;
     status;
     created_at;
@@ -82,6 +84,14 @@ __decorate([
     (0, typeorm_1.Column)({ type: 'decimal', precision: 12, scale: 2, default: 0 }),
     __metadata("design:type", Number)
 ], Transaction.prototype, "aggregator_fee", void 0);
+__decorate([
+    (0, typeorm_1.Column)({
+        type: 'enum',
+        enum: tontine_entity_1.Currency,
+        default: tontine_entity_1.Currency.USD,
+    }),
+    __metadata("design:type", String)
+], Transaction.prototype, "currency", void 0);
 __decorate([
     (0, typeorm_1.Column)({ nullable: true }),
     __metadata("design:type", String)

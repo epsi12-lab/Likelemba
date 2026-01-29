@@ -11,6 +11,7 @@ const common_1 = require("@nestjs/common");
 const config_1 = require("@nestjs/config");
 const typeorm_1 = require("@nestjs/typeorm");
 const transaction_entity_1 = require("../../common/entities/transaction.entity");
+const cycle_entity_1 = require("../../common/entities/cycle.entity");
 const payments_service_1 = require("./payments.service");
 const payments_controller_1 = require("./payments.controller");
 const mock_payment_provider_1 = require("./providers/mock-payment.provider");
@@ -22,7 +23,7 @@ exports.PaymentsModule = PaymentsModule = __decorate([
     (0, common_1.Module)({
         imports: [
             config_1.ConfigModule,
-            typeorm_1.TypeOrmModule.forFeature([transaction_entity_1.Transaction]),
+            typeorm_1.TypeOrmModule.forFeature([transaction_entity_1.Transaction, cycle_entity_1.Cycle]),
             auth_module_1.AuthModule,
         ],
         controllers: [payments_controller_1.PaymentsController],

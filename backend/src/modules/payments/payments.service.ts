@@ -2,11 +2,12 @@ import { Injectable, Inject, Logger } from '@nestjs/common';
 import { InjectRepository } from '@nestjs/typeorm';
 import { Repository } from 'typeorm';
 import { Transaction, TransactionStatus, TransactionType } from '../../common/entities/transaction.entity';
+import { Cycle } from '../../common/entities/cycle.entity';
 import type { IPaymentProvider, PaymentInitResult, WebhookResult } from '../../common/interfaces/payment-provider.interface';
 
 // Constantes de monétisation
 const LIKELEMBA_FEE_RATE = 0.02; // 2% de commission Likelemba
-const FREE_MEMBER_THRESHOLD = 5; // Gratuit pour 5 membres ou moins
+const FREE_MEMBER_THRESHOLD = 4; // Gratuit pour 4 membres ou moins
 
 @Injectable()
 export class PaymentsService {
@@ -15,6 +16,8 @@ export class PaymentsService {
   constructor(
     @InjectRepository(Transaction)
     private readonly transactionRepository: Repository<Transaction>,
+    @InjectRepository(Cycle)
+    private readonly cycleRepository: Repository<Cycle>,
     @Inject('PAYMENT_PROVIDER')
     private readonly paymentProvider: IPaymentProvider,
   ) {}
@@ -28,6 +31,12 @@ export class PaymentsService {
     amount: number,
     phoneNumber: string,
   ): Promise<{ transaction: Transaction; paymentResult: PaymentInitResult }> {
+    // Récupérer le cycle pour connaître la devise
+    const cycle = await this.cycleRepository.findOne({
+      where: { id: cycleId },
+      relations: ['tontine'],
+    });
+
     // Génère une référence unique pour la transaction
     const reference = `LIKELEMBA-CONTRIB-${cycleId}-${userId}-${Date.now()}`;
 
@@ -40,6 +49,7 @@ export class PaymentsService {
       user_id: userId,
       type: TransactionType.CONTRIBUTION,
       amount,
+      currency: cycle?.tontine?.currency,
       fee_amount: 0, // Pas de frais Likelemba sur les cotisations
       aggregator_fee: aggregatorFee,
       status: TransactionStatus.PENDING,
@@ -63,7 +73,7 @@ export class PaymentsService {
     }
 
     this.logger.log(
-      `Cotisation initiée: ${amount}$ pour cycle ${cycleId} - Status: ${paymentResult.success ? 'OK' : 'ÉCHEC'}`,
+      `Cotisation initiée: ${amount} pour cycle ${cycleId} - Status: ${paymentResult.success ? 'OK' : 'ÉCHEC'}`,
     );
 
     return { transaction, paymentResult };
@@ -79,6 +89,12 @@ export class PaymentsService {
     phoneNumber: string,
     memberCount: number,
   ): Promise<{ transaction: Transaction; paymentResult: PaymentInitResult }> {
+    // Récupérer le cycle pour la devise
+    const cycle = await this.cycleRepository.findOne({
+      where: { id: cycleId },
+      relations: ['tontine'],
+    });
+
     // Calcule les frais Likelemba (2% si > 5 membres, sinon gratuit)
     const likelembaFee = memberCount > FREE_MEMBER_THRESHOLD
       ? Math.round(totalAmount * LIKELEMBA_FEE_RATE * 100) / 100
@@ -99,6 +115,7 @@ export class PaymentsService {
       user_id: beneficiaryId,
       type: TransactionType.PAYOUT,
       amount: netAmount,
+      currency: cycle?.tontine?.currency,
       fee_amount: likelembaFee,
       aggregator_fee: aggregatorFee,
       status: TransactionStatus.PENDING,
@@ -113,6 +130,7 @@ export class PaymentsService {
         user_id: beneficiaryId, // Associé au bénéficiaire pour traçabilité
         type: TransactionType.FEE,
         amount: likelembaFee,
+        currency: cycle?.tontine?.currency,
         fee_amount: 0,
         aggregator_fee: 0,
         status: TransactionStatus.SUCCESS, // Les frais sont automatiquement validés
@@ -120,7 +138,7 @@ export class PaymentsService {
       await this.transactionRepository.save(feeTransaction);
 
       this.logger.log(
-        `Frais Likelemba prélevés: ${likelembaFee}$ (${memberCount} membres > ${FREE_MEMBER_THRESHOLD})`,
+        `Frais Likelemba prélevés: ${likelembaFee} (${memberCount} membres > ${FREE_MEMBER_THRESHOLD})`,
       );
     }
 

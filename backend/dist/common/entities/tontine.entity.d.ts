@@ -13,11 +13,16 @@ export declare enum Frequency {
     WEEKLY = "WEEKLY",
     MONTHLY = "MONTHLY"
 }
+export declare enum Currency {
+    USD = "USD",
+    CDF = "CDF"
+}
 export declare class Tontine {
     id: string;
     name: string;
     description: string;
     amount_per_member: number;
+    currency: Currency;
     frequency: Frequency;
     status: TontineStatus;
     selection_method: SelectionMethod;

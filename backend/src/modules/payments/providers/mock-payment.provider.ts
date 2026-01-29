@@ -4,6 +4,7 @@ import {
   PaymentInitResult,
   WebhookResult,
 } from '../../../common/interfaces/payment-provider.interface';
+import { Currency } from '../../../common/entities/tontine.entity';
 
 /**
  * MockPaymentProvider - Fournisseur de paiement simulé pour les tests.
@@ -18,6 +19,7 @@ export class MockPaymentProvider implements IPaymentProvider {
 
   // Frais simulés de l'agrégateur (2$ fixe pour simplifier les tests e2e, sinon % par défaut)
   private readonly fixedFee = 2.0;
+  private readonly fixedFeeCDF = 500.0;
   private readonly collectFeeRate = 0.02;
   private readonly payoutFeeRate = 0.025;
 
@@ -26,13 +28,15 @@ export class MockPaymentProvider implements IPaymentProvider {
    */
   async initiateContribution(params: {
     amount: number;
+    currency: Currency;
     phoneNumber: string;
     reference: string;
     cycleId: string;
     userId: string;
   }): Promise<PaymentInitResult> {
+    const symbol = params.currency === Currency.CDF ? 'CDF' : '$';
     this.logger.log(
-      `[MOCK] Initiation cotisation: ${params.amount}$ de ${params.phoneNumber}`,
+      `[MOCK] Initiation cotisation: ${params.amount}${symbol} de ${params.phoneNumber}`,
     );
 
     // Pas de délai pendant les tests E2E pour éviter les timeouts
@@ -50,9 +54,9 @@ export class MockPaymentProvider implements IPaymentProvider {
       success: isSuccess,
       provider_ref: mockRef,
       message: isSuccess
-        ? `[MOCK] Cotisation de ${params.amount}$ initiée avec succès`
+        ? `[MOCK] Cotisation de ${params.amount}${symbol} initiée avec succès`
         : `[MOCK] Échec simulé de la cotisation`,
-      estimated_fee: this.estimateFee(params.amount, 'CONTRIBUTION'),
+      estimated_fee: this.estimateFee(params.amount, 'CONTRIBUTION', params.currency),
     };
 
     this.logger.log(
@@ -67,6 +71,7 @@ export class MockPaymentProvider implements IPaymentProvider {
    */
   async initiatePayout(params: {
     amount: number;
+    currency: Currency;
     phoneNumber: string;
     reference: string;
     cycleId: string;
@@ -75,12 +80,13 @@ export class MockPaymentProvider implements IPaymentProvider {
     aggregatorFee: number;
   }): Promise<PaymentInitResult> {
     const netAmount = params.amount - params.likelembaFee - params.aggregatorFee;
+    const symbol = params.currency === Currency.CDF ? 'CDF' : '$';
 
     this.logger.log(
-      `[MOCK] Initiation payout: ${netAmount}$ (brut: ${params.amount}$) vers ${params.phoneNumber}`,
+      `[MOCK] Initiation payout: ${netAmount}${symbol} (brut: ${params.amount}${symbol}) vers ${params.phoneNumber}`,
     );
     this.logger.log(
-      `[MOCK] Détail: Frais Likelemba: ${params.likelembaFee}$, Frais agrégateur: ${params.aggregatorFee}$`,
+      `[MOCK] Détail: Frais Likelemba: ${params.likelembaFee}${symbol}, Frais agrégateur: ${params.aggregatorFee}${symbol}`,
     );
 
     // Pas de délai pendant les tests E2E
@@ -98,7 +104,7 @@ export class MockPaymentProvider implements IPaymentProvider {
       success: isSuccess,
       provider_ref: mockRef,
       message: isSuccess
-        ? `[MOCK] Versement de ${netAmount}$ initié avec succès vers ${params.phoneNumber}`
+        ? `[MOCK] Versement de ${netAmount}${symbol} initié avec succès vers ${params.phoneNumber}`
         : `[MOCK] Échec simulé du versement`,
       estimated_fee: params.aggregatorFee,
     };
@@ -121,17 +127,19 @@ export class MockPaymentProvider implements IPaymentProvider {
     const providerRef = payload.provider_ref || payload.reference;
     const status = payload.status || 'SUCCESS';
     const amount = payload.amount || 0;
+    const currency = payload.currency || Currency.USD;
 
     const result: WebhookResult = {
       transactionId,
       status: status as 'SUCCESS' | 'FAILED' | 'PENDING',
       provider_ref: providerRef,
       amount,
+      currency: currency as Currency,
       fee: payload.fee || 0,
     };
 
     this.logger.log(
-      `[MOCK] Webhook traité: Transaction ${transactionId} - Status: ${status}`,
+      `[MOCK] Webhook traité: Transaction ${transactionId} (${amount}${currency === Currency.CDF ? 'CDF' : '$'}) - Status: ${status}`,
     );
 
     return result;
@@ -140,10 +148,10 @@ export class MockPaymentProvider implements IPaymentProvider {
   /**
    * Estime les frais de l'agrégateur pour un montant donné
    */
-  estimateFee(amount: number, type: 'CONTRIBUTION' | 'PAYOUT'): number {
+  estimateFee(amount: number, type: 'CONTRIBUTION' | 'PAYOUT', currency: Currency = Currency.USD): number {
     // Pendant les tests E2E, on utilise un frais fixe pour la prévisibilité
     if (process.env.NODE_ENV === 'test') {
-      return this.fixedFee;
+      return currency === Currency.CDF ? this.fixedFeeCDF : this.fixedFee;
     }
     const rate = type === 'CONTRIBUTION' ? this.collectFeeRate : this.payoutFeeRate;
     const fee = Math.round(amount * rate * 100) / 100; // Arrondi à 2 décimales

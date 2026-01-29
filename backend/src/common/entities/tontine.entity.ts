@@ -26,6 +26,11 @@ export enum Frequency {
   MONTHLY = 'MONTHLY',
 }
 
+export enum Currency {
+  USD = 'USD',
+  CDF = 'CDF',
+}
+
 @Entity('tontines')
 export class Tontine {
   @PrimaryGeneratedColumn('uuid')
@@ -39,6 +44,13 @@ export class Tontine {
 
   @Column({ type: 'decimal', precision: 12, scale: 2 })
   amount_per_member: number;
+
+  @Column({
+    type: 'enum',
+    enum: Currency,
+    default: Currency.USD,
+  })
+  currency: Currency;
 
   @Column({
     type: 'enum',

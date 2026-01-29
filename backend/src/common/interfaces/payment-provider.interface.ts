@@ -1,3 +1,5 @@
+import { Currency } from '../entities/tontine.entity';
+
 /**
  * Interface abstraite pour les fournisseurs de paiement Mobile Money.
  * Permet de changer d'agrégateur sans modifier le code métier.
@@ -15,6 +17,7 @@ export interface WebhookResult {
   status: 'SUCCESS' | 'FAILED' | 'PENDING';
   provider_ref: string;
   amount: number;
+  currency?: Currency;
   fee?: number;
 }
 
@@ -24,6 +27,7 @@ export interface IPaymentProvider {
    */
   initiateContribution(params: {
     amount: number;
+    currency: Currency;
     phoneNumber: string;
     reference: string;
     cycleId: string;
@@ -35,6 +39,7 @@ export interface IPaymentProvider {
    */
   initiatePayout(params: {
     amount: number;
+    currency: Currency;
     phoneNumber: string;
     reference: string;
     cycleId: string;
@@ -51,5 +56,5 @@ export interface IPaymentProvider {
   /**
    * Estimer les frais de l'agrégateur pour un montant donné
    */
-  estimateFee(amount: number, type: 'CONTRIBUTION' | 'PAYOUT'): number;
+  estimateFee(amount: number, type: 'CONTRIBUTION' | 'PAYOUT', currency?: Currency): number;
 }

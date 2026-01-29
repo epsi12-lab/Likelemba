@@ -1,3 +1,4 @@
+import { Currency } from '../entities/tontine.entity';
 export interface PaymentInitResult {
     success: boolean;
     provider_ref: string;
@@ -9,11 +10,13 @@ export interface WebhookResult {
     status: 'SUCCESS' | 'FAILED' | 'PENDING';
     provider_ref: string;
     amount: number;
+    currency?: Currency;
     fee?: number;
 }
 export interface IPaymentProvider {
     initiateContribution(params: {
         amount: number;
+        currency: Currency;
         phoneNumber: string;
         reference: string;
         cycleId: string;
@@ -21,6 +24,7 @@ export interface IPaymentProvider {
     }): Promise<PaymentInitResult>;
     initiatePayout(params: {
         amount: number;
+        currency: Currency;
         phoneNumber: string;
         reference: string;
         cycleId: string;
@@ -29,5 +33,5 @@ export interface IPaymentProvider {
         aggregatorFee: number;
     }): Promise<PaymentInitResult>;
     handleWebhook(payload: any): Promise<WebhookResult>;
-    estimateFee(amount: number, type: 'CONTRIBUTION' | 'PAYOUT'): number;
+    estimateFee(amount: number, type: 'CONTRIBUTION' | 'PAYOUT', currency?: Currency): number;
 }

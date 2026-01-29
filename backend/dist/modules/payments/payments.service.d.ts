@@ -1,11 +1,13 @@
 import { Repository } from 'typeorm';
 import { Transaction } from '../../common/entities/transaction.entity';
+import { Cycle } from '../../common/entities/cycle.entity';
 import type { IPaymentProvider, PaymentInitResult } from '../../common/interfaces/payment-provider.interface';
 export declare class PaymentsService {
     private readonly transactionRepository;
+    private readonly cycleRepository;
     private readonly paymentProvider;
     private readonly logger;
-    constructor(transactionRepository: Repository<Transaction>, paymentProvider: IPaymentProvider);
+    constructor(transactionRepository: Repository<Transaction>, cycleRepository: Repository<Cycle>, paymentProvider: IPaymentProvider);
     initiateContribution(cycleId: string, userId: string, amount: number, phoneNumber: string): Promise<{
         transaction: Transaction;
         paymentResult: PaymentInitResult;

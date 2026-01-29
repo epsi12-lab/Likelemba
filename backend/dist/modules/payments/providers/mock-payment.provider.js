@@ -9,14 +9,17 @@ var MockPaymentProvider_1;
 Object.defineProperty(exports, "__esModule", { value: true });
 exports.MockPaymentProvider = void 0;
 const common_1 = require("@nestjs/common");
+const tontine_entity_1 = require("../../../common/entities/tontine.entity");
 let MockPaymentProvider = MockPaymentProvider_1 = class MockPaymentProvider {
     logger = new common_1.Logger(MockPaymentProvider_1.name);
     successRate = 1.0;
     fixedFee = 2.0;
+    fixedFeeCDF = 500.0;
     collectFeeRate = 0.02;
     payoutFeeRate = 0.025;
     async initiateContribution(params) {
-        this.logger.log(`[MOCK] Initiation cotisation: ${params.amount}$ de ${params.phoneNumber}`);
+        const symbol = params.currency === tontine_entity_1.Currency.CDF ? 'CDF' : '$';
+        this.logger.log(`[MOCK] Initiation cotisation: ${params.amount}${symbol} de ${params.phoneNumber}`);
         if (process.env.NODE_ENV !== 'test') {
             await this.simulateNetworkDelay();
         }
@@ -26,17 +29,18 @@ let MockPaymentProvider = MockPaymentProvider_1 = class MockPaymentProvider {
             success: isSuccess,
             provider_ref: mockRef,
             message: isSuccess
-                ? `[MOCK] Cotisation de ${params.amount}$ initiée avec succès`
+                ? `[MOCK] Cotisation de ${params.amount}${symbol} initiée avec succès`
                 : `[MOCK] Échec simulé de la cotisation`,
-            estimated_fee: this.estimateFee(params.amount, 'CONTRIBUTION'),
+            estimated_fee: this.estimateFee(params.amount, 'CONTRIBUTION', params.currency),
         };
         this.logger.log(`[MOCK] Résultat cotisation: ${isSuccess ? 'SUCCÈS' : 'ÉCHEC'} - Ref: ${mockRef}`);
         return result;
     }
     async initiatePayout(params) {
         const netAmount = params.amount - params.likelembaFee - params.aggregatorFee;
-        this.logger.log(`[MOCK] Initiation payout: ${netAmount}$ (brut: ${params.amount}$) vers ${params.phoneNumber}`);
-        this.logger.log(`[MOCK] Détail: Frais Likelemba: ${params.likelembaFee}$, Frais agrégateur: ${params.aggregatorFee}$`);
+        const symbol = params.currency === tontine_entity_1.Currency.CDF ? 'CDF' : '$';
+        this.logger.log(`[MOCK] Initiation payout: ${netAmount}${symbol} (brut: ${params.amount}${symbol}) vers ${params.phoneNumber}`);
+        this.logger.log(`[MOCK] Détail: Frais Likelemba: ${params.likelembaFee}${symbol}, Frais agrégateur: ${params.aggregatorFee}${symbol}`);
         if (process.env.NODE_ENV !== 'test') {
             await this.simulateNetworkDelay();
         }
@@ -46,7 +50,7 @@ let MockPaymentProvider = MockPaymentProvider_1 = class MockPaymentProvider {
             success: isSuccess,
             provider_ref: mockRef,
             message: isSuccess
-                ? `[MOCK] Versement de ${netAmount}$ initié avec succès vers ${params.phoneNumber}`
+                ? `[MOCK] Versement de ${netAmount}${symbol} initié avec succès vers ${params.phoneNumber}`
                 : `[MOCK] Échec simulé du versement`,
             estimated_fee: params.aggregatorFee,
         };
@@ -59,19 +63,21 @@ let MockPaymentProvider = MockPaymentProvider_1 = class MockPaymentProvider {
         const providerRef = payload.provider_ref || payload.reference;
         const status = payload.status || 'SUCCESS';
         const amount = payload.amount || 0;
+        const currency = payload.currency || tontine_entity_1.Currency.USD;
         const result = {
             transactionId,
             status: status,
             provider_ref: providerRef,
             amount,
+            currency: currency,
             fee: payload.fee || 0,
         };
-        this.logger.log(`[MOCK] Webhook traité: Transaction ${transactionId} - Status: ${status}`);
+        this.logger.log(`[MOCK] Webhook traité: Transaction ${transactionId} (${amount}${currency === tontine_entity_1.Currency.CDF ? 'CDF' : '$'}) - Status: ${status}`);
         return result;
     }
-    estimateFee(amount, type) {
+    estimateFee(amount, type, currency = tontine_entity_1.Currency.USD) {
         if (process.env.NODE_ENV === 'test') {
-            return this.fixedFee;
+            return currency === tontine_entity_1.Currency.CDF ? this.fixedFeeCDF : this.fixedFee;
         }
         const rate = type === 'CONTRIBUTION' ? this.collectFeeRate : this.payoutFeeRate;
         const fee = Math.round(amount * rate * 100) / 100;

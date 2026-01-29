@@ -18,17 +18,24 @@ const common_1 = require("@nestjs/common");
 const typeorm_1 = require("@nestjs/typeorm");
 const typeorm_2 = require("typeorm");
 const transaction_entity_1 = require("../../common/entities/transaction.entity");
+const cycle_entity_1 = require("../../common/entities/cycle.entity");
 const LIKELEMBA_FEE_RATE = 0.02;
-const FREE_MEMBER_THRESHOLD = 5;
+const FREE_MEMBER_THRESHOLD = 4;
 let PaymentsService = PaymentsService_1 = class PaymentsService {
     transactionRepository;
+    cycleRepository;
     paymentProvider;
     logger = new common_1.Logger(PaymentsService_1.name);
-    constructor(transactionRepository, paymentProvider) {
+    constructor(transactionRepository, cycleRepository, paymentProvider) {
         this.transactionRepository = transactionRepository;
+        this.cycleRepository = cycleRepository;
         this.paymentProvider = paymentProvider;
     }
     async initiateContribution(cycleId, userId, amount, phoneNumber) {
+        const cycle = await this.cycleRepository.findOne({
+            where: { id: cycleId },
+            relations: ['tontine'],
+        });
         const reference = `LIKELEMBA-CONTRIB-${cycleId}-${userId}-${Date.now()}`;
         const aggregatorFee = this.paymentProvider.estimateFee(amount, 'CONTRIBUTION');
         const transaction = this.transactionRepository.create({
@@ -36,6 +43,7 @@ let PaymentsService = PaymentsService_1 = class PaymentsService {
             user_id: userId,
             type: transaction_entity_1.TransactionType.CONTRIBUTION,
             amount,
+            currency: cycle?.tontine?.currency,
             fee_amount: 0,
             aggregator_fee: aggregatorFee,
             status: transaction_entity_1.TransactionStatus.PENDING,
@@ -52,10 +60,14 @@ let PaymentsService = PaymentsService_1 = class PaymentsService {
             transaction.provider_ref = paymentResult.provider_ref;
             await this.transactionRepository.save(transaction);
         }
-        this.logger.log(`Cotisation initiée: ${amount}$ pour cycle ${cycleId} - Status: ${paymentResult.success ? 'OK' : 'ÉCHEC'}`);
+        this.logger.log(`Cotisation initiée: ${amount} pour cycle ${cycleId} - Status: ${paymentResult.success ? 'OK' : 'ÉCHEC'}`);
         return { transaction, paymentResult };
     }
     async initiatePayout(cycleId, beneficiaryId, totalAmount, phoneNumber, memberCount) {
+        const cycle = await this.cycleRepository.findOne({
+            where: { id: cycleId },
+            relations: ['tontine'],
+        });
         const likelembaFee = memberCount > FREE_MEMBER_THRESHOLD
             ? Math.round(totalAmount * LIKELEMBA_FEE_RATE * 100) / 100
             : 0;
@@ -67,6 +79,7 @@ let PaymentsService = PaymentsService_1 = class PaymentsService {
             user_id: beneficiaryId,
             type: transaction_entity_1.TransactionType.PAYOUT,
             amount: netAmount,
+            currency: cycle?.tontine?.currency,
             fee_amount: likelembaFee,
             aggregator_fee: aggregatorFee,
             status: transaction_entity_1.TransactionStatus.PENDING,
@@ -78,12 +91,13 @@ let PaymentsService = PaymentsService_1 = class PaymentsService {
                 user_id: beneficiaryId,
                 type: transaction_entity_1.TransactionType.FEE,
                 amount: likelembaFee,
+                currency: cycle?.tontine?.currency,
                 fee_amount: 0,
                 aggregator_fee: 0,
                 status: transaction_entity_1.TransactionStatus.SUCCESS,
             });
             await this.transactionRepository.save(feeTransaction);
-            this.logger.log(`Frais Likelemba prélevés: ${likelembaFee}$ (${memberCount} membres > ${FREE_MEMBER_THRESHOLD})`);
+            this.logger.log(`Frais Likelemba prélevés: ${likelembaFee} (${memberCount} membres > ${FREE_MEMBER_THRESHOLD})`);
         }
         const paymentResult = await this.paymentProvider.initiatePayout({
             amount: totalAmount,
@@ -139,7 +153,9 @@ exports.PaymentsService = PaymentsService;
 exports.PaymentsService = PaymentsService = PaymentsService_1 = __decorate([
     (0, common_1.Injectable)(),
     __param(0, (0, typeorm_1.InjectRepository)(transaction_entity_1.Transaction)),
-    __param(1, (0, common_1.Inject)('PAYMENT_PROVIDER')),
-    __metadata("design:paramtypes", [typeorm_2.Repository, Object])
+    __param(1, (0, typeorm_1.InjectRepository)(cycle_entity_1.Cycle)),
+    __param(2, (0, common_1.Inject)('PAYMENT_PROVIDER')),
+    __metadata("design:paramtypes", [typeorm_2.Repository,
+        typeorm_2.Repository, Object])
 ], PaymentsService);
 //# sourceMappingURL=payments.service.js.map

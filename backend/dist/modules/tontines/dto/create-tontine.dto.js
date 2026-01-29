@@ -16,6 +16,7 @@ class CreateTontineDto {
     name;
     description;
     amount_per_member;
+    currency;
     frequency;
     selection_method;
 }
@@ -34,6 +35,10 @@ __decorate([
     (0, class_validator_1.Min)(1),
     __metadata("design:type", Number)
 ], CreateTontineDto.prototype, "amount_per_member", void 0);
+__decorate([
+    (0, class_validator_1.IsEnum)(tontine_entity_1.Currency),
+    __metadata("design:type", String)
+], CreateTontineDto.prototype, "currency", void 0);
 __decorate([
     (0, class_validator_1.IsEnum)(tontine_entity_1.Frequency),
     __metadata("design:type", String)

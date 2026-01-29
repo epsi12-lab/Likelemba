@@ -9,6 +9,7 @@ import {
 } from 'typeorm';
 import { User } from './user.entity';
 import { Cycle } from './cycle.entity';
+import { Currency } from './tontine.entity';
 
 export enum TransactionType {
   CONTRIBUTION = 'CONTRIBUTION',
@@ -55,6 +56,13 @@ export class Transaction {
 
   @Column({ type: 'decimal', precision: 12, scale: 2, default: 0 })
   aggregator_fee: number;
+
+  @Column({
+    type: 'enum',
+    enum: Currency,
+    default: Currency.USD,
+  })
+  currency: Currency;
 
   @Column({ nullable: true })
   provider_ref: string;

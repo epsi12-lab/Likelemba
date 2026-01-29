@@ -90,6 +90,7 @@ describe('Likelemba Alpha Simulation (e2e)', () => {
       .send({
         name: 'Tontine Familiale Alpha',
         amount_per_member: 100,
+        currency: 'USD',
         frequency: 'WEEKLY',
         selection_method: 'FIXED',
       })
@@ -97,6 +98,23 @@ describe('Likelemba Alpha Simulation (e2e)', () => {
 
     tontineId = response.body.id;
     expect(tontineId).toBeDefined();
+    expect(response.body.currency).toBe('USD');
+  });
+
+  it('2b. Création d\'une tontine en CDF par l\'Admin', async () => {
+    const response = await request(app.getHttpServer())
+      .post('/tontines')
+      .set('Authorization', `Bearer ${tokens[0]}`)
+      .send({
+        name: 'Tontine CDF Alpha',
+        amount_per_member: 25000,
+        currency: 'CDF',
+        frequency: 'MONTHLY',
+        selection_method: 'FIXED',
+      })
+      .expect(201);
+
+    expect(response.body.currency).toBe('CDF');
   });
 
   it('3. Les autres membres rejoignent la tontine', async () => {
@@ -144,6 +162,7 @@ describe('Likelemba Alpha Simulation (e2e)', () => {
         .send({
           provider_ref: response.body.transaction.provider_ref,
           status: 'SUCCESS',
+          currency: 'USD',
         })
         .expect(200);
     }
@@ -164,6 +183,53 @@ describe('Likelemba Alpha Simulation (e2e)', () => {
         totalAmount: totalPot,
         phoneNumber: users[0].phone_number,
         memberCount: 6,
+        pin: '1234',
+      })
+      .expect(201);
+
+    expect(response.body.success).toBe(true);
+    expect(parseFloat(response.body.transaction.fee_amount)).toBe(expectedCommission);
+    expect(parseFloat(response.body.transaction.amount)).toBe(expectedNet);
+  });
+
+  it('7. Simulation avec 5 membres pour vérifier le nouveau seuil de gratuité', async () => {
+    // On utilise les 5 premiers utilisateurs
+    const totalPot = 500; // 5 membres * 100$
+    const expectedCommission = 10; // 500 * 0.02 (car 5 > 4)
+    const expectedNet = 500 - 10 - 2; // - commission - aggregator_fee
+
+    const response = await request(app.getHttpServer())
+      .post('/payments/payout')
+      .set('Authorization', `Bearer ${tokens[0]}`)
+      .send({
+        cycleId, // On réutilise le même cycleId pour simplifier le test technique
+        beneficiaryId: userIds[0],
+        totalAmount: totalPot,
+        phoneNumber: users[0].phone_number,
+        memberCount: 5,
+        pin: '1234',
+      })
+      .expect(201);
+
+    expect(response.body.success).toBe(true);
+    expect(parseFloat(response.body.transaction.fee_amount)).toBe(expectedCommission);
+    expect(parseFloat(response.body.transaction.amount)).toBe(expectedNet);
+  });
+
+  it('8. Simulation avec 4 membres (doit être gratuit)', async () => {
+    const totalPot = 400; // 4 membres * 100$
+    const expectedCommission = 0; // Gratuit car 4 <= 4
+    const expectedNet = 400 - 0 - 2; // - 0 commission - aggregator_fee
+
+    const response = await request(app.getHttpServer())
+      .post('/payments/payout')
+      .set('Authorization', `Bearer ${tokens[0]}`)
+      .send({
+        cycleId,
+        beneficiaryId: userIds[0],
+        totalAmount: totalPot,
+        phoneNumber: users[0].phone_number,
+        memberCount: 4,
         pin: '1234',
       })
       .expect(201);

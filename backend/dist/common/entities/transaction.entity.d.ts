@@ -1,5 +1,6 @@
 import { User } from './user.entity';
 import { Cycle } from './cycle.entity';
+import { Currency } from './tontine.entity';
 export declare enum TransactionType {
     CONTRIBUTION = "CONTRIBUTION",
     PAYOUT = "PAYOUT",
@@ -20,6 +21,7 @@ export declare class Transaction {
     amount: number;
     fee_amount: number;
     aggregator_fee: number;
+    currency: Currency;
     provider_ref: string;
     status: TransactionStatus;
     created_at: Date;

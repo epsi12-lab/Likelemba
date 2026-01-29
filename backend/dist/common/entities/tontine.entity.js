@@ -9,7 +9,7 @@ var __metadata = (this && this.__metadata) || function (k, v) {
     if (typeof Reflect === "object" && typeof Reflect.metadata === "function") return Reflect.metadata(k, v);
 };
 Object.defineProperty(exports, "__esModule", { value: true });
-exports.Tontine = exports.Frequency = exports.SelectionMethod = exports.TontineStatus = void 0;
+exports.Tontine = exports.Currency = exports.Frequency = exports.SelectionMethod = exports.TontineStatus = void 0;
 const typeorm_1 = require("typeorm");
 const user_entity_1 = require("./user.entity");
 var TontineStatus;
@@ -29,11 +29,17 @@ var Frequency;
     Frequency["WEEKLY"] = "WEEKLY";
     Frequency["MONTHLY"] = "MONTHLY";
 })(Frequency || (exports.Frequency = Frequency = {}));
+var Currency;
+(function (Currency) {
+    Currency["USD"] = "USD";
+    Currency["CDF"] = "CDF";
+})(Currency || (exports.Currency = Currency = {}));
 let Tontine = class Tontine {
     id;
     name;
     description;
     amount_per_member;
+    currency;
     frequency;
     status;
     selection_method;
@@ -59,6 +65,14 @@ __decorate([
     (0, typeorm_1.Column)({ type: 'decimal', precision: 12, scale: 2 }),
     __metadata("design:type", Number)
 ], Tontine.prototype, "amount_per_member", void 0);
+__decorate([
+    (0, typeorm_1.Column)({
+        type: 'enum',
+        enum: Currency,
+        default: Currency.USD,
+    }),
+    __metadata("design:type", String)
+], Tontine.prototype, "currency", void 0);
 __decorate([
     (0, typeorm_1.Column)({
         type: 'enum',
