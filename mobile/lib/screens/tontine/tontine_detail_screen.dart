@@ -3,6 +3,7 @@ import 'package:flutter/services.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
 import 'package:share_plus/share_plus.dart';
+import 'package:qr_flutter/qr_flutter.dart';
 import '../../providers/tontine_provider.dart';
 import '../../providers/user_provider.dart';
 import '../../services/api_service.dart';
@@ -607,46 +608,64 @@ class TontineSettingsSheet extends ConsumerWidget {
   final Map<String, dynamic> tontine;
   const TontineSettingsSheet({super.key, required this.tontine});
 
-  @override
   Widget build(BuildContext context, WidgetRef ref) {
     return Container(
       padding: const EdgeInsets.symmetric(vertical: 24),
-      child: Column(
-        mainAxisSize: MainAxisSize.min,
-        children: [
-          Text(
-            'Paramètres de la tontine',
-            style: Theme.of(context).textTheme.titleLarge,
-          ),
-          const SizedBox(height: 16),
-          ListTile(
-            leading: const Icon(Icons.share),
-            title: const Text('Inviter un membre'),
-            subtitle: Text('ID: ${tontine['id']}'),
-            onTap: () {
-              Share.share('Rejoins ma tontine "${tontine['name']}" sur Likelemba !\nCode d\'invitation : ${tontine['id']}');
-            },
-            trailing: IconButton(
-              icon: const Icon(Icons.copy),
-              onPressed: () {
-                Clipboard.setData(ClipboardData(text: tontine['id']));
-                ScaffoldMessenger.of(context).showSnackBar(
-                  const SnackBar(content: Text('ID copié dans le presse-papier !'))
+      child: SingleChildScrollView(
+        child: Column(
+          mainAxisSize: MainAxisSize.min,
+          children: [
+            Text(
+              'Paramètres de la tontine',
+              style: Theme.of(context).textTheme.titleLarge,
+            ),
+            const SizedBox(height: 16),
+            if (tontine['invite_code'] != null) ...[
+              Center(
+                child: QrImageView(
+                  data: tontine['invite_code'],
+                  version: QrVersions.auto,
+                  size: 150.0,
+                  backgroundColor: Colors.white,
+                ),
+              ),
+              const SizedBox(height: 8),
+              Text(
+                'Code : ${tontine['invite_code']}',
+                style: const TextStyle(fontWeight: FontWeight.bold, fontSize: 18),
+              ),
+              const SizedBox(height: 16),
+            ],
+            ListTile(
+              leading: const Icon(Icons.share),
+              title: const Text('Inviter un membre'),
+              subtitle: Text('Code: ${tontine['invite_code'] ?? tontine['id']}'),
+              onTap: () {
+                final code = tontine['invite_code'] ?? tontine['id'];
+                Share.share('Rejoins ma tontine "${tontine['name']}" sur Likelemba !\nCode d\'invitation : $code\nOu via ce lien : https://likelemba.cd/join/$code');
+              },
+              trailing: IconButton(
+                icon: const Icon(Icons.copy),
+                onPressed: () {
+                  final code = tontine['invite_code'] ?? tontine['id'];
+                  Clipboard.setData(ClipboardData(text: code));
+                  ScaffoldMessenger.of(context).showSnackBar(
+                    const SnackBar(content: Text('Code copié dans le presse-papier !'))
+                  );
+                },
+              ),
+            ),
+            ListTile(
+              leading: const Icon(Icons.edit),
+              title: const Text('Modifier les informations'),
+              onTap: () {
+                Navigator.pop(context);
+                showDialog(
+                  context: context,
+                  builder: (context) => EditTontineDialog(tontine: tontine),
                 );
               },
             ),
-          ),
-          ListTile(
-            leading: const Icon(Icons.edit),
-            title: const Text('Modifier les informations'),
-            onTap: () {
-              Navigator.pop(context);
-              showDialog(
-                context: context,
-                builder: (context) => EditTontineDialog(tontine: tontine),
-              );
-            },
-          ),
           ListTile(
             leading: const Icon(Icons.person_remove, color: Colors.red),
             title: const Text('Gérer les membres', style: TextStyle(color: Colors.red)),

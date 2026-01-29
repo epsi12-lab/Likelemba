@@ -18,9 +18,8 @@ export class TontinesController {
   }
 
   @Post('join')
-  join(@Body() body: { tontineId: string }, @Request() req: any) {
-    // Dans le MVP réel, on utiliserait un inviteCode, ici on simplifie pour le test
-    return this.tontinesService.join(body.tontineId, req.user.userId);
+  join(@Body() body: { inviteCode: string }, @Request() req: any) {
+    return this.tontinesService.join(body.inviteCode, req.user.userId);
   }
 
   @Post(':id/start')

@@ -365,8 +365,8 @@ class ProfileScreen extends ConsumerWidget {
                         Text('Besoin d\'aide avec Likelemba ?'),
                         SizedBox(height: 16),
                         Text('Contactez-nous :'),
-                        Text('📧 support@likelemba.cd'),
-                        Text('📞 +243 812 345 678'),
+                        Text('📧 likelemba.rdc@gmail.com'),
+                        Text('📞 +243 815 012 462'),
                       ],
                     ),
                     actions: [

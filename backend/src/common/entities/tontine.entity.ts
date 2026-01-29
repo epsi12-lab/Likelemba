@@ -80,6 +80,9 @@ export class Tontine {
   @JoinColumn({ name: 'creator_id' })
   creator: User;
 
+  @Column({ unique: true, nullable: true })
+  invite_code: string;
+
   @CreateDateColumn()
   created_at: Date;
 

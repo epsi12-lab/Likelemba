@@ -202,7 +202,7 @@ class ApiService {
   /// Rejoindre une tontine
   Future<Map<String, dynamic>> joinTontine(String inviteCode) async {
     final response = await _dio.post('/tontines/join', data: {
-      'invite_code': inviteCode,
+      'inviteCode': inviteCode,
     });
     return response.data;
   }

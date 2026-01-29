@@ -15,9 +15,11 @@ export class TontinesService {
   ) {}
 
   async create(createTontineDto: CreateTontineDto, creatorId: string): Promise<Tontine> {
+    const invite_code = this.generateInviteCode();
     const tontine = this.tontineRepository.create({
       ...createTontineDto,
       creator_id: creatorId,
+      invite_code,
     });
 
     const savedTontine = await this.tontineRepository.save(tontine);
@@ -35,7 +37,28 @@ export class TontinesService {
     return savedTontine;
   }
 
-  async join(tontineId: string, userId: string): Promise<Membership> {
+  private generateInviteCode(): string {
+    // Génère un code court de type LIK-XXXX
+    const chars = 'ABCDEFGHIJKLMNOPQRSTUVWXYZ0123456789';
+    let code = '';
+    for (let i = 0; i < 4; i++) {
+      code += chars.charAt(Math.floor(Math.random() * chars.length));
+    }
+    return `LIK-${code}`;
+  }
+
+  async join(inviteCode: string, userId: string): Promise<Membership> {
+    // Trouver la tontine par son code d'invitation ou son ID
+    const tontine = await this.tontineRepository.findOne({
+      where: [{ invite_code: inviteCode }, { id: inviteCode }],
+    });
+
+    if (!tontine) {
+      throw new NotFoundException('Tontine non trouvée avec ce code');
+    }
+
+    const tontineId = tontine.id;
+
     // Vérifier si déjà membre
     const existing = await this.membershipRepository.findOne({
       where: { tontine_id: tontineId, user_id: userId },

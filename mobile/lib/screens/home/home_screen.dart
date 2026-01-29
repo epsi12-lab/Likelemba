@@ -1,6 +1,7 @@
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
+import 'package:mobile_scanner/mobile_scanner.dart';
 import '../../services/api_service.dart';
 import '../../providers/user_provider.dart';
 
@@ -331,13 +332,34 @@ class _JoinTontineDialogState extends ConsumerState<JoinTontineDialog> {
   Widget build(BuildContext context) {
     return AlertDialog(
       title: const Text('Rejoindre une tontine'),
-      content: TextField(
-        controller: _codeController,
-        decoration: const InputDecoration(
-          labelText: 'Code d\'invitation',
-          hintText: 'EX: LIK-123-456',
-        ),
-        textCapitalization: TextCapitalization.characters,
+      content: Column(
+        mainAxisSize: MainAxisSize.min,
+        children: [
+          TextField(
+            controller: _codeController,
+            decoration: InputDecoration(
+              labelText: 'Code d\'invitation',
+              hintText: 'EX: LIK-XXXX',
+              suffixIcon: IconButton(
+                icon: const Icon(Icons.qr_code_scanner),
+                onPressed: () async {
+                  final result = await Navigator.push<String>(
+                    context,
+                    MaterialPageRoute(
+                      builder: (context) => const QRScannerScreen(),
+                    ),
+                  );
+                  if (result != null) {
+                    setState(() {
+                      _codeController.text = result;
+                    });
+                  }
+                },
+              ),
+            ),
+            textCapitalization: TextCapitalization.characters,
+          ),
+        ],
       ),
       actions: [
         TextButton(
@@ -368,6 +390,28 @@ class _JoinTontineDialogState extends ConsumerState<JoinTontineDialog> {
           child: _isLoading ? const SizedBox(width: 20, height: 20, child: CircularProgressIndicator(strokeWidth: 2)) : const Text('Rejoindre'),
         ),
       ],
+    );
+  }
+}
+
+class QRScannerScreen extends StatelessWidget {
+  const QRScannerScreen({super.key});
+
+  @override
+  Widget build(BuildContext context) {
+    return Scaffold(
+      appBar: AppBar(title: const Text('Scanner le code QR')),
+      body: MobileScanner(
+        onDetect: (capture) {
+          final List<Barcode> barcodes = capture.barcodes;
+          for (final barcode in barcodes) {
+            if (barcode.rawValue != null) {
+              Navigator.pop(context, barcode.rawValue);
+              break;
+            }
+          }
+        },
+      ),
     );
   }
 }
