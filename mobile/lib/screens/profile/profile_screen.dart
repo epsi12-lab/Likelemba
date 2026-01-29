@@ -585,21 +585,21 @@ class AboutDialogContent extends StatelessWidget {
   }
 }
 
-class EditProfileDialog extends StatefulWidget {
+class EditProfileDialog extends ConsumerStatefulWidget {
   final Map<String, dynamic> user;
   const EditProfileDialog({super.key, required this.user});
 
   @override
-  State<EditProfileDialog> createState() => _EditProfileDialogState();
+  ConsumerState<EditProfileDialog> createState() => _EditProfileDialogState();
 }
 
-class _EditProfileDialogState extends State<EditProfileDialog> {
+class _EditProfileDialogState extends ConsumerState<EditProfileDialog> {
   late TextEditingController _nameController;
 
   @override
   void initState() {
     super.initState();
-    _nameController = TextEditingController(text: widget.user['name']);
+    _nameController = TextEditingController(text: widget.user['full_name'] ?? widget.user['name']);
   }
 
   @override
@@ -618,12 +618,22 @@ class _EditProfileDialogState extends State<EditProfileDialog> {
         ElevatedButton(
           onPressed: () async {
             try {
-               // Simulation d'appel API pour le moment car pas d'endpoint dédié "update-name" simple
-               // mais on montre la logique
-               await Future.delayed(const Duration(seconds: 1));
-               if (mounted) Navigator.pop(context);
+              await ref.read(apiServiceProvider).updateProfile(
+                fullName: _nameController.text,
+              );
+              if (mounted) {
+                Navigator.pop(context);
+                ref.refresh(userProfileProvider);
+                ScaffoldMessenger.of(context).showSnackBar(
+                  const SnackBar(content: Text('Profil mis à jour !')),
+                );
+              }
             } catch (e) {
-               // Handle error
+              if (mounted) {
+                ScaffoldMessenger.of(context).showSnackBar(
+                  SnackBar(content: Text('Erreur: $e')),
+                );
+              }
             }
           },
           child: const Text('Enregistrer'),

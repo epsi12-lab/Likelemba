@@ -4,6 +4,7 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
 import 'package:share_plus/share_plus.dart';
 import '../../providers/tontine_provider.dart';
+import '../../providers/user_provider.dart';
 import '../../services/api_service.dart';
 
 class TontineDetailScreen extends ConsumerWidget {
@@ -497,6 +498,7 @@ class TontineDetailScreen extends ConsumerWidget {
   void _showPaymentDialog(BuildContext context, Map<String, dynamic> tontine) {
     final amount = double.tryParse(tontine['amount_per_member'].toString()) ?? 0.0;
     final currency = tontine['currency'] as String? ?? 'USD';
+    final TextEditingController pinController = TextEditingController();
 
     showDialog(
       context: context,
@@ -512,13 +514,15 @@ class TontineDetailScreen extends ConsumerWidget {
               style: const TextStyle(fontSize: 32, fontWeight: FontWeight.bold),
             ),
             const SizedBox(height: 16),
-            const TextField(
+            TextField(
+              controller: pinController,
               obscureText: true,
               keyboardType: TextInputType.number,
               maxLength: 6,
-              decoration: InputDecoration(
+              decoration: const InputDecoration(
                 labelText: 'Entrez votre PIN pour valider',
                 border: OutlineInputBorder(),
+                counterText: '',
               ),
             ),
           ],
@@ -528,15 +532,70 @@ class TontineDetailScreen extends ConsumerWidget {
             onPressed: () => Navigator.pop(context),
             child: const Text('Annuler'),
           ),
-          ElevatedButton(
-            onPressed: () {
-              // TODO: Déclencher le paiement Mobile Money (Prochaine étape)
-              Navigator.pop(context);
-              ScaffoldMessenger.of(context).showSnackBar(
-                const SnackBar(content: Text('Paiement initié ! (Mode Simulation)')),
-              );
-            },
-            child: const Text('Confirmer'),
+          Consumer(
+            builder: (context, ref, _) => ElevatedButton(
+              onPressed: () async {
+                final pin = pinController.text;
+                if (pin.length < 4) {
+                  ScaffoldMessenger.of(context).showSnackBar(
+                    const SnackBar(content: Text('Veuillez entrer un code PIN valide')),
+                  );
+                  return;
+                }
+
+                try {
+                  // Récupérer le cycle actuel (le premier actif ou le plus récent)
+                  final cycles = tontine['cycles'] as List?;
+                  if (cycles == null || cycles.isEmpty) {
+                    throw 'Aucun cycle actif trouvé pour cette tontine.';
+                  }
+                  
+                  final currentCycle = cycles.firstWhere(
+                    (c) => c['status'] == 'ACTIVE',
+                    orElse: () => cycles.first,
+                  );
+
+                  final userProfile = ref.read(userProfileProvider).value;
+                  final phoneNumber = userProfile?['phone_number'];
+
+                  if (phoneNumber == null) {
+                    throw 'Impossible de récupérer votre numéro de téléphone.';
+                  }
+
+                  final result = await ref.read(apiServiceProvider).initiateContribution(
+                    cycleId: currentCycle['id'],
+                    amount: amount,
+                    phoneNumber: phoneNumber,
+                    pin: pin,
+                  );
+
+                  if (context.mounted) {
+                    Navigator.pop(context);
+                    ScaffoldMessenger.of(context).showSnackBar(
+                      SnackBar(
+                        content: Text(result['message'] ?? 'Paiement initié avec succès !'),
+                        backgroundColor: Colors.green,
+                      ),
+                    );
+                    // Rafraîchir les détails pour voir la transaction apparaître
+                    ref.refresh(tontineDetailsProvider(tontine['id']));
+                  }
+                } catch (e) {
+                  if (context.mounted) {
+                    String errorMsg = 'Erreur lors du paiement';
+                    if (e.toString().contains('401')) {
+                      errorMsg = 'Code PIN incorrect.';
+                    } else {
+                      errorMsg = 'Erreur: $e';
+                    }
+                    ScaffoldMessenger.of(context).showSnackBar(
+                      SnackBar(content: Text(errorMsg), backgroundColor: Colors.red),
+                    );
+                  }
+                }
+              },
+              child: const Text('Confirmer'),
+            ),
           ),
         ],
       ),
@@ -602,7 +661,7 @@ class TontineSettingsSheet extends ConsumerWidget {
             title: const Text('Clôturer la tontine', style: TextStyle(color: Colors.red)),
             onTap: () {
               Navigator.pop(context);
-              _showDeleteDialog(context, ref);
+              _showDeleteDialog(context, ref, tontine);
             },
           ),
         ],
@@ -610,20 +669,33 @@ class TontineSettingsSheet extends ConsumerWidget {
     );
   }
 
-  void _showDeleteDialog(BuildContext context, WidgetRef ref) {
+  void _showDeleteDialog(BuildContext context, WidgetRef ref, Map<String, dynamic> tontine) {
     showDialog(
       context: context,
-      builder: (context) => AlertDialog(
+      builder: (dialogContext) => AlertDialog(
         title: const Text('Clôturer la tontine'),
         content: const Text('Voulez-vous vraiment clôturer cette tontine ? Cette action est irréversible.'),
         actions: [
-          TextButton(onPressed: () => Navigator.pop(context), child: const Text('Annuler')),
+          TextButton(onPressed: () => Navigator.pop(dialogContext), child: const Text('Annuler')),
           ElevatedButton(
-            onPressed: () {
-              // TODO: Appel API suppression
-              Navigator.pop(context);
-              ScaffoldMessenger.of(context).showSnackBar(const SnackBar(content: Text('Tontine clôturée (Simulation)')));
-              GoRouter.of(context).goNamed('tontines');
+            onPressed: () async {
+              try {
+                // Pour le moment on utilise l'endpoint update avec status: 'COMPLETED' ou similaire
+                // car il n'y a pas d'endpoint DELETE direct documenté, 
+                // mais l'admin peut modifier le statut.
+                await ref.read(apiServiceProvider).updateTontine(tontine['id'], {
+                  'status': 'COMPLETED',
+                });
+                if (context.mounted) {
+                  Navigator.pop(dialogContext);
+                  ScaffoldMessenger.of(context).showSnackBar(const SnackBar(content: Text('Tontine clôturée avec succès.')));
+                  context.goNamed('tontines');
+                }
+              } catch (e) {
+                if (context.mounted) {
+                  ScaffoldMessenger.of(context).showSnackBar(SnackBar(content: Text('Erreur: $e')));
+                }
+              }
             },
             style: ElevatedButton.styleFrom(backgroundColor: Colors.red),
             child: const Text('Clôturer'),
