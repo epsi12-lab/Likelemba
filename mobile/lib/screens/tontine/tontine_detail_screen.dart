@@ -318,7 +318,9 @@ class TontineDetailScreen extends ConsumerWidget {
   }
 
   Widget _buildTransactionHistory(BuildContext context, Map<String, dynamic> tontine) {
+    final transactions = (tontine['transactions'] as List? ?? []);
     final currency = tontine['currency'] as String? ?? 'USD';
+    
     return Padding(
       padding: const EdgeInsets.all(16),
       child: Column(
@@ -340,27 +342,34 @@ class TontineDetailScreen extends ConsumerWidget {
             ],
           ),
           Card(
-            child: Column(
-              children: [
-                _buildTransactionTile(
-                  context,
-                  type: 'Cotisation',
-                  amount: 50,
-                  date: '25 Jan 2026',
-                  isIncoming: false,
-                  currency: currency,
-                ),
-                const Divider(height: 1),
-                _buildTransactionTile(
-                  context,
-                  type: 'Pot reçu',
-                  amount: 400,
-                  date: '18 Jan 2026',
-                  isIncoming: true,
-                  currency: currency,
-                ),
-              ],
-            ),
+            child: transactions.isEmpty
+                ? const Padding(
+                    padding: EdgeInsets.all(16.0),
+                    child: Center(child: Text('Aucune transaction pour le moment')),
+                  )
+                : Column(
+                    children: [
+                      ...transactions.take(3).map((tx) {
+                        final amount = double.tryParse(tx['amount'].toString()) ?? 0.0;
+                        final isCredit = tx['type'] == 'PAYOUT';
+                        final dateStr = tx['created_at'].toString().split('T')[0];
+                        
+                        return Column(
+                          children: [
+                            _buildTransactionTile(
+                              context,
+                              type: tx['type'] == 'CONTRIBUTION' ? 'Cotisation' : 'Pot reçu',
+                              amount: amount,
+                              date: dateStr,
+                              isIncoming: isCredit,
+                              currency: currency,
+                            ),
+                            if (tx != transactions.take(3).last) const Divider(height: 1),
+                          ],
+                        );
+                      }),
+                    ],
+                  ),
           ),
         ],
       ),
@@ -484,6 +493,9 @@ class TontineDetailScreen extends ConsumerWidget {
   }
 
   void _showPaymentDialog(BuildContext context, Map<String, dynamic> tontine) {
+    final amount = double.tryParse(tontine['amount_per_member'].toString()) ?? 0.0;
+    final currency = tontine['currency'] as String? ?? 'USD';
+
     showDialog(
       context: context,
       builder: (context) => AlertDialog(
@@ -493,9 +505,9 @@ class TontineDetailScreen extends ConsumerWidget {
           children: [
             Text('Vous allez payer votre cotisation pour "${tontine['name']}".'),
             const SizedBox(height: 16),
-            const Text(
-              '\$50.00',
-              style: TextStyle(fontSize: 32, fontWeight: FontWeight.bold),
+            Text(
+              '${currency == 'CDF' ? '' : '\$'}${amount.toStringAsFixed(2)}${currency == 'CDF' ? ' CDF' : ''}',
+              style: const TextStyle(fontSize: 32, fontWeight: FontWeight.bold),
             ),
             const SizedBox(height: 16),
             const TextField(
@@ -689,6 +701,36 @@ class CycleDetailsSheet extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
+    final currency = tontine['currency'] as String? ?? 'USD';
+    
+    // Tentative d'extraire les données du cycle actuel
+    final currentCycle = tontine['cycles'] != null && (tontine['cycles'] as List).isNotEmpty
+        ? (tontine['cycles'] as List).firstWhere((c) => c['status'] == 'ACTIVE', orElse: () => (tontine['cycles'] as List).last)
+        : null;
+
+    final startDate = currentCycle != null ? currentCycle['start_date'].toString().split('T')[0] : 'Non démarré';
+    final endDate = currentCycle != null ? currentCycle['end_date'].toString().split('T')[0] : 'N/A';
+    final beneficiary = currentCycle != null && currentCycle['beneficiary'] != null
+        ? currentCycle['beneficiary']['full_name'] as String
+        : 'À déterminer';
+    
+    final totalExpected = double.tryParse(tontine['amount_per_member'].toString()) ?? 0.0;
+    final memberCount = (tontine['members'] as List? ?? []).length;
+    final fullPot = totalExpected * memberCount;
+    
+    // Calcul simplifié du collecté basé sur les transactions de ce cycle
+    double collected = 0;
+    if (currentCycle != null && tontine['transactions'] != null) {
+      for (var tx in (tontine['transactions'] as List)) {
+        if (tx['cycle_id'] == currentCycle['id'] && tx['type'] == 'CONTRIBUTION' && tx['status'] == 'SUCCESS') {
+          collected += double.tryParse(tx['amount'].toString()) ?? 0.0;
+        }
+      }
+    }
+
+    // Frais Likelemba (simulé à 2% si > 5 membres comme dans le backend)
+    final likelembaFee = memberCount > 5 ? fullPot * 0.02 : 0.0;
+
     return DraggableScrollableSheet(
       initialChildSize: 0.6,
       minChildSize: 0.4,
@@ -701,22 +743,22 @@ class CycleDetailsSheet extends StatelessWidget {
           crossAxisAlignment: CrossAxisAlignment.start,
           children: [
             Text(
-              'Détails du Cycle ${tontine['currentCycle'] ?? 1}',
+              'Détails du Cycle ${currentCycle != null ? currentCycle['number'] : (tontine['currentCycle'] ?? 1)}',
               style: Theme.of(context).textTheme.headlineSmall,
             ),
             const SizedBox(height: 16),
-            _buildInfoRow('Date de début', '20 Janvier 2026'),
-            _buildInfoRow('Date de fin prévue', '27 Janvier 2026'),
-            _buildInfoRow('Bénéficiaire', 'Pierre Mbuyi'),
+            _buildInfoRow('Date de début', startDate),
+            _buildInfoRow('Date de fin prévue', endDate),
+            _buildInfoRow('Bénéficiaire', beneficiary),
             const Divider(height: 32),
             Text(
               'Résumé financier',
               style: Theme.of(context).textTheme.titleMedium,
             ),
             const SizedBox(height: 12),
-            _buildFinancialRow('Total attendu', '\$250.00'),
-            _buildFinancialRow('Total collecté', '\$150.00'),
-            _buildFinancialRow('Frais Likelemba (2%)', '\$5.00'),
+            _buildFinancialRow('Total attendu', '${currency == 'CDF' ? '' : '\$'}${fullPot.toStringAsFixed(2)}${currency == 'CDF' ? ' CDF' : ''}'),
+            _buildFinancialRow('Total collecté', '${currency == 'CDF' ? '' : '\$'}${collected.toStringAsFixed(2)}${currency == 'CDF' ? ' CDF' : ''}'),
+            _buildFinancialRow('Frais Likelemba', '${currency == 'CDF' ? '' : '\$'}${likelembaFee.toStringAsFixed(2)}${currency == 'CDF' ? ' CDF' : ''}'),
             const Divider(height: 32),
             const Text(
               'Note: Le pot sera versé automatiquement une fois que tous les membres auront cotisé.',

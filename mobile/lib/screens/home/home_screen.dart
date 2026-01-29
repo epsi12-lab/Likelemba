@@ -244,8 +244,7 @@ class HomeScreen extends ConsumerWidget {
             icon: Icons.payment_outlined,
             label: 'Payer',
             onTap: () {
-              // Rediriger vers la première tontine pour l'exemple
-              context.goNamed('tontine-detail', pathParameters: {'id': '1'});
+              context.goNamed('tontines');
             },
           ),
         ),
