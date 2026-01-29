@@ -18,6 +18,12 @@ export class AuthController {
     return this.authService.login(loginDto);
   }
 
+  @Post('verify-otp')
+  @HttpCode(HttpStatus.OK)
+  verifyOtp(@Body('phone_number') phoneNumber: string, @Body('otp') otp: string) {
+    return this.authService.verifyOtp(phoneNumber, otp);
+  }
+
   @Post('request-reset-pin')
   @HttpCode(HttpStatus.OK)
   requestResetPin(@Body('phone_number') phoneNumber: string) {

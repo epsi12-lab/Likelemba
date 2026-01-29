@@ -93,6 +93,20 @@ export class AuthService {
     return { message: 'OTP sent' };
   }
 
+  async verifyOtp(phoneNumber: string, otp: string) {
+    // Dans le MVP, on accepte le code 123456 pour le test
+    if (otp !== '123456') {
+      throw new UnauthorizedException('Invalid OTP');
+    }
+
+    const user = await this.userRepository.findOne({ where: { phone_number: phoneNumber } });
+    if (!user) {
+      throw new UnauthorizedException('User not found');
+    }
+
+    return { success: true, message: 'OTP verified' };
+  }
+
   async resetPin(phoneNumber: string, otp: string, newPin: string) {
     // Dans le MVP, on accepte n'importe quel OTP pour le test, idéalement on valide
     if (otp !== '123456') {

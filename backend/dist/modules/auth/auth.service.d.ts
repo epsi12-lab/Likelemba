@@ -28,6 +28,10 @@ export declare class AuthService {
     requestResetPin(phoneNumber: string): Promise<{
         message: string;
     }>;
+    verifyOtp(phoneNumber: string, otp: string): Promise<{
+        success: boolean;
+        message: string;
+    }>;
     resetPin(phoneNumber: string, otp: string, newPin: string): Promise<{
         message: string;
     }>;

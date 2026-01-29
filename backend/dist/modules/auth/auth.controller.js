@@ -28,6 +28,9 @@ let AuthController = class AuthController {
     login(loginDto) {
         return this.authService.login(loginDto);
     }
+    verifyOtp(phoneNumber, otp) {
+        return this.authService.verifyOtp(phoneNumber, otp);
+    }
     requestResetPin(phoneNumber) {
         return this.authService.requestResetPin(phoneNumber);
     }
@@ -51,6 +54,15 @@ __decorate([
     __metadata("design:paramtypes", [login_dto_1.LoginDto]),
     __metadata("design:returntype", void 0)
 ], AuthController.prototype, "login", null);
+__decorate([
+    (0, common_1.Post)('verify-otp'),
+    (0, common_1.HttpCode)(common_1.HttpStatus.OK),
+    __param(0, (0, common_1.Body)('phone_number')),
+    __param(1, (0, common_1.Body)('otp')),
+    __metadata("design:type", Function),
+    __metadata("design:paramtypes", [String, String]),
+    __metadata("design:returntype", void 0)
+], AuthController.prototype, "verifyOtp", null);
 __decorate([
     (0, common_1.Post)('request-reset-pin'),
     (0, common_1.HttpCode)(common_1.HttpStatus.OK),

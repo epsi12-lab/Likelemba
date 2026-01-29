@@ -20,6 +20,10 @@ export declare class AuthController {
             full_name: string;
         };
     }>;
+    verifyOtp(phoneNumber: string, otp: string): Promise<{
+        success: boolean;
+        message: string;
+    }>;
     requestResetPin(phoneNumber: string): Promise<{
         message: string;
     }>;

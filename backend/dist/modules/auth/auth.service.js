@@ -114,11 +114,21 @@ let AuthService = class AuthService {
         if (!user) {
             throw new common_1.UnauthorizedException('User not found');
         }
-        console.log(`OTP pour réinitialisation PIN envoyé au ${phoneNumber}: 1234`);
+        console.log(`OTP pour réinitialisation PIN envoyé au ${phoneNumber}: 123456`);
         return { message: 'OTP sent' };
     }
+    async verifyOtp(phoneNumber, otp) {
+        if (otp !== '123456') {
+            throw new common_1.UnauthorizedException('Invalid OTP');
+        }
+        const user = await this.userRepository.findOne({ where: { phone_number: phoneNumber } });
+        if (!user) {
+            throw new common_1.UnauthorizedException('User not found');
+        }
+        return { success: true, message: 'OTP verified' };
+    }
     async resetPin(phoneNumber, otp, newPin) {
-        if (otp !== '1234') {
+        if (otp !== '123456') {
             throw new common_1.UnauthorizedException('Invalid OTP');
         }
         const user = await this.userRepository.findOne({ where: { phone_number: phoneNumber } });
