@@ -358,15 +358,28 @@ class ProfileScreen extends ConsumerWidget {
                   context: context,
                   builder: (context) => AlertDialog(
                     title: const Text('Aide & Support'),
-                    content: const Column(
+                    content: Column(
                       mainAxisSize: MainAxisSize.min,
                       crossAxisAlignment: CrossAxisAlignment.start,
                       children: [
-                        Text('Besoin d\'aide avec Likelemba ?'),
-                        SizedBox(height: 16),
-                        Text('Contactez-nous :'),
-                        Text('📧 likelemba.rdc@gmail.com'),
-                        Text('📞 +243 815 012 462'),
+                        const Text('Besoin d\'aide avec Likelemba ?'),
+                        const SizedBox(height: 16),
+                        const Text('Contactez-nous :'),
+                        InkWell(
+                          onTap: () => launchUrl(Uri.parse('mailto:likelemba.rdc@gmail.com')),
+                          child: const Text(
+                            '📧 likelemba.rdc@gmail.com',
+                            style: TextStyle(color: Colors.blue, decoration: TextDecoration.underline),
+                          ),
+                        ),
+                        const SizedBox(height: 8),
+                        InkWell(
+                          onTap: () => launchUrl(Uri.parse('tel:+243815012462')),
+                          child: const Text(
+                            '📞 +243 815 012 462',
+                            style: TextStyle(color: Colors.blue, decoration: TextDecoration.underline),
+                          ),
+                        ),
                       ],
                     ),
                     actions: [
