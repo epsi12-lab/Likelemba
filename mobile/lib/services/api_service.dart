@@ -4,11 +4,13 @@ import 'package:flutter_secure_storage/flutter_secure_storage.dart';
 
 /// Configuration de l'API
 class ApiConfig {
-  // Pour l'émulateur Android, 10.0.2.2 pointe vers le localhost de la machine hôte.
-  // Pour un appareil physique sur le même réseau WiFi, utilisez l'IP locale de votre PC.
-  // IP détectée : 192.168.1.103
-  static const String baseUrl = 'http://192.168.1.103:3000'; 
-  // static const String baseUrl = 'http://10.0.2.2:3000'; // Emulateur
+  // URL de production sur Render
+  static const String baseUrl = 'https://likelemba-7au3.onrender.com';
+  
+  // Pour l'émulateur Android ou appareil physique en local (développement)
+  // static const String baseUrl = 'http://192.168.1.103:3000'; 
+  // static const String baseUrl = 'http://10.0.2.2:3000'; 
+  
   static const Duration connectTimeout = Duration(seconds: 30);
   static const Duration receiveTimeout = Duration(seconds: 30);
 }

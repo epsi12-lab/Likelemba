@@ -53,16 +53,28 @@ exports.AppModule = AppModule = __decorate([
             typeorm_1.TypeOrmModule.forRootAsync({
                 imports: [config_1.ConfigModule],
                 inject: [config_1.ConfigService],
-                useFactory: (configService) => ({
-                    type: 'postgres',
-                    host: configService.get('DB_HOST'),
-                    port: configService.get('DB_PORT'),
-                    username: configService.get('DB_USERNAME'),
-                    password: configService.get('DB_PASSWORD'),
-                    database: configService.get('DB_NAME'),
-                    entities: [user_entity_1.User, tontine_entity_1.Tontine, membership_entity_1.Membership, cycle_entity_1.Cycle, transaction_entity_1.Transaction],
-                    synchronize: configService.get('NODE_ENV') !== 'production',
-                }),
+                useFactory: (configService) => {
+                    const dbUrl = configService.get('DATABASE_URL');
+                    if (dbUrl) {
+                        return {
+                            type: 'postgres',
+                            url: dbUrl,
+                            entities: [user_entity_1.User, tontine_entity_1.Tontine, membership_entity_1.Membership, cycle_entity_1.Cycle, transaction_entity_1.Transaction],
+                            synchronize: configService.get('NODE_ENV') !== 'production',
+                            ssl: configService.get('NODE_ENV') === 'production' ? { rejectUnauthorized: false } : false,
+                        };
+                    }
+                    return {
+                        type: 'postgres',
+                        host: configService.get('DB_HOST'),
+                        port: configService.get('DB_PORT'),
+                        username: configService.get('DB_USERNAME'),
+                        password: configService.get('DB_PASSWORD'),
+                        database: configService.get('DB_NAME'),
+                        entities: [user_entity_1.User, tontine_entity_1.Tontine, membership_entity_1.Membership, cycle_entity_1.Cycle, transaction_entity_1.Transaction],
+                        synchronize: configService.get('NODE_ENV') !== 'production',
+                    };
+                },
             }),
             serve_static_1.ServeStaticModule.forRoot({
                 rootPath: (0, path_1.join)(__dirname, '..', 'public'),

@@ -19,8 +19,8 @@ Ces URLs doivent être configurées une fois le serveur en ligne.
 | État | Élément | Valeur Actuelle | Valeur de Production (Exemple) |
 | :---: | :--- | :--- | :--- |
 | [ ] | **Nom de Domaine** | `localhost` | `likelemba.cd` |
-| [ ] | **URL API (Backend)** | `http://192.168.1.103:3000` | `https://api.likelemba.cd` |
-| [ ] | **URL Vitrine Web** | `http://localhost:3000` | `https://www.likelemba.cd` |
+| [x] | **URL API (Backend)** | `http://192.168.1.103:3000` | `https://likelemba-7au3.onrender.com` |
+| [x] | **URL Vitrine Web** | `http://localhost:3000` | `https://likelemba-7au3.onrender.com` |
 | [ ] | **Lien APK (Android)** | `/downloads/likelemba-v1.apk` | URL finale de téléchargement direct |
 | [ ] | **Lien Play Store** | `https://play.google.com/store/...` | URL après publication sur le store |
 
