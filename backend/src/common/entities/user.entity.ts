@@ -27,6 +27,12 @@ export class User {
   @Column({ nullable: true })
   profile_photo_url: string;
 
+  @Column({ default: 0 })
+  pin_attempts: number;
+
+  @Column({ type: 'timestamp', nullable: true })
+  lock_until: Date;
+
   @CreateDateColumn()
   created_at: Date;
 

@@ -29,6 +29,75 @@ class _CreateTontineScreenState extends ConsumerState<CreateTontineScreen> {
     super.dispose();
   }
 
+  Future<void> _showConfirmationDialog() async {
+    final amount = double.parse(_amountController.text);
+    final currencyText = _currency == 'USD' ? '$' : 'CDF';
+    
+    return showDialog(
+      context: context,
+      builder: (context) => AlertDialog(
+        title: const Text('Confirmer la création'),
+        content: Column(
+          mainAxisSize: MainAxisSize.min,
+          crossAxisAlignment: CrossAxisAlignment.start,
+          children: [
+            const Text('Récapitulatif de votre tontine :'),
+            const SizedBox(height: 16),
+            _buildSummaryRow('Nom', _nameController.text),
+            _buildSummaryRow('Montant', '$amount $currencyText'),
+            _buildSummaryRow('Fréquence', _getFrequencyLabel(_frequency)),
+            _buildSummaryRow('Attribution', _selectionMethod == 'FIXED' ? 'Ordre fixe' : 'Tirage au sort'),
+            const Divider(height: 24),
+            Text(
+              'Pot final estimé : ${amount * 1} $currencyText', // On ne connaît pas encore le nombre de membres
+              style: const TextStyle(fontWeight: FontWeight.bold),
+            ),
+            const SizedBox(height: 8),
+            const Text(
+              'Note: Le pot final dépendra du nombre total de membres qui rejoindront le groupe.',
+              style: TextStyle(fontSize: 12, fontStyle: FontStyle.italic),
+            ),
+          ],
+        ),
+        actions: [
+          TextButton(
+            onPressed: () => Navigator.pop(context),
+            child: const Text('Modifier'),
+          ),
+          ElevatedButton(
+            onPressed: () {
+              Navigator.pop(context);
+              _handleCreate();
+            },
+            child: const Text('Confirmer'),
+          ),
+        ],
+      ),
+    );
+  }
+
+  Widget _buildSummaryRow(String label, String value) {
+    return Padding(
+      padding: const EdgeInsets.symmetric(vertical: 4),
+      child: Row(
+        mainAxisAlignment: MainAxisAlignment.spaceBetween,
+        children: [
+          Text('$label :', style: const TextStyle(color: Colors.grey)),
+          Text(value, style: const TextStyle(fontWeight: FontWeight.bold)),
+        ],
+      ),
+    );
+  }
+
+  String _getFrequencyLabel(String value) {
+    switch (value) {
+      case 'DAILY': return 'Quotidien';
+      case 'WEEKLY': return 'Hebdomadaire';
+      case 'MONTHLY': return 'Mensuel';
+      default: return value;
+    }
+  }
+
   Future<void> _handleCreate() async {
     if (!_formKey.currentState!.validate()) return;
 
@@ -191,7 +260,11 @@ class _CreateTontineScreenState extends ConsumerState<CreateTontineScreen> {
               
               // Bouton de création
               ElevatedButton(
-                onPressed: _isLoading ? null : _handleCreate,
+                onPressed: _isLoading ? null : () {
+                  if (_formKey.currentState!.validate()) {
+                    _showConfirmationDialog();
+                  }
+                },
                 style: ElevatedButton.styleFrom(
                   padding: const EdgeInsets.symmetric(vertical: 16),
                 ),

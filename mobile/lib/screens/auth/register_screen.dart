@@ -30,6 +30,41 @@ class _RegisterScreenState extends ConsumerState<RegisterScreen> {
     super.dispose();
   }
 
+  Future<void> _showConfirmationDialog() async {
+    return showDialog(
+      context: context,
+      builder: (context) => AlertDialog(
+        title: const Text('Confirmez vos informations'),
+        content: Column(
+          mainAxisSize: MainAxisSize.min,
+          crossAxisAlignment: CrossAxisAlignment.start,
+          children: [
+            const Text('Veuillez vérifier vos informations avant de continuer :'),
+            const SizedBox(height: 16),
+            Text('Nom complet : ${_nameController.text}', style: const TextStyle(fontWeight: FontWeight.bold)),
+            const SizedBox(height: 8),
+            Text('Numéro : ${_phoneController.text}', style: const TextStyle(fontWeight: FontWeight.bold)),
+            const SizedBox(height: 16),
+            const Text('Ce numéro sera votre identifiant unique sur Likelemba.'),
+          ],
+        ),
+        actions: [
+          TextButton(
+            onPressed: () => Navigator.pop(context),
+            child: const Text('Modifier'),
+          ),
+          ElevatedButton(
+            onPressed: () {
+              Navigator.pop(context);
+              _handleRegister();
+            },
+            child: const Text('Confirmer'),
+          ),
+        ],
+      ),
+    );
+  }
+
   Future<void> _handleRegister() async {
     if (!_formKey.currentState!.validate()) return;
 
@@ -215,7 +250,11 @@ class _RegisterScreenState extends ConsumerState<RegisterScreen> {
                 
                 // Bouton d'inscription
                 ElevatedButton(
-                  onPressed: _isLoading ? null : _handleRegister,
+                  onPressed: _isLoading ? null : () {
+                    if (_formKey.currentState!.validate()) {
+                      _showConfirmationDialog();
+                    }
+                  },
                   child: _isLoading
                       ? const SizedBox(
                           height: 20,

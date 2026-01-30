@@ -4,14 +4,49 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
 import 'package:share_plus/share_plus.dart';
 import 'package:qr_flutter/qr_flutter.dart';
-import '../../providers/tontine_provider.dart';
+import 'package:intl/intl.dart';
+import '../../services/pdf_service.dart';
 import '../../providers/user_provider.dart';
+import '../../providers/tontine_provider.dart';
 import '../../services/api_service.dart';
 
 class TontineDetailScreen extends ConsumerWidget {
   final String tontineId;
 
   const TontineDetailScreen({super.key, required this.tontineId});
+
+  void _showReceiptDialog(BuildContext context, Map<String, dynamic> user, Map<String, dynamic> tx, String tontineName) {
+    showDialog(
+      context: context,
+      builder: (context) => AlertDialog(
+        title: const Text('Paiement réussi'),
+        content: const Text('Voulez-vous télécharger le reçu de votre transaction ?'),
+        actions: [
+          TextButton(
+            onPressed: () => Navigator.pop(context),
+            child: const Text('Plus tard'),
+          ),
+          ElevatedButton.icon(
+            onPressed: () {
+              Navigator.pop(context);
+              PdfService.generateAndPrintReceipt(
+                userName: user['full_name'] ?? 'Utilisateur',
+                phoneNumber: user['phone_number'] ?? '',
+                transactionId: tx['id']?.toString().substring(0, 8).toUpperCase() ?? 'N/A',
+                amount: (tx['amount'] as num).toDouble(),
+                currency: tx['currency'] ?? 'USD',
+                type: 'Cotisation',
+                date: DateFormat('dd/MM/yyyy HH:mm').format(DateTime.now()),
+                description: 'Cotisation pour la tontine $tontineName',
+              );
+            },
+            icon: const Icon(Icons.download),
+            label: const Text('Télécharger le reçu'),
+          ),
+        ],
+      ),
+    );
+  }
 
   @override
   Widget build(BuildContext context, WidgetRef ref) {
@@ -586,6 +621,13 @@ class TontineDetailScreen extends ConsumerWidget {
                         backgroundColor: Colors.green,
                       ),
                     );
+
+                    // Proposer le reçu PDF
+                    final userProfileData = ref.read(userProfileProvider).value;
+                    if (userProfileData != null && result['transaction'] != null) {
+                      _showReceiptDialog(context, userProfileData, result['transaction'], tontine['name']);
+                    }
+
                     // Rafraîchir les détails pour voir la transaction apparaître
                     ref.refresh(tontineDetailsProvider(tontine['id']));
                   }

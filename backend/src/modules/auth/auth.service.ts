@@ -48,27 +48,83 @@ export class AuthService {
     const { phone_number, pin } = loginDto;
     const user = await this.userRepository.findOne({
       where: { phone_number },
-      select: ['id', 'phone_number', 'full_name', 'pin_hash'],
+      select: ['id', 'phone_number', 'full_name', 'pin_hash', 'pin_attempts', 'lock_until'],
     });
 
-    if (user && (await bcrypt.compare(pin, user.pin_hash))) {
-      return this.generateToken(user);
+    if (!user) {
+      throw new UnauthorizedException('Identifiants invalides');
     }
 
-    throw new UnauthorizedException('Invalid credentials');
+    // Vérifier si le compte est verrouillé
+    if (user.lock_until && user.lock_until > new Date()) {
+      throw new UnauthorizedException(`Compte temporairement bloqué jusqu'à ${user.lock_until.toLocaleTimeString()}`);
+    }
+
+    const isPinValid = await bcrypt.compare(pin, user.pin_hash);
+
+    if (isPinValid) {
+      // Réinitialiser les tentatives en cas de succès
+      user.pin_attempts = 0;
+      user.lock_until = null;
+      await this.userRepository.save(user);
+      return this.generateToken(user);
+    } else {
+      // Incrémenter les tentatives en cas d'échec
+      user.pin_attempts += 1;
+      if (user.pin_attempts >= 3) {
+        const lockDuration = 15; // 15 minutes
+        const lockUntil = new Date();
+        lockUntil.setMinutes(lockUntil.getMinutes() + lockDuration);
+        user.lock_until = lockUntil;
+        user.pin_attempts = 0;
+        await this.userRepository.save(user);
+        throw new UnauthorizedException(`PIN incorrect. Compte bloqué pour ${lockDuration} minutes.`);
+      } else {
+        await this.userRepository.save(user);
+        throw new UnauthorizedException(`PIN incorrect. Tentatives restantes : ${3 - user.pin_attempts}`);
+      }
+    }
   }
 
   async validatePin(userId: string, pin: string): Promise<boolean> {
     const user = await this.userRepository.findOne({
       where: { id: userId },
-      select: ['pin_hash'],
+      select: ['pin_hash', 'pin_attempts', 'lock_until'],
     });
 
     if (!user) {
       return false;
     }
 
-    return bcrypt.compare(pin, user.pin_hash);
+    // Vérifier si le compte est verrouillé
+    if (user.lock_until && user.lock_until > new Date()) {
+      throw new UnauthorizedException(`Compte temporairement bloqué jusqu'à ${user.lock_until.toLocaleTimeString()}`);
+    }
+
+    const isValid = await bcrypt.compare(pin, user.pin_hash);
+
+    if (isValid) {
+      // Réinitialiser les tentatives en cas de succès
+      user.pin_attempts = 0;
+      user.lock_until = null;
+      await this.userRepository.save(user);
+      return true;
+    } else {
+      // Incrémenter les tentatives en cas d'échec
+      user.pin_attempts += 1;
+      if (user.pin_attempts >= 3) {
+        const lockDuration = 15; // 15 minutes
+        const lockUntil = new Date();
+        lockUntil.setMinutes(lockUntil.getMinutes() + lockDuration);
+        user.lock_until = lockUntil;
+        user.pin_attempts = 0; // Réinitialiser pour le prochain cycle après déblocage
+        await this.userRepository.save(user);
+        throw new UnauthorizedException(`PIN incorrect. Compte bloqué pour ${lockDuration} minutes après 3 tentatives.`);
+      } else {
+        await this.userRepository.save(user);
+        throw new UnauthorizedException(`PIN incorrect. Tentatives restantes : ${3 - user.pin_attempts}`);
+      }
+    }
   }
 
   private generateToken(user: User) {

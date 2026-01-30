@@ -120,4 +120,96 @@ class PdfService {
       name: 'releve_likelemba_${DateTime.now().millisecondsSinceEpoch}.pdf',
     );
   }
+
+  static Future<void> generateAndPrintReceipt({
+    required String userName,
+    required String phoneNumber,
+    required String transactionId,
+    required double amount,
+    required String currency,
+    required String type,
+    required String date,
+    required String description,
+  }) async {
+    final pdf = pw.Document();
+    final currencySymbol = currency == 'CDF' ? ' CDF' : '$';
+
+    // Chargement du logo
+    final logoData = await rootBundle.load('assets/images/logo_full.svg');
+    final logoSvg = logoData.buffer.asUint8List();
+    final logoImage = pw.SvgImage(svg: String.fromCharCodes(logoSvg));
+
+    pdf.addPage(
+      pw.Page(
+        pageFormat: PdfPageFormat.a5, // Plus petit pour un reçu
+        build: (pw.Context context) {
+          return pw.Column(
+            crossAxisAlignment: pw.CrossAxisAlignment.start,
+            children: [
+              pw.Row(
+                mainAxisAlignment: pw.MainAxisAlignment.spaceBetween,
+                children: [
+                  pw.Container(width: 120, height: 40, child: logoImage),
+                  pw.Text(date, style: const pw.TextStyle(fontSize: 10, color: PdfColors.grey700)),
+                ],
+              ),
+              pw.SizedBox(height: 10),
+              pw.Divider(),
+              pw.Center(
+                child: pw.Text(
+                  'REÇU DE TRANSACTION',
+                  style: pw.TextStyle(fontSize: 16, fontWeight: pw.FontWeight.bold),
+                ),
+              ),
+              pw.Divider(),
+              pw.SizedBox(height: 15),
+              _buildReceiptRow('Réf. Likelemba', transactionId),
+              _buildReceiptRow('Type', type),
+              _buildReceiptRow('Client', userName),
+              _buildReceiptRow('Numéro', phoneNumber),
+              _buildReceiptRow('Description', description),
+              pw.SizedBox(height: 15),
+              pw.Container(
+                padding: const pw.EdgeInsets.all(10),
+                decoration: const pw.BoxDecoration(color: PdfColors.grey100),
+                child: pw.Row(
+                  mainAxisAlignment: pw.MainAxisAlignment.spaceBetween,
+                  children: [
+                    pw.Text('MONTANT TOTAL', style: pw.TextStyle(fontWeight: pw.FontWeight.bold)),
+                    pw.Text('$amount $currencySymbol', style: pw.TextStyle(fontWeight: pw.FontWeight.bold, fontSize: 14)),
+                  ],
+                ),
+              ),
+              pw.Spacer(),
+              pw.Center(
+                child: pw.Text(
+                  'Likelemba - La confiance au coeur de vos tontines',
+                  style: const pw.TextStyle(fontSize: 8, fontStyle: pw.FontStyle.italic),
+                ),
+              ),
+              pw.SizedBox(height: 5),
+            ],
+          );
+        },
+      ),
+    );
+
+    await Printing.layoutPdf(
+      onLayout: (PdfPageFormat format) async => pdf.save(),
+      name: 'recu_likelemba_$transactionId.pdf',
+    );
+  }
+
+  static pw.Widget _buildReceiptRow(String label, String value) {
+    return pw.Padding(
+      padding: const pw.EdgeInsets.symmetric(vertical: 4),
+      child: pw.Row(
+        mainAxisAlignment: pw.MainAxisAlignment.spaceBetween,
+        children: [
+          pw.Text('$label :', style: pw.TextStyle(fontSize: 10, color: PdfColors.grey700)),
+          pw.Text(value, style: pw.TextStyle(fontSize: 10, fontWeight: pw.FontWeight.bold)),
+        ],
+      ),
+    );
+  }
 }

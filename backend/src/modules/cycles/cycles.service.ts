@@ -1,12 +1,17 @@
-import { Injectable, NotFoundException } from '@nestjs/common';
+import { Injectable, NotFoundException, Inject, forwardRef, Logger } from '@nestjs/common';
 import { InjectRepository } from '@nestjs/typeorm';
 import { Repository } from 'typeorm';
 import { Cycle, CycleStatus } from '../../common/entities/cycle.entity';
 import { Tontine } from '../../common/entities/tontine.entity';
 import { Membership } from '../../common/entities/membership.entity';
+import { Transaction } from '../../common/entities/transaction.entity';
+import { AuthService } from '../auth/auth.service';
+import { Cron, CronExpression } from '@nestjs/schedule';
 
 @Injectable()
 export class CyclesService {
+  private readonly logger = new Logger(CyclesService.name);
+
   constructor(
     @InjectRepository(Cycle)
     private cycleRepository: Repository<Cycle>,
@@ -14,7 +19,98 @@ export class CyclesService {
     private tontineRepository: Repository<Tontine>,
     @InjectRepository(Membership)
     private membershipRepository: Repository<Membership>,
+    @InjectRepository(Transaction)
+    private transactionRepository: Repository<Transaction>,
+    @Inject(forwardRef(() => AuthService))
+    private authService: AuthService,
   ) {}
+
+  @Cron(CronExpression.EVERY_DAY_AT_MIDNIGHT)
+  async handleDailyChecks() {
+    this.logger.log('Lancement de la vérification quotidienne des cycles...');
+    await this.checkDelayedCycles();
+    await this.sendPaymentReminders();
+  }
+
+  async checkDelayedCycles() {
+    const now = new Date();
+    
+    // Trouver les cycles ouverts dont la date de fin est passée
+    const delayedCycles = await this.cycleRepository.find({
+      where: {
+        status: CycleStatus.OPEN,
+        // TypeORM n'aime pas trop les comparaisons directes de dates en 'where' objet simple pour 'lessThan'
+        // On utilisera une QueryBuilder ou on filtrera après pour plus de sûreté dans le MVP
+      },
+      relations: ['tontine'],
+    });
+
+    for (const cycle of delayedCycles) {
+      if (new Date(cycle.end_date) < now) {
+        cycle.status = CycleStatus.DELAYED;
+        await this.cycleRepository.save(cycle);
+        this.logger.warn(`Cycle ${cycle.id} marqué comme EN RETARD`);
+        
+        // Notification de retard
+        this.simulateNotification(
+          cycle.beneficiary_id,
+          'Retard de paiement',
+          `Le cycle de votre tontine ${cycle.tontine.name} est en retard.`,
+        );
+      }
+    }
+  }
+
+  async sendPaymentReminders() {
+    const tomorrow = new Date();
+    tomorrow.setDate(tomorrow.getDate() + 1);
+    
+    const today = new Date();
+
+    const activeCycles = await this.cycleRepository.find({
+      where: { status: CycleStatus.OPEN },
+      relations: ['tontine'],
+    });
+
+    for (const cycle of activeCycles) {
+      const endDate = new Date(cycle.end_date);
+      
+      // Rappel J-1
+      if (this.isSameDay(endDate, tomorrow)) {
+        const members = await this.membershipRepository.find({ where: { tontine_id: cycle.tontine_id } });
+        for (const member of members) {
+          this.simulateNotification(
+            member.user_id,
+            'Rappel Cotisation (J-1)',
+            `Demain est le jour de cotisation pour le groupe ${cycle.tontine.name}.`,
+          );
+        }
+      }
+      
+      // Rappel Jour J
+      if (this.isSameDay(endDate, today)) {
+        const members = await this.membershipRepository.find({ where: { tontine_id: cycle.tontine_id } });
+        for (const member of members) {
+          this.simulateNotification(
+            member.user_id,
+            'C\'est le Jour J !',
+            `Aujourd'hui est le jour limite pour votre cotisation dans ${cycle.tontine.name}.`,
+          );
+        }
+      }
+    }
+  }
+
+  private isSameDay(d1: Date, d2: Date): boolean {
+    return d1.getFullYear() === d2.getFullYear() &&
+           d1.getMonth() === d2.getMonth() &&
+           d1.getDate() === d2.getDate();
+  }
+
+  private simulateNotification(userId: string, title: string, body: string) {
+    // Dans le MVP, on logue simplement
+    this.logger.log(`[NOTIFICATION pour ${userId}] ${title}: ${body}`);
+  }
 
   async createInitialCycle(tontineId: string): Promise<Cycle> {
     const tontine = await this.tontineRepository.findOne({ where: { id: tontineId } });
@@ -67,6 +163,10 @@ export class CyclesService {
     } else if (frequency === 'MONTHLY') {
       endDate.setMonth(endDate.getMonth() + 1);
     }
+    
+    // Définir l'heure limite à 18h00
+    endDate.setHours(18, 0, 0, 0);
+    
     return endDate;
   }
 
