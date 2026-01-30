@@ -31,7 +31,7 @@ export class User {
   pin_attempts: number;
 
   @Column({ type: 'timestamp', nullable: true })
-  lock_until: Date;
+  lock_until: Date | null;
 
   @CreateDateColumn()
   created_at: Date;
