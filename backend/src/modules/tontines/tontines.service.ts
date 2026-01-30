@@ -165,34 +165,27 @@ export class TontinesService {
 
     // Vérifier si l'utilisateur est le créateur
     if (tontine.creator_id !== userId) {
-      throw new NotFoundException('Only creator can delete tontine');
+      throw new NotFoundException('Seul le créateur peut supprimer la tontine');
     }
 
-    // Supprimer les adhésions d'abord
-    const memberships = await this.membershipRepository.find({
-      where: { tontine_id: id },
-    });
-    await this.membershipRepository.remove(memberships);
-
-    // Supprimer les cycles associés et leurs transactions
+    // 1. Supprimer les cycles et leurs transactions associées
     const cycles = await this.cycleRepository.find({
       where: { tontine_id: id },
     });
     
     for (const cycle of cycles) {
-      const transactions = await this.transactionRepository.find({
-        where: { cycle_id: cycle.id },
-      });
-      if (transactions.length > 0) {
-        await this.transactionRepository.remove(transactions);
-      }
+      // Supprimer les transactions liées à ce cycle
+      await this.transactionRepository.delete({ cycle_id: cycle.id });
     }
     
     if (cycles.length > 0) {
       await this.cycleRepository.remove(cycles);
     }
 
-    // Supprimer la tontine
+    // 2. Supprimer les adhésions (memberships)
+    await this.membershipRepository.delete({ tontine_id: id });
+
+    // 3. Enfin, supprimer la tontine elle-même
     await this.tontineRepository.remove(tontine);
   }
 }

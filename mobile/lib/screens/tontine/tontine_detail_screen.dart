@@ -652,7 +652,12 @@ class TontineSettingsSheet extends ConsumerWidget {
               subtitle: Text('Code: ${tontine['invite_code'] ?? tontine['id']}'),
               onTap: () {
                 final code = tontine['invite_code'] ?? tontine['id'];
-                Share.share('Rejoins ma tontine "${tontine['name']}" sur Likelemba !\nCode d\'invitation : $code\nOu via ce lien : https://likelemba.cd/join/$code');
+                Share.share(
+                  'Rejoins ma tontine "${tontine['name']}" sur Likelemba !\n\n'
+                  'Code d\'invitation : $code\n\n'
+                  'Si tu as déjà l\'application, utilise ce code pour rejoindre le groupe. '
+                  'Sinon, télécharge Likelemba ici : https://likelemba-7au3.onrender.com/download'
+                );
               },
               trailing: IconButton(
                 icon: const Icon(Icons.copy),
