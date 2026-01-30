@@ -82,7 +82,7 @@ class TontineDetailScreen extends ConsumerWidget {
         ),
       ),
       bottomNavigationBar: tontineAsync.when(
-        data: (tontine) => _buildBottomActions(context, tontine),
+        data: (tontine) => _buildBottomActions(context, ref, tontine),
         loading: () => const SizedBox.shrink(),
         error: (_, __) => const SizedBox.shrink(),
       ),
@@ -414,7 +414,7 @@ class TontineDetailScreen extends ConsumerWidget {
     );
   }
 
-  Widget _buildBottomActions(BuildContext context, Map<String, dynamic> tontine) {
+  Widget _buildBottomActions(BuildContext context, WidgetRef ref, Map<String, dynamic> tontine) {
     final status = tontine['status'] as String;
     final isPending = status == 'PENDING';
     final userProfile = ref.read(userProfileProvider).value;
