@@ -716,7 +716,11 @@ class TontineSettingsSheet extends ConsumerWidget {
                 if (context.mounted) {
                   Navigator.pop(dialogContext);
                   ScaffoldMessenger.of(context).showSnackBar(const SnackBar(content: Text('Tontine clôturée avec succès.')));
-                  context.goNamed('tontines');
+                  if (context.mounted) {
+                    // Force refresh of the tontine list
+                    ref.invalidate(userTontinesProvider);
+                    context.goNamed('home');
+                  }
                 }
               } catch (e) {
                 if (context.mounted) {
