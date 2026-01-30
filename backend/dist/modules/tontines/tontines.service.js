@@ -18,17 +18,25 @@ const typeorm_1 = require("@nestjs/typeorm");
 const typeorm_2 = require("typeorm");
 const tontine_entity_1 = require("../../common/entities/tontine.entity");
 const membership_entity_1 = require("../../common/entities/membership.entity");
+const cycle_entity_1 = require("../../common/entities/cycle.entity");
+const transaction_entity_1 = require("../../common/entities/transaction.entity");
 let TontinesService = class TontinesService {
     tontineRepository;
     membershipRepository;
-    constructor(tontineRepository, membershipRepository) {
+    cycleRepository;
+    transactionRepository;
+    constructor(tontineRepository, membershipRepository, cycleRepository, transactionRepository) {
         this.tontineRepository = tontineRepository;
         this.membershipRepository = membershipRepository;
+        this.cycleRepository = cycleRepository;
+        this.transactionRepository = transactionRepository;
     }
     async create(createTontineDto, creatorId) {
+        const invite_code = this.generateInviteCode();
         const tontine = this.tontineRepository.create({
             ...createTontineDto,
             creator_id: creatorId,
+            invite_code,
         });
         const savedTontine = await this.tontineRepository.save(tontine);
         const membership = this.membershipRepository.create({
@@ -40,7 +48,22 @@ let TontinesService = class TontinesService {
         await this.membershipRepository.save(membership);
         return savedTontine;
     }
-    async join(tontineId, userId) {
+    generateInviteCode() {
+        const chars = 'ABCDEFGHIJKLMNOPQRSTUVWXYZ0123456789';
+        let code = '';
+        for (let i = 0; i < 4; i++) {
+            code += chars.charAt(Math.floor(Math.random() * chars.length));
+        }
+        return `LIK-${code}`;
+    }
+    async join(inviteCode, userId) {
+        const tontine = await this.tontineRepository.findOne({
+            where: [{ invite_code: inviteCode }, { id: (inviteCode && inviteCode.length === 36) ? inviteCode : undefined }],
+        });
+        if (!tontine) {
+            throw new common_1.NotFoundException('Tontine non trouvée avec ce code');
+        }
+        const tontineId = tontine.id;
         const existing = await this.membershipRepository.findOne({
             where: { tontine_id: tontineId, user_id: userId },
         });
@@ -109,13 +132,42 @@ let TontinesService = class TontinesService {
         }
         await this.membershipRepository.remove(memberMembership);
     }
+    async delete(id, userId) {
+        const tontine = await this.findOne(id);
+        if (tontine.creator_id !== userId) {
+            throw new common_1.NotFoundException('Only creator can delete tontine');
+        }
+        const memberships = await this.membershipRepository.find({
+            where: { tontine_id: id },
+        });
+        await this.membershipRepository.remove(memberships);
+        const cycles = await this.cycleRepository.find({
+            where: { tontine_id: id },
+        });
+        for (const cycle of cycles) {
+            const transactions = await this.transactionRepository.find({
+                where: { cycle_id: cycle.id },
+            });
+            if (transactions.length > 0) {
+                await this.transactionRepository.remove(transactions);
+            }
+        }
+        if (cycles.length > 0) {
+            await this.cycleRepository.remove(cycles);
+        }
+        await this.tontineRepository.remove(tontine);
+    }
 };
 exports.TontinesService = TontinesService;
 exports.TontinesService = TontinesService = __decorate([
     (0, common_1.Injectable)(),
     __param(0, (0, typeorm_1.InjectRepository)(tontine_entity_1.Tontine)),
     __param(1, (0, typeorm_1.InjectRepository)(membership_entity_1.Membership)),
+    __param(2, (0, typeorm_1.InjectRepository)(cycle_entity_1.Cycle)),
+    __param(3, (0, typeorm_1.InjectRepository)(transaction_entity_1.Transaction)),
     __metadata("design:paramtypes", [typeorm_2.Repository,
+        typeorm_2.Repository,
+        typeorm_2.Repository,
         typeorm_2.Repository])
 ], TontinesService);
 //# sourceMappingURL=tontines.service.js.map

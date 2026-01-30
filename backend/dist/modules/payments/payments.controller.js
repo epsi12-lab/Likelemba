@@ -81,6 +81,9 @@ let PaymentsController = class PaymentsController {
             netAmount: fees.netAmount,
         };
     }
+    async getMyTransactions(req) {
+        return this.paymentsService.getUserTransactions(req.user.id);
+    }
 };
 exports.PaymentsController = PaymentsController;
 __decorate([
@@ -118,6 +121,14 @@ __decorate([
     __metadata("design:paramtypes", [String, String, String]),
     __metadata("design:returntype", void 0)
 ], PaymentsController.prototype, "estimateFees", null);
+__decorate([
+    (0, common_1.UseGuards)(jwt_auth_guard_1.JwtAuthGuard),
+    (0, common_1.Get)('my-transactions'),
+    __param(0, (0, common_1.Request)()),
+    __metadata("design:type", Function),
+    __metadata("design:paramtypes", [Object]),
+    __metadata("design:returntype", Promise)
+], PaymentsController.prototype, "getMyTransactions", null);
 exports.PaymentsController = PaymentsController = __decorate([
     (0, common_1.Controller)('payments'),
     __metadata("design:paramtypes", [payments_service_1.PaymentsService,

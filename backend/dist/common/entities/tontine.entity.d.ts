@@ -28,6 +28,7 @@ export declare class Tontine {
     selection_method: SelectionMethod;
     creator_id: string;
     creator: User;
+    invite_code: string;
     created_at: Date;
     updated_at: Date;
 }

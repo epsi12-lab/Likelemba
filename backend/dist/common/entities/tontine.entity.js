@@ -45,6 +45,7 @@ let Tontine = class Tontine {
     selection_method;
     creator_id;
     creator;
+    invite_code;
     created_at;
     updated_at;
 };
@@ -106,6 +107,10 @@ __decorate([
     (0, typeorm_1.JoinColumn)({ name: 'creator_id' }),
     __metadata("design:type", user_entity_1.User)
 ], Tontine.prototype, "creator", void 0);
+__decorate([
+    (0, typeorm_1.Column)({ unique: true, nullable: true }),
+    __metadata("design:type", String)
+], Tontine.prototype, "invite_code", void 0);
 __decorate([
     (0, typeorm_1.CreateDateColumn)(),
     __metadata("design:type", Date)

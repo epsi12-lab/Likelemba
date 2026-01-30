@@ -55,4 +55,5 @@ export declare class PaymentsController {
         };
         netAmount: number;
     };
+    getMyTransactions(req: any): Promise<import("../../common/entities/transaction.entity").Transaction[]>;
 }

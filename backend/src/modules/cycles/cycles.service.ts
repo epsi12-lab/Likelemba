@@ -45,6 +45,19 @@ export class CyclesService {
     return this.cycleRepository.save(cycle);
   }
 
+  async deleteByTontine(tontineId: string): Promise<void> {
+    const cycles = await this.cycleRepository.find({
+      where: { tontine_id: tontineId },
+    });
+    
+    // Si on veut aussi supprimer les transactions ici, 
+    // il faudrait injecter TransactionRepository ou utiliser QueryRunner.
+    // Pour l'instant on garde la logique dans TontinesService pour la simplicité du fix.
+    if (cycles.length > 0) {
+      await this.cycleRepository.remove(cycles);
+    }
+  }
+
   private calculateEndDate(startDate: Date, frequency: string): Date {
     const endDate = new Date(startDate);
     if (frequency === 'DAILY') {

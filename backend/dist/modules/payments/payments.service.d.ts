@@ -20,6 +20,7 @@ export declare class PaymentsService {
         success: boolean;
         message: string;
     }>;
+    getUserTransactions(userId: string): Promise<Transaction[]>;
     estimateTotalFees(amount: number, type: 'CONTRIBUTION' | 'PAYOUT', memberCount: number): {
         aggregatorFee: number;
         likelembaFee: number;

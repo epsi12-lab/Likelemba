@@ -29,7 +29,7 @@ let TontinesController = class TontinesController {
         return this.tontinesService.create(createTontineDto, req.user.userId);
     }
     join(body, req) {
-        return this.tontinesService.join(body.tontineId, req.user.userId);
+        return this.tontinesService.join(body.inviteCode, req.user.userId);
     }
     async start(id) {
         return this.cyclesService.createInitialCycle(id);
@@ -42,6 +42,9 @@ let TontinesController = class TontinesController {
     }
     update(id, updateData, req) {
         return this.tontinesService.update(id, req.user.userId, updateData);
+    }
+    delete(id, req) {
+        return this.tontinesService.delete(id, req.user.userId);
     }
     removeMember(id, memberId, req) {
         return this.tontinesService.removeMember(id, req.user.userId, memberId);
@@ -94,6 +97,14 @@ __decorate([
     __metadata("design:paramtypes", [String, Object, Object]),
     __metadata("design:returntype", void 0)
 ], TontinesController.prototype, "update", null);
+__decorate([
+    (0, common_1.Delete)(':id'),
+    __param(0, (0, common_1.Param)('id')),
+    __param(1, (0, common_1.Request)()),
+    __metadata("design:type", Function),
+    __metadata("design:paramtypes", [String, Object]),
+    __metadata("design:returntype", void 0)
+], TontinesController.prototype, "delete", null);
 __decorate([
     (0, common_1.Delete)(':id/members/:memberId'),
     __param(0, (0, common_1.Param)('id')),

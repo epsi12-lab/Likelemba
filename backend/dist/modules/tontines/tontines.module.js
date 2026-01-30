@@ -13,6 +13,8 @@ const tontines_service_1 = require("./tontines.service");
 const tontines_controller_1 = require("./tontines.controller");
 const tontine_entity_1 = require("../../common/entities/tontine.entity");
 const membership_entity_1 = require("../../common/entities/membership.entity");
+const cycle_entity_1 = require("../../common/entities/cycle.entity");
+const transaction_entity_1 = require("../../common/entities/transaction.entity");
 const cycles_module_1 = require("../cycles/cycles.module");
 let TontinesModule = class TontinesModule {
 };
@@ -20,7 +22,7 @@ exports.TontinesModule = TontinesModule;
 exports.TontinesModule = TontinesModule = __decorate([
     (0, common_1.Module)({
         imports: [
-            typeorm_1.TypeOrmModule.forFeature([tontine_entity_1.Tontine, membership_entity_1.Membership]),
+            typeorm_1.TypeOrmModule.forFeature([tontine_entity_1.Tontine, membership_entity_1.Membership, cycle_entity_1.Cycle, transaction_entity_1.Transaction]),
             cycles_module_1.CyclesModule,
         ],
         controllers: [tontines_controller_1.TontinesController],

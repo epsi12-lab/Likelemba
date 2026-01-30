@@ -142,6 +142,13 @@ let PaymentsService = PaymentsService_1 = class PaymentsService {
             return { success: false, message: error.message };
         }
     }
+    async getUserTransactions(userId) {
+        return this.transactionRepository.find({
+            where: { user_id: userId },
+            order: { created_at: 'DESC' },
+            relations: ['cycle', 'cycle.tontine'],
+        });
+    }
     estimateTotalFees(amount, type, memberCount) {
         const aggregatorFee = this.paymentProvider.estimateFee(amount, type);
         const likelembaFee = type === 'PAYOUT' && memberCount > FREE_MEMBER_THRESHOLD

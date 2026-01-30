@@ -8,6 +8,7 @@ export declare class CyclesService {
     private membershipRepository;
     constructor(cycleRepository: Repository<Cycle>, tontineRepository: Repository<Tontine>, membershipRepository: Repository<Membership>);
     createInitialCycle(tontineId: string): Promise<Cycle>;
+    deleteByTontine(tontineId: string): Promise<void>;
     private calculateEndDate;
     findByTontine(tontineId: string): Promise<Cycle[]>;
 }

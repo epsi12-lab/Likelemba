@@ -3,6 +3,8 @@ import { InjectRepository } from '@nestjs/typeorm';
 import { Repository } from 'typeorm';
 import { Tontine } from '../../common/entities/tontine.entity';
 import { Membership, MembershipRole } from '../../common/entities/membership.entity';
+import { Cycle } from '../../common/entities/cycle.entity';
+import { Transaction } from '../../common/entities/transaction.entity';
 import { CreateTontineDto } from './dto/create-tontine.dto';
 
 @Injectable()
@@ -12,6 +14,10 @@ export class TontinesService {
     private tontineRepository: Repository<Tontine>,
     @InjectRepository(Membership)
     private membershipRepository: Repository<Membership>,
+    @InjectRepository(Cycle)
+    private cycleRepository: Repository<Cycle>,
+    @InjectRepository(Transaction)
+    private transactionRepository: Repository<Transaction>,
   ) {}
 
   async create(createTontineDto: CreateTontineDto, creatorId: string): Promise<Tontine> {
@@ -167,6 +173,24 @@ export class TontinesService {
       where: { tontine_id: id },
     });
     await this.membershipRepository.remove(memberships);
+
+    // Supprimer les cycles associés et leurs transactions
+    const cycles = await this.cycleRepository.find({
+      where: { tontine_id: id },
+    });
+    
+    for (const cycle of cycles) {
+      const transactions = await this.transactionRepository.find({
+        where: { cycle_id: cycle.id },
+      });
+      if (transactions.length > 0) {
+        await this.transactionRepository.remove(transactions);
+      }
+    }
+    
+    if (cycles.length > 0) {
+      await this.cycleRepository.remove(cycles);
+    }
 
     // Supprimer la tontine
     await this.tontineRepository.remove(tontine);

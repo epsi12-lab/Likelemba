@@ -7,11 +7,12 @@ export declare class TontinesController {
     constructor(tontinesService: TontinesService, cyclesService: CyclesService);
     create(createTontineDto: CreateTontineDto, req: any): Promise<import("../../common/entities/tontine.entity").Tontine>;
     join(body: {
-        tontineId: string;
+        inviteCode: string;
     }, req: any): Promise<import("../../common/entities/membership.entity").Membership>;
     start(id: string): Promise<import("../../common/entities/cycle.entity").Cycle>;
     findAll(req: any): Promise<import("../../common/entities/tontine.entity").Tontine[]>;
     findOne(id: string): Promise<import("../../common/entities/tontine.entity").Tontine>;
     update(id: string, updateData: Partial<CreateTontineDto>, req: any): Promise<import("../../common/entities/tontine.entity").Tontine>;
+    delete(id: string, req: any): Promise<void>;
     removeMember(id: string, memberId: string, req: any): Promise<void>;
 }

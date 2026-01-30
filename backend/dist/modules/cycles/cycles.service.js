@@ -50,6 +50,14 @@ let CyclesService = class CyclesService {
         });
         return this.cycleRepository.save(cycle);
     }
+    async deleteByTontine(tontineId) {
+        const cycles = await this.cycleRepository.find({
+            where: { tontine_id: tontineId },
+        });
+        if (cycles.length > 0) {
+            await this.cycleRepository.remove(cycles);
+        }
+    }
     calculateEndDate(startDate, frequency) {
         const endDate = new Date(startDate);
         if (frequency === 'DAILY') {

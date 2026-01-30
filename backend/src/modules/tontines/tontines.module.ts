@@ -4,11 +4,13 @@ import { TontinesService } from './tontines.service';
 import { TontinesController } from './tontines.controller';
 import { Tontine } from '../../common/entities/tontine.entity';
 import { Membership } from '../../common/entities/membership.entity';
+import { Cycle } from '../../common/entities/cycle.entity';
+import { Transaction } from '../../common/entities/transaction.entity';
 import { CyclesModule } from '../cycles/cycles.module';
 
 @Module({
   imports: [
-    TypeOrmModule.forFeature([Tontine, Membership]),
+    TypeOrmModule.forFeature([Tontine, Membership, Cycle, Transaction]),
     CyclesModule,
   ],
   controllers: [TontinesController],
