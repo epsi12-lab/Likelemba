@@ -11,7 +11,7 @@ import { User } from './user.entity';
 import { Tontine } from './tontine.entity';
 
 export enum CycleStatus {
-  OPEN = 'OPEN',
+  ACTIVE = 'ACTIVE',
   COLLECTING = 'COLLECTING',
   PAID = 'PAID',
   DELAYED = 'DELAYED',
@@ -45,7 +45,7 @@ export class Cycle {
   @Column({
     type: 'enum',
     enum: CycleStatus,
-    default: CycleStatus.OPEN,
+    default: CycleStatus.ACTIVE,
   })
   status: CycleStatus;
 

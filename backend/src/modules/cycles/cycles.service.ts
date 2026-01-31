@@ -38,7 +38,7 @@ export class CyclesService {
     // Trouver les cycles ouverts dont la date de fin est passée
     const delayedCycles = await this.cycleRepository.find({
       where: {
-        status: CycleStatus.OPEN,
+        status: CycleStatus.ACTIVE,
         // TypeORM n'aime pas trop les comparaisons directes de dates en 'where' objet simple pour 'lessThan'
         // On utilisera une QueryBuilder ou on filtrera après pour plus de sûreté dans le MVP
       },
@@ -68,7 +68,7 @@ export class CyclesService {
     const today = new Date();
 
     const activeCycles = await this.cycleRepository.find({
-      where: { status: CycleStatus.OPEN },
+      where: { status: CycleStatus.ACTIVE },
       relations: ['tontine'],
     });
 
@@ -144,7 +144,7 @@ export class CyclesService {
       beneficiary_id: beneficiaryMembership.user_id,
       start_date: startDate,
       end_date: endDate,
-      status: CycleStatus.OPEN,
+      status: CycleStatus.ACTIVE,
     });
 
     // Mettre à jour le statut de la tontine

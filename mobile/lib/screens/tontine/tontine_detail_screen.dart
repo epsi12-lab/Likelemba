@@ -82,6 +82,8 @@ class TontineDetailScreen extends ConsumerWidget {
       body: tontineAsync.when(
         data: (tontine) {
           final members = (tontine['members'] as List? ?? []);
+          final isCreator = tontine['creator_id'] == userProfile?['id'];
+          final isCreator = tontine['creator_id'] == userProfile?['id'];
           return SingleChildScrollView(
             child: Column(
               crossAxisAlignment: CrossAxisAlignment.start,
@@ -93,7 +95,7 @@ class TontineDetailScreen extends ConsumerWidget {
                 _buildCycleProgress(context, tontine),
                 
                 // Liste des membres
-                _buildMembersList(context, members, tontineId: tontineId, ref: ref),
+                _buildMembersList(context, members, tontineId: tontineId, ref: ref, isCreator: isCreator),
                 
                 // Historique des transactions (Placeholder)
                 _buildTransactionHistory(context, tontine),
@@ -240,7 +242,7 @@ class TontineDetailScreen extends ConsumerWidget {
     );
   }
 
-  Widget _buildMembersList(BuildContext context, List<dynamic> members, {String? tontineId, WidgetRef? ref}) {
+  Widget _buildMembersList(BuildContext context, List<dynamic> members, {String? tontineId, WidgetRef? ref, bool isCreator = false}) {
     return Padding(
       padding: const EdgeInsets.symmetric(horizontal: 16),
       child: Column(
@@ -251,13 +253,13 @@ class TontineDetailScreen extends ConsumerWidget {
             style: Theme.of(context).textTheme.titleMedium,
           ),
           const SizedBox(height: 12),
-          ...members.map((member) => _buildMemberTile(context, member as Map<String, dynamic>, tontineId: tontineId, ref: ref)),
+          ...members.map((member) => _buildMemberTile(context, member as Map<String, dynamic>, tontineId: tontineId, ref: ref, isCreator: isCreator)),
         ],
       ),
     );
   }
 
-  Widget _buildMemberTile(BuildContext context, Map<String, dynamic> membership, {String? tontineId, WidgetRef? ref}) {
+  Widget _buildMemberTile(BuildContext context, Map<String, dynamic> membership, {String? tontineId, WidgetRef? ref, bool isCreator = false}) {
     final user = membership['user'] as Map<String, dynamic>?;
     final name = user?['full_name'] ?? 'Inconnu';
     final position = membership['position'] ?? 0;
@@ -310,7 +312,7 @@ class TontineDetailScreen extends ConsumerWidget {
             color: isActive ? Colors.green : Colors.grey,
           ),
         ),
-        trailing: tontineId != null && ref != null && role != 'ADMIN' 
+        trailing: tontineId != null trailing: tontineId != null trailing: tontineId != null && ref != null && role != 'ADMIN'trailing: tontineId != null && ref != null && role != 'ADMIN' ref != null trailing: tontineId != null && ref != null && role != 'ADMIN'trailing: tontineId != null && ref != null && role != 'ADMIN' role != 'ADMIN' && isCreatortrailing: tontineId != null && ref != null && role != 'ADMIN' ref != null trailing: tontineId != null && ref != null && role != 'ADMIN'trailing: tontineId != null && ref != null && role != 'ADMIN' role != 'ADMIN' && isCreator 
           ? IconButton(
               icon: const Icon(Icons.person_remove, color: Colors.red, size: 20),
               onPressed: () => _showRemoveMemberDialog(context, ref, tontineId, user?['id'], name),

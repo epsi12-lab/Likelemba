@@ -115,6 +115,14 @@ export class TontinesService {
     // On peut attacher les membres dynamiquement ou renvoyer un objet personnalisé
     (tontine as any).members = memberships;
     
+    // Récupérer les cycles avec bénéficiaire
+    const cycles = await this.cycleRepository.find({
+      where: { tontine_id: id },
+      relations: ['beneficiary'],
+      order: { start_date: 'ASC' },
+    });
+    (tontine as any).cycles = cycles;
+    
     return tontine;
   }
 
