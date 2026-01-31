@@ -31,7 +31,7 @@ class _CreateTontineScreenState extends ConsumerState<CreateTontineScreen> {
 
   Future<void> _showConfirmationDialog() async {
     final amount = double.parse(_amountController.text);
-    final currencyText = _currency == 'USD' ? '$' : 'CDF';
+    final currencyText = _currency == 'USD' ? '\$' : 'CDF';
     
     return showDialog(
       context: context,

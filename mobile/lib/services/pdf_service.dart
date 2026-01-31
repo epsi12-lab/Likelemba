@@ -132,7 +132,7 @@ class PdfService {
     required String description,
   }) async {
     final pdf = pw.Document();
-    final currencySymbol = currency == 'CDF' ? ' CDF' : '$';
+    final currencySymbol = currency == 'CDF' ? ' CDF' : '\$';
 
     // Chargement du logo
     final logoData = await rootBundle.load('assets/images/logo_full.svg');
