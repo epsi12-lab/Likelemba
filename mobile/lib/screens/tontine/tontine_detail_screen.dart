@@ -83,7 +83,6 @@ class TontineDetailScreen extends ConsumerWidget {
         data: (tontine) {
           final members = (tontine['members'] as List? ?? []);
           final isCreator = tontine['creator_id'] == userProfile?['id'];
-          final isCreator = tontine['creator_id'] == userProfile?['id'];
           return SingleChildScrollView(
             child: Column(
               crossAxisAlignment: CrossAxisAlignment.start,
@@ -312,10 +311,10 @@ class TontineDetailScreen extends ConsumerWidget {
             color: isActive ? Colors.green : Colors.grey,
           ),
         ),
-        trailing: tontineId != null trailing: tontineId != null trailing: tontineId != null && ref != null && role != 'ADMIN'trailing: tontineId != null && ref != null && role != 'ADMIN' ref != null trailing: tontineId != null && ref != null && role != 'ADMIN'trailing: tontineId != null && ref != null && role != 'ADMIN' role != 'ADMIN' && isCreatortrailing: tontineId != null && ref != null && role != 'ADMIN' ref != null trailing: tontineId != null && ref != null && role != 'ADMIN'trailing: tontineId != null && ref != null && role != 'ADMIN' role != 'ADMIN' && isCreator 
+        trailing: (tontineId != null && ref != null && role != 'ADMIN' && isCreator) 
           ? IconButton(
               icon: const Icon(Icons.person_remove, color: Colors.red, size: 20),
-              onPressed: () => _showRemoveMemberDialog(context, ref, tontineId, user?['id'], name),
+              onPressed: () => _showRemoveMemberDialog(context, ref!, tontineId!, user?['id'], name),
             )
           : Icon(
               isActive ? Icons.check_circle : Icons.pause_circle_filled,
