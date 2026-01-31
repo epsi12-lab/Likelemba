@@ -171,19 +171,15 @@ export class TontinesService {
   async delete(id: string, userId: string): Promise<void> {
     console.log('Tentative suppression tontine:', id, 'par', userId);
     const tontine = await this.findOne(id);
-
     // Vérifier si l'utilisateur est le créateur
     if (tontine.creator_id !== userId) {
-    }
-
-    if (tontine.status === TontineStatus.ACTIVE) {
-      throw new BadRequestException('Sécurité : Impossible de supprimer une tontine active. Elle doit être terminée ou annulée avant démarrage.');
       throw new NotFoundException('Seul le créateur peut supprimer la tontine');
     }
 
+    // Vérifier si l'utilisateur est le créateur
+
     // 1. Supprimer les cycles et leurs transactions associées
     const cycles = await this.cycleRepository.find({
-      where: { tontine_id: id },
     });
     
     for (const cycle of cycles) {
