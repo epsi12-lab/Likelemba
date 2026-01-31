@@ -93,7 +93,7 @@ export class TontinesService {
       relations: ['tontine'],
     });
 
-    return memberships.map((m) => m.tontine);
+    return memberships.map((m) => m.tontine).sort((a, b) => new Date(b.created_at).getTime() - new Date(a.created_at).getTime());
   }
 
   async findOne(id: string): Promise<Tontine> {
@@ -161,6 +161,7 @@ export class TontinesService {
   }
 
   async delete(id: string, userId: string): Promise<void> {
+    console.log('Tentative suppression tontine:', id, 'par', userId);
     const tontine = await this.findOne(id);
 
     // Vérifier si l'utilisateur est le créateur

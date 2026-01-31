@@ -2,7 +2,7 @@ import { Injectable, NotFoundException, Inject, forwardRef, Logger } from '@nest
 import { InjectRepository } from '@nestjs/typeorm';
 import { Repository } from 'typeorm';
 import { Cycle, CycleStatus } from '../../common/entities/cycle.entity';
-import { Tontine } from '../../common/entities/tontine.entity';
+import { Tontine, TontineStatus } from '../../common/entities/tontine.entity';
 import { Membership } from '../../common/entities/membership.entity';
 import { Transaction } from '../../common/entities/transaction.entity';
 import { AuthService } from '../auth/auth.service';
@@ -146,6 +146,10 @@ export class CyclesService {
       end_date: endDate,
       status: CycleStatus.OPEN,
     });
+
+    // Mettre à jour le statut de la tontine
+    tontine.status = TontineStatus.ACTIVE;
+    await this.tontineRepository.save(tontine);
 
     return this.cycleRepository.save(cycle);
   }
