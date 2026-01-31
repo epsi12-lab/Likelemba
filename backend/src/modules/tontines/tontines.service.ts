@@ -1,7 +1,7 @@
-import { Injectable, NotFoundException } from '@nestjs/common';
+import { Injectable, NotFoundException, BadRequestException } from '@nestjs/common';
 import { InjectRepository } from '@nestjs/typeorm';
 import { Repository } from 'typeorm';
-import { Tontine } from '../../common/entities/tontine.entity';
+import { Tontine, TontineStatus } from '../../common/entities/tontine.entity';
 import { Membership, MembershipRole } from '../../common/entities/membership.entity';
 import { Cycle } from '../../common/entities/cycle.entity';
 import { Transaction } from '../../common/entities/transaction.entity';
@@ -174,6 +174,10 @@ export class TontinesService {
 
     // Vérifier si l'utilisateur est le créateur
     if (tontine.creator_id !== userId) {
+    }
+
+    if (tontine.status === TontineStatus.ACTIVE) {
+      throw new BadRequestException('Sécurité : Impossible de supprimer une tontine active. Elle doit être terminée ou annulée avant démarrage.');
       throw new NotFoundException('Seul le créateur peut supprimer la tontine');
     }
 
