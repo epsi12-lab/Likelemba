@@ -12,7 +12,7 @@ class ForgotPinScreen extends ConsumerStatefulWidget {
 
 class _ForgotPinScreenState extends ConsumerState<ForgotPinScreen> {
   final _formKey = GlobalKey<FormState>();
-  final _phoneController = TextEditingController();
+  final _phoneController = TextEditingController(text: '+243');
   bool _isLoading = false;
 
   @override

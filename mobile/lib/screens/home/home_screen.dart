@@ -373,6 +373,7 @@ class _JoinTontineDialogState extends ConsumerState<JoinTontineDialog> {
               await ref.read(apiServiceProvider).joinTontine(_codeController.text);
               if (mounted) {
                 Navigator.pop(context);
+                ref.invalidate(userTontinesProvider);
                 ScaffoldMessenger.of(context).showSnackBar(
                   const SnackBar(content: Text('Demande d\'adhésion envoyée !')),
                 );

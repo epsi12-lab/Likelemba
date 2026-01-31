@@ -81,12 +81,17 @@ Le mode simulation vous permet de tester l'intégralité des fonctionnalités fi
 \end{enumerate}
 
 \section{Points d'Attention pour le Test}
-Merci de vérifier particulièrement les points suivants :
+Merci de vérifier particulièrement les points suivants et de nous faire des retours détaillés :
 \begin{itemize}
-    \item \textbf{Affichage} : Les montants et devises (\$ ou CDF) sont-ils corrects ?
+    \item \textbf{Processus de Clôture} : Essayez de clôturer une tontine dont vous êtes le créateur. Vérifiez qu'elle disparaît bien de votre liste et que toutes les données associées sont supprimées.
+    \item \textbf{Mise à jour de l'Interface} : Vérifiez que les nouvelles tontines créées ou rejointes s'affichent immédiatement sans avoir à rafraîchir manuellement la page.
+    \item \textbf{Sécurité du PIN} : Testez le verrouillage du compte en saisissant 3 fois un PIN erroné. Vérifiez que le message de blocage (15 minutes) s'affiche correctement.
+    \item \textbf{Démarrage de Cycle} : Vérifiez qu'il est impossible de démarrer une tontine si vous êtes le seul membre. Il faut au moins 2 personnes.
+    \item \textbf{Confirmation des informations} : Lors de l'inscription et de la création d'une tontine, vérifiez que le récapitulatif affiché correspond bien à vos saisies.
+    \item \textbf{Déconnexion} : Testez la fonction de déconnexion dans le profil et confirmez la présence du message de confirmation.
+    \item \textbf{Affichage} : Les montants et devises (\$ ou CDF) sont-ils corrects ? Le symbole \$ s'affiche-t-il bien partout ?
     \item \textbf{Navigation} : Est-il facile de passer d'un écran à l'autre ?
-    \item \textbf{QR Code} : Le scan fonctionne-t-il bien dans différentes conditions de lumière ?
-    \item \textbf{PDF} : Générez un relevé dans votre profil et vérifiez sa lisibilité.
+    \item \textbf{Reçus PDF} : Après un paiement, téléchargez le reçu et vérifiez les informations (Montant, Date, Référence).
 \end{itemize}
 
 \section{Support et Retours}

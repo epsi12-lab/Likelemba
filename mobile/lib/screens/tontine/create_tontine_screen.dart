@@ -117,6 +117,7 @@ class _CreateTontineScreenState extends ConsumerState<CreateTontineScreen> {
         ScaffoldMessenger.of(context).showSnackBar(
           const SnackBar(content: Text('Tontine créée avec succès !')),
         );
+        ref.invalidate(userTontinesProvider);
         context.goNamed('tontines');
       }
     } catch (e) {

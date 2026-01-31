@@ -118,6 +118,15 @@ export class CyclesService {
       throw new NotFoundException('Tontine not found');
     }
 
+    // Vérifier s'il y a au moins 2 membres
+    const memberCount = await this.membershipRepository.count({
+      where: { tontine_id: tontineId },
+    });
+
+    if (memberCount < 2) {
+      throw new Error('Une tontine doit avoir au moins 2 membres pour pouvoir être démarrée.');
+    }
+
     // Trouver le membre en position 1 pour le premier cycle
     const beneficiaryMembership = await this.membershipRepository.findOne({
       where: { tontine_id: tontineId, position: 1 },

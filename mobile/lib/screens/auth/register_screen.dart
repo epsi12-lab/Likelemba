@@ -14,7 +14,7 @@ class RegisterScreen extends ConsumerStatefulWidget {
 class _RegisterScreenState extends ConsumerState<RegisterScreen> {
   final _formKey = GlobalKey<FormState>();
   final _nameController = TextEditingController();
-  final _phoneController = TextEditingController();
+  final _phoneController = TextEditingController(text: '+243');
   final _pinController = TextEditingController();
   final _confirmPinController = TextEditingController();
   bool _isLoading = false;
