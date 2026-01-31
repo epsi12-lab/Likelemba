@@ -54,7 +54,7 @@ import { PaymentsModule } from './modules/payments/payments.module';
             type: 'postgres',
             url: dbUrl,
             entities: [User, Tontine, Membership, Cycle, Transaction],
-            synchronize: configService.get<string>('NODE_ENV') !== 'production',
+            synchronize: true // Force sync for Beta,
             ssl: configService.get<string>('NODE_ENV') === 'production' ? { rejectUnauthorized: false } : false,
           };
         }
@@ -67,7 +67,7 @@ import { PaymentsModule } from './modules/payments/payments.module';
           password: configService.get<string>('DB_PASSWORD'),
           database: configService.get<string>('DB_NAME'),
           entities: [User, Tontine, Membership, Cycle, Transaction],
-          synchronize: configService.get<string>('NODE_ENV') !== 'production',
+          synchronize: true // Force sync for Beta,
         };
       },
     }),

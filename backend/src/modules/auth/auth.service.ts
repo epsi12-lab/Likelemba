@@ -70,7 +70,7 @@ export class AuthService {
       return this.generateToken(user);
     } else {
       // Incrémenter les tentatives en cas d'échec
-      user.pin_attempts += 1;
+      user.pin_attempts = (user.pin_attempts || 0) + 1;
       if (user.pin_attempts >= 3) {
         const lockDuration = 15; // 15 minutes
         const lockUntil = new Date();
@@ -111,7 +111,7 @@ export class AuthService {
       return true;
     } else {
       // Incrémenter les tentatives en cas d'échec
-      user.pin_attempts += 1;
+      user.pin_attempts = (user.pin_attempts || 0) + 1;
       if (user.pin_attempts >= 3) {
         const lockDuration = 15; // 15 minutes
         const lockUntil = new Date();
