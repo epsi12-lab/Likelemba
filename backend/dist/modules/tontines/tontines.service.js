@@ -89,18 +89,22 @@ let TontinesService = TontinesService_1 = class TontinesService {
     async findAll(userId) {
         const memberships = await this.membershipRepository.find({
             where: { user_id: userId },
-            relations: ['tontine', 'tontine.cycles', 'tontine.cycles.beneficiary'],
+            relations: ['tontine'],
         });
-        return memberships.map((m) => {
+        const tontinesWithCycles = await Promise.all(memberships.map(async (m) => {
             const tontine = m.tontine;
-            if (tontine.cycles && tontine.cycles.length > 0) {
-                tontine.cycles.sort((a, b) => new Date(a.start_date).getTime() - new Date(b.start_date).getTime());
-                tontine.cycles.forEach((cycle, index) => {
-                    cycle.number = index + 1;
-                });
-            }
+            const cycles = await this.cycleRepository.find({
+                where: { tontine_id: tontine.id },
+                relations: ['beneficiary'],
+                order: { start_date: 'ASC' },
+            });
+            cycles.forEach((cycle, index) => {
+                cycle.number = index + 1;
+            });
+            tontine.cycles = cycles;
             return tontine;
-        }).sort((a, b) => new Date(b.created_at).getTime() - new Date(a.created_at).getTime());
+        }));
+        return tontinesWithCycles.sort((a, b) => new Date(b.created_at).getTime() - new Date(a.created_at).getTime());
     }
     async findOne(id) {
         const tontine = await this.tontineRepository.findOne({

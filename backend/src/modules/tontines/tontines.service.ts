@@ -94,21 +94,28 @@ export class TontinesService { private readonly logger = new Logger(TontinesServ
     // Trouver toutes les tontines où l'utilisateur est membre
     const memberships = await this.membershipRepository.find({
       where: { user_id: userId },
-      relations: ['tontine', 'tontine.cycles', 'tontine.cycles.beneficiary'],
+      relations: ['tontine'],
     });
 
-    return memberships.map((m) => {
-        const tontine = m.tontine;
-        if (tontine.cycles && tontine.cycles.length > 0) {
-            // Trier les cycles par date pour garantir l'ordre chronologique
-            tontine.cycles.sort((a, b) => new Date(a.start_date).getTime() - new Date(b.start_date).getTime());
-            // Assigner le numéro
-            tontine.cycles.forEach((cycle, index) => {
-                (cycle as any).number = index + 1;
-            });
-        }
+    // Récupérer les cycles pour chaque tontine
+    const tontinesWithCycles = await Promise.all(
+      memberships.map(async (m) => {
+        const tontine = m.tontine as any;
+        const cycles = await this.cycleRepository.find({
+          where: { tontine_id: tontine.id },
+          relations: ['beneficiary'],
+          order: { start_date: 'ASC' },
+        });
+        // Assigner le numéro à chaque cycle
+        cycles.forEach((cycle: Cycle, index: number) => {
+          (cycle as any).number = index + 1;
+        });
+        tontine.cycles = cycles;
         return tontine;
-    }).sort((a, b) => new Date(b.created_at).getTime() - new Date(a.created_at).getTime());
+      })
+    );
+
+    return tontinesWithCycles.sort((a, b) => new Date(b.created_at).getTime() - new Date(a.created_at).getTime());
   }
 
   async findOne(id: string): Promise<Tontine> {
