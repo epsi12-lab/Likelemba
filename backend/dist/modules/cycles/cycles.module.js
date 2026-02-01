@@ -13,12 +13,17 @@ const cycles_service_1 = require("./cycles.service");
 const cycle_entity_1 = require("../../common/entities/cycle.entity");
 const tontine_entity_1 = require("../../common/entities/tontine.entity");
 const membership_entity_1 = require("../../common/entities/membership.entity");
+const transaction_entity_1 = require("../../common/entities/transaction.entity");
+const auth_module_1 = require("../auth/auth.module");
 let CyclesModule = class CyclesModule {
 };
 exports.CyclesModule = CyclesModule;
 exports.CyclesModule = CyclesModule = __decorate([
     (0, common_1.Module)({
-        imports: [typeorm_1.TypeOrmModule.forFeature([cycle_entity_1.Cycle, tontine_entity_1.Tontine, membership_entity_1.Membership])],
+        imports: [
+            typeorm_1.TypeOrmModule.forFeature([cycle_entity_1.Cycle, tontine_entity_1.Tontine, membership_entity_1.Membership, transaction_entity_1.Transaction]),
+            (0, common_1.forwardRef)(() => auth_module_1.AuthModule),
+        ],
         providers: [cycles_service_1.CyclesService],
         exports: [cycles_service_1.CyclesService],
     })

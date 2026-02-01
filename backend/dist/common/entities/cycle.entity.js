@@ -15,6 +15,7 @@ const user_entity_1 = require("./user.entity");
 const tontine_entity_1 = require("./tontine.entity");
 var CycleStatus;
 (function (CycleStatus) {
+    CycleStatus["ACTIVE"] = "ACTIVE";
     CycleStatus["OPEN"] = "OPEN";
     CycleStatus["COLLECTING"] = "COLLECTING";
     CycleStatus["PAID"] = "PAID";
@@ -67,7 +68,7 @@ __decorate([
     (0, typeorm_1.Column)({
         type: 'enum',
         enum: CycleStatus,
-        default: CycleStatus.OPEN,
+        default: CycleStatus.ACTIVE,
     }),
     __metadata("design:type", String)
 ], Cycle.prototype, "status", void 0);

@@ -1,0 +1,145 @@
+\documentclass[a4paper,12pt]{article}
+\usepackage[utf8]{inputenc}
+\usepackage[T1]{fontenc}
+\usepackage[french]{babel}
+\usepackage{graphicx}
+\usepackage{hyperref}
+\usepackage{geometry}
+\usepackage{enumitem}
+\usepackage{xcolor}
+
+\geometry{hmargin=2.5cm,vmargin=2.5cm}
+\hypersetup{
+    colorlinks=true,
+    linkcolor=blue,
+    filecolor=magenta,      
+    urlcolor=cyan,
+}
+
+\title{
+    \includegraphics[width=0.50\textwidth]{logo/logo_full.png} \\
+    \vspace{1cm}
+    \textbf{Likelemba}\\ Manuel d'Utilisation et Règles de Fonctionnement
+    }
+\author{Équipe Likelemba}
+\date{\today}
+
+\begin{document}
+
+\maketitle
+
+\begin{abstract}
+Ce document détaille les règles d'utilisation, les procédures et le fonctionnement technique de la plateforme Likelemba (Mobile et Web). Il sert de référence vivante pour les administrateurs, les développeurs et les utilisateurs finaux. Il doit être mis à jour à chaque évolution majeure des fonctionnalités.
+\end{abstract}
+
+\tableofcontents
+\newpage
+
+\section{Introduction}
+Likelemba est une application de gestion de tontines (épargne rotative) numérisée, conçue pour sécuriser et automatiser les cycles de cotisations et de paiements. Elle permet de gérer des groupes d'épargne en toute transparence, avec une gestion automatisée des tours (cycles).
+
+\section{Concepts de Base}
+\begin{itemize}
+    \item \textbf{Tontine} : Groupe d'épargne avec des règles définies (Nom, Fréquence, Montant, Devise).
+    \item \textbf{Cycle} : Période active durant laquelle tous les membres cotisent pour un bénéficiaire désigné.
+    \item \textbf{Bénéficiaire} : Le membre désigné pour recevoir la cagnotte (le pot) à la fin d'un cycle.
+    \item \textbf{Admin (Créateur)} : La personne qui initie la tontine. Elle dispose de droits de gestion spécifiques (démarrage, suppression).
+\end{itemize}
+
+\section{Règles de Fonctionnement}
+
+\subsection{Création et Démarrage}
+\begin{enumerate}
+    \item \textbf{Création} : Tout utilisateur peut créer une tontine via le bouton "Créer une tontine" ou l'action rapide "+".
+    \item \textbf{Devises} : Les tontines peuvent être créées en \textbf{USD} ou en \textbf{CDF}.
+    \textit{Note : L'application sépare strictement les affichages des deux devises (pas de sommes mélangées).}
+    \item \textbf{Effectif Minimum} : Une tontine doit comporter au minimum \textbf{2 membres} pour pouvoir être démarrée.
+    \item \textbf{Démarrage} : Seul l'administrateur peut lancer la tontine. Une fois lancée :
+    \begin{itemize}
+        \item Le statut passe de \texttt{PENDING} (En attente) à \texttt{ACTIVE}.
+        \item Le premier cycle est généré automatiquement.
+        \item Le premier membre (généralement le créateur) est désigné premier bénéficiaire.
+    \end{itemize}
+\end{enumerate}
+
+\subsection{Adhésion et Invitation}
+\begin{itemize}
+    \item \textbf{Rejoindre} : L'adhésion se fait via un \textbf{Code d'Invitation} unique (format : \texttt{LIK-XXXX}) ou en scannant le QR Code de la tontine.
+    \item \textbf{Verrouillage à l'entrée} : Il est \textbf{impossible} de rejoindre une tontine si un cycle a déjà été validé (statut \texttt{PAID}). Cela garantit que personne n'entre en cours de route dans un système financier déjà rodé.
+    \item \textbf{Réintégration} : Un ancien membre supprimé peut être réintégré via le même lien, sous réserve de la règle de verrouillage ci-dessus.
+\end{itemize}
+
+\subsection{Déroulement des Cycles}
+L'ordre des bénéficiaires est déterminé par l'ordre d'arrivée dans la tontine (position attribuée lors de l'adhésion).
+\begin{enumerate}
+    \item \textbf{Cotisation} : Tous les membres cotisent le montant fixé.
+    \item \textbf{Rôle du Bénéficiaire} : Le bénéficiaire du cycle actuel \textbf{ne cotise pas}. Sa part est "offerte" puisqu'il ramasse le pot.
+    \item \textbf{Validation} : Une fois que tous les contributeurs ont payé, le pot est débloqué pour le bénéficiaire.
+\end{enumerate}
+
+\section{Finance et Commissions}
+
+\subsection{Calcul du Pot (Montant à Recevoir)}
+Le montant total perçu par le bénéficiaire est calculé sur la base des cotisants réels.
+\[ Pot = (Nombre\_Total\_Membres - 1) \times Montant\_Cotisation \]
+\textit{Le "-1" représente le bénéficiaire qui est exempté de cotisation.}
+
+\subsection{Frais de Service (Likelemba)}
+Les frais sont prélevés directement sur le pot avant le versement au bénéficiaire.
+\begin{itemize}
+    \item \textbf{Tontines "Gratuites"} : Pour les groupes de \textbf{4 membres ou moins} (Petits groupes d'amis/famille). \textbf{0\% de frais}.
+    \item \textbf{Tontines "Standard"} : Pour les groupes de \textbf{plus de 4 membres}.
+    \item \textbf{Taux de Commission} : \textbf{2\%} du montant total collecté.
+\end{itemize}
+
+\section{Gestion et Sécurité}
+
+\subsection{Retrait de Membres (Administration)}
+L'administrateur a le pouvoir de retirer des membres, mais avec des garde-fous stricts :
+\begin{itemize}
+    \item \textbf{Avant le premier paiement} : Retrait libre.
+    \item \textbf{Après validation d'un cycle} : \textbf{Retrait Bloqué}. Dès que de l'argent a circulé et qu'un cycle est terminé (\texttt{PAID}), on ne peut plus retirer personne pour garantir que tout le monde paiera sa dette jusqu'au bout.
+    \item \textbf{Règle du nombre minimum} : Si le retrait d'un membre fait tomber le groupe à moins de 2 personnes, la tontine repasse automatiquement en statut \texttt{PENDING} et les cycles sont mis en pause.
+\end{itemize}
+
+\subsection{Clôture de Tontine}
+\begin{itemize}
+    \item \textbf{Tontine Active} : Le bouton "Clôturer" est protégé. Il est impossible de supprimer une tontine en cours (`ACTIVE`). Il faut attendre la fin de tous les cycles.
+    \item \textbf{Tontine En attente} : L'administrateur peut supprimer une tontine qui n'a pas démarré (ou qui est repassée en \texttt{PENDING}). Cela efface toutes les données (cycles, adhésions, transactions).
+\end{itemize}
+
+\subsection{Politique de Données}
+\begin{itemize}
+    \item \textbf{Inactivité} : (Fonctionnalité prévue) Après 30 jours sans connexion, un processus pourra archiver ou anonymiser les données personnelles de l'utilisateur.
+    \item \textbf{Droit à l'oubli} : L'option de quitter définitivement Likelemba et de télécharger ses données sera disponible dans les paramètres de profil.
+\end{itemize}
+
+\section{Guide de l'Interface}
+
+\subsection{Mobile}
+\begin{itemize}
+    \item \textbf{Tableau de Bord (Accueil)} :
+        \begin{itemize}
+            \item Affiche "À payer" et "À recevoir" avec distinction claire des devises (ex: une ligne USD, une ligne CDF).
+            \item Le calcul est dynamique : si c'est votre tour, le montant s'affiche en vert dans "À recevoir".
+        \end{itemize}
+    \item \textbf{Détail Tontine} :
+        \begin{itemize}
+            \item \textbf{Bouton Payer} : Visible uniquement pour les contributeurs.
+            \item \textbf{Vue Bénéficiaire} : Si c'est votre tour, le bouton est remplacé par un message "Vous êtes le bénéficiaire 🎉".
+            \item \textbf{Paramètres (Roue dentée)} : Accès au QR Code, lien d'invitation et suppression (si Admin).
+        \end{itemize}
+    \item \textbf{Navigation} : Barre inférieure pour accès rapide (Accueil, Tontines, Profil).
+\end{itemize}
+
+\subsection{Web (Extension)}
+L'interface Web suit les mêmes règles métier. Elle est optimisée pour la consultation et la gestion administrative, offrant une vue plus large des transactions pour les administrateurs.
+
+\section{Dépannage Rapide}
+\begin{itemize}
+    \item \textbf{Erreur 500 (Paiement)} : Souvent dû à une mauvaise configuration du cycle ou de la devise. L'application a été sécurisée pour éviter ce crash, mais vérifiez votre connexion internet.
+    \item \textbf{Cycle "null"} : Assurez-vous d'avoir la dernière version de l'application. Les cycles sont désormais numérotés dynamiquement (1, 2, 3...) par le serveur.
+    \item \textbf{Bouton "Démarrer" absent} : Vous n'êtes probablement pas l'administrateur, ou le nombre de membres est inférieur à 2.
+\end{itemize}
+
+\end{document}

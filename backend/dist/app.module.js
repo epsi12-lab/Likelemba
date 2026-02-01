@@ -12,6 +12,7 @@ const common_1 = require("@nestjs/common");
 const config_1 = require("@nestjs/config");
 const typeorm_1 = require("@nestjs/typeorm");
 const serve_static_1 = require("@nestjs/serve-static");
+const schedule_1 = require("@nestjs/schedule");
 if (typeof global.crypto === 'undefined' || !global.crypto.randomUUID) {
     const crypto = require('crypto');
     if (typeof global.crypto === 'undefined') {
@@ -50,6 +51,7 @@ exports.AppModule = AppModule = __decorate([
             config_1.ConfigModule.forRoot({
                 isGlobal: true,
             }),
+            schedule_1.ScheduleModule.forRoot(),
             typeorm_1.TypeOrmModule.forRootAsync({
                 imports: [config_1.ConfigModule],
                 inject: [config_1.ConfigService],
@@ -60,7 +62,7 @@ exports.AppModule = AppModule = __decorate([
                             type: 'postgres',
                             url: dbUrl,
                             entities: [user_entity_1.User, tontine_entity_1.Tontine, membership_entity_1.Membership, cycle_entity_1.Cycle, transaction_entity_1.Transaction],
-                            synchronize: configService.get('NODE_ENV') !== 'production',
+                            synchronize: true,
                             ssl: configService.get('NODE_ENV') === 'production' ? { rejectUnauthorized: false } : false,
                         };
                     }
@@ -72,7 +74,7 @@ exports.AppModule = AppModule = __decorate([
                         password: configService.get('DB_PASSWORD'),
                         database: configService.get('DB_NAME'),
                         entities: [user_entity_1.User, tontine_entity_1.Tontine, membership_entity_1.Membership, cycle_entity_1.Cycle, transaction_entity_1.Transaction],
-                        synchronize: configService.get('NODE_ENV') !== 'production',
+                        synchronize: true,
                     };
                 },
             }),

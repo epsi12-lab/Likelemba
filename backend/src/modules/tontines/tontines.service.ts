@@ -1,4 +1,4 @@
-import { Injectable, NotFoundException, BadRequestException } from '@nestjs/common';
+import { Injectable, NotFoundException, BadRequestException, Logger } from '@nestjs/common';
 import { InjectRepository } from '@nestjs/typeorm';
 import { Repository } from 'typeorm';
 import { Tontine, TontineStatus } from '../../common/entities/tontine.entity';
@@ -8,7 +8,7 @@ import { Transaction } from '../../common/entities/transaction.entity';
 import { CreateTontineDto } from './dto/create-tontine.dto';
 
 @Injectable()
-export class TontinesService {
+export class TontinesService { private readonly logger = new Logger(TontinesService.name);
   constructor(
     @InjectRepository(Tontine)
     private tontineRepository: Repository<Tontine>,
@@ -64,6 +64,10 @@ export class TontinesService {
     }
 
     const tontineId = tontine.id;
+    const existingCycles = await this.cycleRepository.find({ where: { tontine_id: tontineId } });
+    if (existingCycles.some(c => c.status === "PAID")) {
+      throw new BadRequestException("Impossible de rejoindre une tontine ayant déjà validé un cycle.");
+    }
 
     // Vérifier si déjà membre
     const existing = await this.membershipRepository.findOne({
@@ -90,10 +94,21 @@ export class TontinesService {
     // Trouver toutes les tontines où l'utilisateur est membre
     const memberships = await this.membershipRepository.find({
       where: { user_id: userId },
-      relations: ['tontine'],
+      relations: ['tontine', 'tontine.cycles', 'tontine.cycles.beneficiary'],
     });
 
-    return memberships.map((m) => m.tontine).sort((a, b) => new Date(b.created_at).getTime() - new Date(a.created_at).getTime());
+    return memberships.map((m) => {
+        const tontine = m.tontine;
+        if (tontine.cycles && tontine.cycles.length > 0) {
+            // Trier les cycles par date pour garantir l'ordre chronologique
+            tontine.cycles.sort((a, b) => new Date(a.start_date).getTime() - new Date(b.start_date).getTime());
+            // Assigner le numéro
+            tontine.cycles.forEach((cycle, index) => {
+                (cycle as any).number = index + 1;
+            });
+        }
+        return tontine;
+    }).sort((a, b) => new Date(b.created_at).getTime() - new Date(a.created_at).getTime());
   }
 
   async findOne(id: string): Promise<Tontine> {
@@ -121,6 +136,12 @@ export class TontinesService {
       relations: ['beneficiary'],
       order: { start_date: 'ASC' },
     });
+    
+    // AJOUT : Calculer les numéros dynamiquement
+    cycles.forEach((cycle, index) => {
+      (cycle as any).number = index + 1;
+    });
+
     (tontine as any).cycles = cycles;
     
     return tontine;
@@ -156,6 +177,10 @@ export class TontinesService {
     if (adminId === memberId) {
       throw new NotFoundException('Admin cannot remove themselves');
     }
+    const cycles = await this.cycleRepository.find({ where: { tontine_id: tontineId } });
+    if (cycles.some(c => c.status === "PAID")) {
+      throw new BadRequestException("Impossible de retirer un membre après la validation du premier cycle.");
+    }
 
     const memberMembership = await this.membershipRepository.findOne({
       where: { tontine_id: tontineId, user_id: memberId },
@@ -166,35 +191,33 @@ export class TontinesService {
     }
 
     await this.membershipRepository.remove(memberMembership);
+    const remaining = await this.membershipRepository.count({ where: { tontine_id: tontineId } });
+    if (remaining < 2) {
+      const tontine = await this.tontineRepository.findOne({ where: { id: tontineId } });
+      if (tontine && tontine.status === TontineStatus.ACTIVE) {
+        tontine.status = TontineStatus.PENDING;
+        await this.tontineRepository.save(tontine);
+      }
+    }
   }
 
   async delete(id: string, userId: string): Promise<void> {
-    console.log('Tentative suppression tontine:', id, 'par', userId);
-    const tontine = await this.findOne(id);
-    // Vérifier si l'utilisateur est le créateur
-    if (tontine.creator_id !== userId) {
-      throw new NotFoundException('Seul le créateur peut supprimer la tontine');
+    this.logger.log(`Tentative suppression tontine: ${id}`);
+    const tontine = await this.tontineRepository.findOne({ where: { id } });
+    if (!tontine) throw new NotFoundException("Tontine not found");
+    if (tontine.creator_id !== userId) throw new NotFoundException('Seul le créateur peut supprimer');
+    try {
+        const cycles = await this.cycleRepository.find({ where: { tontine_id: id } });
+        for (const cycle of cycles) {
+             await this.transactionRepository.delete({ cycle_id: cycle.id });
+        }
+        if (cycles.length > 0) await this.cycleRepository.remove(cycles);
+        await this.membershipRepository.delete({ tontine_id: id });
+        await this.tontineRepository.remove(tontine);
+        this.logger.log(`Tontine ${id} supprimée`);
+    } catch (e) {
+        this.logger.error(`Erreur delete tontine ${id}`, e);
+        throw new BadRequestException("Erreur suppression: " + e.message);
     }
-
-    // Vérifier si l'utilisateur est le créateur
-
-    // 1. Supprimer les cycles et leurs transactions associées
-    const cycles = await this.cycleRepository.find({
-    });
-    
-    for (const cycle of cycles) {
-      // Supprimer les transactions liées à ce cycle
-      await this.transactionRepository.delete({ cycle_id: cycle.id });
-    }
-    
-    if (cycles.length > 0) {
-      await this.cycleRepository.remove(cycles);
-    }
-
-    // 2. Supprimer les adhésions (memberships)
-    await this.membershipRepository.delete({ tontine_id: id });
-
-    // 3. Enfin, supprimer la tontine elle-même
-    await this.tontineRepository.remove(tontine);
   }
 }

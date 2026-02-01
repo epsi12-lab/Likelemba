@@ -9,6 +9,7 @@ export declare class TontinesService {
     private membershipRepository;
     private cycleRepository;
     private transactionRepository;
+    private readonly logger;
     constructor(tontineRepository: Repository<Tontine>, membershipRepository: Repository<Membership>, cycleRepository: Repository<Cycle>, transactionRepository: Repository<Transaction>);
     create(createTontineDto: CreateTontineDto, creatorId: string): Promise<Tontine>;
     private generateInviteCode;

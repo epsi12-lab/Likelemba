@@ -1,4 +1,4 @@
-import { Injectable, Inject, Logger } from '@nestjs/common';
+import { Injectable, Inject, Logger, NotFoundException } from '@nestjs/common';
 import { InjectRepository } from '@nestjs/typeorm';
 import { Repository } from 'typeorm';
 import { Transaction, TransactionStatus, TransactionType } from '../../common/entities/transaction.entity';
@@ -38,6 +38,17 @@ export class PaymentsService {
       relations: ['tontine'],
     });
 
+    if (!cycle) {
+      throw new NotFoundException(`Cycle ${cycleId} introuvable`);
+    }
+
+    if (!cycle.tontine) {
+      // Cas rare : cycle orphelin ou relation non chargée
+       throw new NotFoundException(`Tontine introuvable pour le cycle ${cycleId}`);
+    }
+
+    const currency = cycle.tontine.currency || Currency.USD;
+
     // Génère une référence unique pour la transaction
     const reference = `LIKELEMBA-CONTRIB-${cycleId}-${userId}-${Date.now()}`;
 
@@ -50,7 +61,7 @@ export class PaymentsService {
       user_id: userId,
       type: TransactionType.CONTRIBUTION,
       amount,
-      currency: cycle?.tontine?.currency,
+      currency: currency,
       fee_amount: 0, // Pas de frais Likelemba sur les cotisations
       aggregator_fee: aggregatorFee,
       status: TransactionStatus.PENDING,

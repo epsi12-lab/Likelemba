@@ -455,6 +455,10 @@ class TontineDetailScreen extends ConsumerWidget {
     final isPending = status == 'PENDING';
     final userProfile = ref.read(userProfileProvider).value;
     final isCreator = tontine['creator_id'] == userProfile?['id'];
+    
+    // Récupérer le cycle actif
+    final activeCycle = (tontine['cycles'] as List?)?.firstWhere((c) => c['status'] == 'ACTIVE', orElse: () => null);
+    final isBeneficiary = activeCycle != null && activeCycle['beneficiary']?['id'] == userProfile?['id'];
 
     return Container(
       padding: const EdgeInsets.all(16),
@@ -495,12 +499,21 @@ class TontineDetailScreen extends ConsumerWidget {
                         style: ElevatedButton.styleFrom(backgroundColor: Colors.green, foregroundColor: Colors.white),
                       )
                     : const Center(child: Text('En attente du démarrage', style: TextStyle(fontStyle: FontStyle.italic))))
-                : ElevatedButton.icon(
-                    onPressed: () {
-                      _showPaymentDialog(context, tontine);
-                    },
-                    icon: const Icon(Icons.payment),
-                    label: const Text('Payer ma cotisation'),
+                : (isBeneficiary 
+                    ? Container(
+                        padding: const EdgeInsets.all(12),
+                        decoration: BoxDecoration(
+                          color: Colors.green.shade50,
+                          borderRadius: BorderRadius.circular(8),
+                          border: Border.all(color: Colors.green.shade200),
+                        ),
+                        child: const Text("Vous êtes le bénéficiaire 🎉", textAlign: TextAlign.center, style: TextStyle(color: Colors.green, fontWeight: FontWeight.bold))
+                      )
+                    : ElevatedButton.icon(
+                        onPressed: () => _showPaymentDialog(context, tontine),
+                        icon: const Icon(Icons.payment),
+                        label: const Text('Payer ma cotisation'),
+                      )
                   ),
           ),
         ],
@@ -724,22 +737,27 @@ class TontineSettingsSheet extends ConsumerWidget {
                 );
               },
             ),
-            ListTile(
-              leading: const Icon(Icons.person_remove, color: Colors.red),
-              title: const Text('Gérer les membres', style: TextStyle(color: Colors.red)),
-              onTap: () {
-                 Navigator.pop(context);
-                 ScaffoldMessenger.of(context).showSnackBar(const SnackBar(content: Text('Pour retirer un membre, utilisez le bouton de retrait dans la liste des membres.')));
-              },
-            ),
             if (isCreator) ...[
+              ListTile(
+                leading: const Icon(Icons.person_remove, color: Colors.red),
+                title: const Text('Gérer les membres', style: TextStyle(color: Colors.red)),
+                onTap: () {
+                   Navigator.pop(context);
+                   ScaffoldMessenger.of(context).showSnackBar(const SnackBar(content: Text('Pour retirer un membre, utilisez le bouton de retrait dans la liste des membres.')));
+                },
+              ),
               const Divider(),
               ListTile(
-                leading: const Icon(Icons.close, color: Colors.red),
-                title: const Text('Clôturer la tontine', style: TextStyle(color: Colors.red)),
+                leading: Icon(Icons.close, color: tontine['status'] == 'ACTIVE' ? Colors.grey : Colors.red),
+                title: Text('Clôturer la tontine', style: TextStyle(color: tontine['status'] == 'ACTIVE' ? Colors.grey : Colors.red)),
                 onTap: () {
-                  Navigator.pop(context);
-                  _showDeleteDialog(context, ref, tontine);
+                  if (tontine['status'] == 'ACTIVE') {
+                     Navigator.pop(context);
+                     ScaffoldMessenger.of(context).showSnackBar(const SnackBar(content: Text('Impossible de clôturer une tontine active. Terminez d\'abord les cycles.')));
+                  } else {
+                    Navigator.pop(context);
+                    _showDeleteDialog(context, ref, tontine);
+                  }
                 },
               ),
             ],

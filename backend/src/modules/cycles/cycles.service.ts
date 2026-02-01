@@ -1,4 +1,4 @@
-import { Injectable, NotFoundException, Inject, forwardRef, Logger } from '@nestjs/common';
+import { Injectable, NotFoundException, Inject, forwardRef, Logger, OnModuleInit, BadRequestException } from '@nestjs/common';
 import { InjectRepository } from '@nestjs/typeorm';
 import { Repository } from 'typeorm';
 import { Cycle, CycleStatus } from '../../common/entities/cycle.entity';
@@ -9,8 +9,20 @@ import { AuthService } from '../auth/auth.service';
 import { Cron, CronExpression } from '@nestjs/schedule';
 
 @Injectable()
-export class CyclesService {
+export class CyclesService implements OnModuleInit {
   private readonly logger = new Logger(CyclesService.name);
+
+  async onModuleInit() {
+    try {
+      // Migration automatique des anciens statuts 'OPEN' vers 'ACTIVE'
+      const result = await this.cycleRepository.update({ status: CycleStatus.OPEN } as any, { status: CycleStatus.ACTIVE });
+      if (result.affected && result.affected > 0) {
+        this.logger.log(`Migration: ${result.affected} cycles 'OPEN' mis à jour en 'ACTIVE'`);
+      }
+    } catch (e) {
+      this.logger.error('Erreur lors de la migration des cycles OPEN', e);
+    }
+  }
 
   constructor(
     @InjectRepository(Cycle)
@@ -124,7 +136,7 @@ export class CyclesService {
     });
 
     if (memberCount < 2) {
-      throw new Error('Une tontine doit avoir au moins 2 membres pour pouvoir être démarrée.');
+      throw new BadRequestException('Une tontine doit avoir au moins 2 membres pour pouvoir être démarrée.');
     }
 
     // Trouver le membre en position 1 pour le premier cycle

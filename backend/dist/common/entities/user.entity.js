@@ -18,6 +18,8 @@ let User = class User {
     pin_hash;
     trust_score;
     profile_photo_url;
+    pin_attempts;
+    lock_until;
     created_at;
     updated_at;
 };
@@ -46,6 +48,14 @@ __decorate([
     (0, typeorm_1.Column)({ nullable: true }),
     __metadata("design:type", String)
 ], User.prototype, "profile_photo_url", void 0);
+__decorate([
+    (0, typeorm_1.Column)({ default: 0 }),
+    __metadata("design:type", Number)
+], User.prototype, "pin_attempts", void 0);
+__decorate([
+    (0, typeorm_1.Column)({ type: 'timestamp', nullable: true }),
+    __metadata("design:type", Object)
+], User.prototype, "lock_until", void 0);
 __decorate([
     (0, typeorm_1.CreateDateColumn)(),
     __metadata("design:type", Date)

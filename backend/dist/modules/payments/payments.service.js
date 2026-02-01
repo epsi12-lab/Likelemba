@@ -37,6 +37,13 @@ let PaymentsService = PaymentsService_1 = class PaymentsService {
             where: { id: cycleId },
             relations: ['tontine'],
         });
+        if (!cycle) {
+            throw new common_1.NotFoundException(`Cycle ${cycleId} introuvable`);
+        }
+        if (!cycle.tontine) {
+            throw new common_1.NotFoundException(`Tontine introuvable pour le cycle ${cycleId}`);
+        }
+        const currency = cycle.tontine.currency || tontine_entity_1.Currency.USD;
         const reference = `LIKELEMBA-CONTRIB-${cycleId}-${userId}-${Date.now()}`;
         const aggregatorFee = this.paymentProvider.estimateFee(amount, 'CONTRIBUTION');
         const transaction = this.transactionRepository.create({
@@ -44,7 +51,7 @@ let PaymentsService = PaymentsService_1 = class PaymentsService {
             user_id: userId,
             type: transaction_entity_1.TransactionType.CONTRIBUTION,
             amount,
-            currency: cycle?.tontine?.currency,
+            currency: currency,
             fee_amount: 0,
             aggregator_fee: aggregatorFee,
             status: transaction_entity_1.TransactionStatus.PENDING,

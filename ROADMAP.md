@@ -36,9 +36,25 @@
 - [ ] Déploiement Cloud (Render/Railway).
 - [ ] Lancement Beta et MVP.
 
+## 6. Gestion Avancée de l'Historique & Scalabilité 🔮 (Post-MVP)
+Objectif : Gérer efficacement un grand nombre de tontines et l'archivage.
+- [ ] **Séparation Visuelle** : Onglets "En cours" vs "Terminées" dans l'app mobile.
+- [ ] **Pagination API** : Chargement progressif (Lazy Loading) pour les listes longues.
+- [ ] **Recherche & Filtres** : Retrouver une tontine par nom ou année.
+- [ ] **Archivage Froid** : Export PDF global pour les données de plus de 2 ans.
+
 ## 7. Plateforme Web et Visibilité ⚪
 - [x] Conception de la structure de la Landing Page.
 - [x] Création des fichiers statiques (HTML/CSS) pour la vitrine.
 - [x] Configuration du backend pour servir la Landing Page.
 - [ ] Rédaction des contenus définitifs (FAQ, Tutoriels).
 - [ ] Intégration du logo final sur le site.
+
+## 8. Extension : Portail Web Utilisateur (Dashboard) 🔮 (Post-MVP)
+Objectif : Offrir un accès grand écran pour la gestion avancée et l'archivage (Tech: Flutter Web).
+- [ ] **Authentification Web** : Connexion sécurisée avec le même compte (Numéro + PIN).
+- [ ] **Tableau de Bord** : Vue d'ensemble des tontines (Actives / En attente / Terminées).
+- [ ] **Centre de Documents** :
+    - [ ] Génération de PDF pour l'historique complet.
+    - [ ] Téléchargement des reçus de transaction.
+- [ ] **Vue Historique** : Filtrage avancé par année et recherche textuelle.

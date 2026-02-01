@@ -12,6 +12,7 @@ import { Tontine } from './tontine.entity';
 
 export enum CycleStatus {
   ACTIVE = 'ACTIVE',
+  OPEN = 'OPEN',
   COLLECTING = 'COLLECTING',
   PAID = 'PAID',
   DELAYED = 'DELAYED',

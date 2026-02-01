@@ -53,9 +53,9 @@ class HomeScreen extends ConsumerWidget {
               
               // Statistiques rapides
               tontinesAsync.when(
-                data: (tontines) => _buildQuickStats(context, tontines),
+                data: (tontines) => _buildQuickStats(context, tontines, userAsync.value?['id'] ?? ''),
                 loading: () => const Center(child: CircularProgressIndicator()),
-                error: (err, _) => _buildQuickStats(context, []),
+                error: (err, _) => _buildQuickStats(context, [], ''),
               ),
               const SizedBox(height: 24),
               
@@ -145,42 +145,39 @@ class HomeScreen extends ConsumerWidget {
     );
   }
 
-  Widget _buildQuickStats(BuildContext context, List<dynamic> tontines) {
-    final activeTontinesCount = tontines.where((t) => t['status'] == 'ACTIVE').length;
-    
-    return Row(
-      children: [
-        Expanded(
-          child: _buildStatCard(
-            context,
-            icon: Icons.groups,
-            label: 'Tontines',
-            value: '$activeTontinesCount',
-            color: Colors.blue,
-          ),
-        ),
-        const SizedBox(width: 12),
-        Expanded(
-          child: _buildStatCard(
-            context,
-            icon: Icons.payments,
-            label: 'À payer',
-            value: '---', // À implémenter avec les cycles
-            color: Colors.orange,
-          ),
-        ),
-        const SizedBox(width: 12),
-        Expanded(
-          child: _buildStatCard(
-            context,
-            icon: Icons.account_balance_wallet,
-            label: 'À recevoir',
-            value: '---', // À implémenter avec les cycles
-            color: Colors.green,
-          ),
-        ),
-      ],
-    );
+  Widget _buildQuickStats(BuildContext context, List<dynamic> tontines, String currentUserId) {
+    int activeTontinesCount = 0;
+    Map<String, double> toPayMap = {};
+    Map<String, double> toReceiveMap = {};
+
+    for (var tontine in tontines) {
+      if (tontine['status'] == 'ACTIVE') {
+        activeTontinesCount++;
+        final amount = double.tryParse(tontine['amount_per_member'].toString()) ?? 0.0;
+        final currency = tontine['currency'] as String? ?? 'USD';
+        final cycles = tontine['cycles'] as List? ?? [];
+        final activeCycle = cycles.firstWhere((c) => c['status'] == 'ACTIVE', orElse: () => null);
+        if (activeCycle != null) {
+          final beneficiaryId = activeCycle['beneficiary']?['id'];
+          if (beneficiaryId == currentUserId) {
+             toReceiveMap[currency] = (toReceiveMap[currency] ?? 0) + (amount * 10);
+          } else {
+             toPayMap[currency] = (toPayMap[currency] ?? 0) + amount;
+          }
+        }
+      }
+    }
+    String formatTotal(Map<String, double> map) {
+      if (map.isEmpty) return '---';
+      return map.entries.map((e) => '${e.value} ${e.key}').join('\n');
+    }
+    return Row(children: [
+      Expanded(child: _buildStatCard(context, icon: Icons.groups, label: 'Tontines', value: '$activeTontinesCount', color: Colors.blue, onTap: () => context.goNamed('tontines'),)),
+      const SizedBox(width: 12),
+      Expanded(child: _buildStatCard(context, icon: Icons.payments, label: 'À payer', value: formatTotal(toPayMap), color: Colors.orange, onTap: () {})),
+      const SizedBox(width: 12),
+      Expanded(child: _buildStatCard(context, icon: Icons.account_balance_wallet, label: 'À recevoir', value: formatTotal(toReceiveMap), color: Colors.green, onTap: () {})),
+    ]);
   }
 
   Widget _buildStatCard(
@@ -189,25 +186,29 @@ class HomeScreen extends ConsumerWidget {
     required String label,
     required String value,
     required Color color,
+    VoidCallback? onTap,
   }) {
     return Card(
-      child: Padding(
-        padding: const EdgeInsets.all(16),
-        child: Column(
-          children: [
-            Icon(icon, color: color, size: 28),
-            const SizedBox(height: 8),
-            Text(
-              value,
-              style: Theme.of(context).textTheme.titleLarge?.copyWith(
-                    fontWeight: FontWeight.bold,
-                  ),
-            ),
-            Text(
-              label,
-              style: Theme.of(context).textTheme.bodySmall,
-            ),
-          ],
+      child: InkWell(
+        onTap: onTap,
+        child: Padding(
+          padding: const EdgeInsets.all(16),
+          child: Column(
+            children: [
+              Icon(icon, color: color, size: 28),
+              const SizedBox(height: 8),
+              Text(
+                value,
+                style: Theme.of(context).textTheme.titleLarge?.copyWith(
+                      fontWeight: FontWeight.bold,
+                    ),
+              ),
+              Text(
+                label,
+                style: Theme.of(context).textTheme.bodySmall,
+              ),
+            ],
+          ),
         ),
       ),
     );

@@ -5,6 +5,8 @@ export declare class User {
     pin_hash: string;
     trust_score: number;
     profile_photo_url: string;
+    pin_attempts: number;
+    lock_until: Date | null;
     created_at: Date;
     updated_at: Date;
 }

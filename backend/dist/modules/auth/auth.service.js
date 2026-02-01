@@ -81,22 +81,72 @@ let AuthService = class AuthService {
         const { phone_number, pin } = loginDto;
         const user = await this.userRepository.findOne({
             where: { phone_number },
-            select: ['id', 'phone_number', 'full_name', 'pin_hash'],
+            select: ['id', 'phone_number', 'full_name', 'pin_hash', 'pin_attempts', 'lock_until'],
         });
-        if (user && (await bcrypt.compare(pin, user.pin_hash))) {
+        if (!user) {
+            throw new common_1.UnauthorizedException('Identifiants invalides');
+        }
+        if (user.lock_until && user.lock_until > new Date()) {
+            throw new common_1.UnauthorizedException(`Compte temporairement bloqué jusqu'à ${user.lock_until.toLocaleTimeString()}`);
+        }
+        const isPinValid = await bcrypt.compare(pin, user.pin_hash);
+        if (isPinValid) {
+            user.pin_attempts = 0;
+            user.lock_until = null;
+            await this.userRepository.save(user);
             return this.generateToken(user);
         }
-        throw new common_1.UnauthorizedException('Invalid credentials');
+        else {
+            user.pin_attempts = (user.pin_attempts || 0) + 1;
+            if (user.pin_attempts >= 3) {
+                const lockDuration = 15;
+                const lockUntil = new Date();
+                lockUntil.setMinutes(lockUntil.getMinutes() + lockDuration);
+                user.lock_until = lockUntil;
+                user.pin_attempts = 0;
+                await this.userRepository.save(user);
+                throw new common_1.UnauthorizedException(`PIN incorrect. Compte bloqué pour ${lockDuration} minutes.`);
+            }
+            else {
+                await this.userRepository.save(user);
+                throw new common_1.UnauthorizedException(`PIN incorrect. Tentatives restantes : ${3 - user.pin_attempts}`);
+            }
+        }
     }
     async validatePin(userId, pin) {
         const user = await this.userRepository.findOne({
             where: { id: userId },
-            select: ['pin_hash'],
+            select: ['pin_hash', 'pin_attempts', 'lock_until'],
         });
         if (!user) {
             return false;
         }
-        return bcrypt.compare(pin, user.pin_hash);
+        if (user.lock_until && user.lock_until > new Date()) {
+            throw new common_1.UnauthorizedException(`Compte temporairement bloqué jusqu'à ${user.lock_until.toLocaleTimeString()}`);
+        }
+        const isValid = await bcrypt.compare(pin, user.pin_hash);
+        if (isValid) {
+            user.pin_attempts = 0;
+            user.lock_until = null;
+            await this.userRepository.save(user);
+            return true;
+        }
+        else {
+            user.pin_attempts = (user.pin_attempts || 0) + 1;
+            if (user.pin_attempts >= 3) {
+                const lockDuration = 15;
+                const lockUntil = new Date();
+                lockUntil.setMinutes(lockUntil.getMinutes() + lockDuration);
+                user.lock_until = lockUntil;
+                user.pin_attempts = 0;
+                await this.userRepository.save(user);
+                throw new common_1.UnauthorizedException(`PIN incorrect. Compte bloqué pour ${lockDuration} minutes après 3 tentatives.`);
+            }
+            else {
+                await this.userRepository.save(user);
+                throw new common_1.UnauthorizedException(`PIN incorrect. Tentatives restantes : ${3 - user.pin_attempts}`);
+            }
+        }
     }
     generateToken(user) {
         const payload = { sub: user.id, phone: user.phone_number };
