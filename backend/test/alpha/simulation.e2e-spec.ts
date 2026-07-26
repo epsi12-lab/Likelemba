@@ -251,4 +251,30 @@ describe('Likelemba Alpha Simulation (e2e)', () => {
     expect(response.body.fees.likelemba).toBe(expectedCommission);
     expect(response.body.netAmount).toBe(expectedNet);
   });
+
+  it("9. Un utilisateur externe ne peut pas consulter une tontine dont il n'est pas membre", async () => {
+    const outsider = { phone_number: '243899999999', full_name: 'Outsider', pin: '1234' };
+    let outsiderToken: string;
+
+    let response = await request(app.getHttpServer())
+      .post('/auth/register')
+      .send(outsider);
+    if (response.status === 409) {
+      response = await request(app.getHttpServer()).post('/auth/login').send({
+        phone_number: outsider.phone_number,
+        pin: outsider.pin,
+      });
+    }
+    outsiderToken = response.body.access_token;
+
+    await request(app.getHttpServer())
+      .get(`/tontines/${tontineId}`)
+      .set('Authorization', `Bearer ${outsiderToken}`)
+      .expect(403);
+
+    await request(app.getHttpServer())
+      .post(`/tontines/${tontineId}/start`)
+      .set('Authorization', `Bearer ${outsiderToken}`)
+      .expect(403);
+  });
 });

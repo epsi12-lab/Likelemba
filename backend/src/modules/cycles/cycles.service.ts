@@ -3,7 +3,7 @@ import { InjectRepository } from '@nestjs/typeorm';
 import { Repository } from 'typeorm';
 import { Cycle, CycleStatus } from '../../common/entities/cycle.entity';
 import { Tontine, TontineStatus, SelectionMethod } from '../../common/entities/tontine.entity';
-import { Membership } from '../../common/entities/membership.entity';
+import { Membership, MembershipRole } from '../../common/entities/membership.entity';
 import { Transaction } from '../../common/entities/transaction.entity';
 import { AuthService } from '../auth/auth.service';
 import { Cron, CronExpression } from '@nestjs/schedule';
@@ -124,10 +124,18 @@ export class CyclesService implements OnModuleInit {
     this.logger.log(`[NOTIFICATION pour ${userId}] ${title}: ${body}`);
   }
 
-  async createInitialCycle(tontineId: string): Promise<Cycle> {
+  async createInitialCycle(tontineId: string, requesterId: string): Promise<Cycle> {
     const tontine = await this.tontineRepository.findOne({ where: { id: tontineId } });
     if (!tontine) {
       throw new NotFoundException('Tontine not found');
+    }
+
+    // Seul l'admin de la tontine peut la démarrer
+    const adminMembership = await this.membershipRepository.findOne({
+      where: { tontine_id: tontineId, user_id: requesterId, role: MembershipRole.ADMIN },
+    });
+    if (!adminMembership) {
+      throw new ForbiddenException("Seul l'administrateur de la tontine peut la démarrer");
     }
 
     // Vérifier s'il y a au moins 2 membres

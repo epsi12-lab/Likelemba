@@ -23,9 +23,8 @@ export class TontinesController {
   }
 
   @Post(':id/start')
-  async start(@Param('id') id: string) {
-    // Logique simplifiée : démarre la tontine et crée le premier cycle
-    return this.cyclesService.createInitialCycle(id);
+  async start(@Param('id') id: string, @Request() req: any) {
+    return this.cyclesService.createInitialCycle(id, req.user.userId);
   }
 
   @Get()
@@ -34,8 +33,8 @@ export class TontinesController {
   }
 
   @Get(':id')
-  findOne(@Param('id') id: string) {
-    return this.tontinesService.findOne(id);
+  findOne(@Param('id') id: string, @Request() req: any) {
+    return this.tontinesService.findOne(id, req.user.userId);
   }
 
   @Patch(':id')

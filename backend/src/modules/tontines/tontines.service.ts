@@ -1,4 +1,4 @@
-import { Injectable, NotFoundException, BadRequestException, Logger } from '@nestjs/common';
+import { Injectable, NotFoundException, BadRequestException, ForbiddenException, Logger } from '@nestjs/common';
 import { InjectRepository } from '@nestjs/typeorm';
 import { Repository } from 'typeorm';
 import { Tontine, TontineStatus } from '../../common/entities/tontine.entity';
@@ -118,13 +118,20 @@ export class TontinesService { private readonly logger = new Logger(TontinesServ
     return tontinesWithCycles.sort((a, b) => new Date(b.created_at).getTime() - new Date(a.created_at).getTime());
   }
 
-  async findOne(id: string): Promise<Tontine> {
+  async findOne(id: string, userId: string): Promise<Tontine> {
     const tontine = await this.tontineRepository.findOne({
       where: { id },
       relations: ['creator'],
     });
     if (!tontine) {
       throw new NotFoundException('Tontine not found');
+    }
+
+    const requesterMembership = await this.membershipRepository.findOne({
+      where: { tontine_id: id, user_id: userId },
+    });
+    if (!requesterMembership) {
+      throw new ForbiddenException("Vous n'êtes pas membre de cette tontine");
     }
 
     // Récupérer les membres
@@ -155,7 +162,7 @@ export class TontinesService { private readonly logger = new Logger(TontinesServ
   }
 
   async update(id: string, userId: string, updateData: Partial<CreateTontineDto>): Promise<Tontine> {
-    const tontine = await this.findOne(id);
+    const tontine = await this.findOne(id, userId);
     
     // Vérifier si l'utilisateur est l'admin
     const membership = await this.membershipRepository.findOne({
