@@ -5,6 +5,7 @@ import { Transaction, TransactionStatus, TransactionType } from '../../common/en
 import { Cycle, CycleStatus } from '../../common/entities/cycle.entity';
 import { Currency } from '../../common/entities/tontine.entity';
 import { Membership, MembershipRole } from '../../common/entities/membership.entity';
+import { CyclesService } from '../cycles/cycles.service';
 import type { IPaymentProvider, PaymentInitResult, WebhookResult } from '../../common/interfaces/payment-provider.interface';
 
 // Constantes de monétisation
@@ -24,6 +25,7 @@ export class PaymentsService {
     private readonly membershipRepository: Repository<Membership>,
     @Inject('PAYMENT_PROVIDER')
     private readonly paymentProvider: IPaymentProvider,
+    private readonly cyclesService: CyclesService,
   ) {}
 
   /**
@@ -245,6 +247,8 @@ export class PaymentsService {
 
       cycle.status = CycleStatus.PAID;
       await this.cycleRepository.save(cycle);
+
+      await this.cyclesService.advanceCycle(cycle.tontine_id);
     }
 
     this.logger.log(

@@ -8,12 +8,14 @@ import { PaymentsService } from './payments.service';
 import { PaymentsController } from './payments.controller';
 import { MockPaymentProvider } from './providers/mock-payment.provider';
 import { AuthModule } from '../auth/auth.module';
+import { CyclesModule } from '../cycles/cycles.module';
 
 @Module({
   imports: [
     ConfigModule,
     TypeOrmModule.forFeature([Transaction, Cycle, Membership]),
     AuthModule,
+    CyclesModule,
   ],
   controllers: [PaymentsController],
   providers: [

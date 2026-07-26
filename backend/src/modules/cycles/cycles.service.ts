@@ -2,7 +2,7 @@ import { Injectable, NotFoundException, Inject, forwardRef, Logger, OnModuleInit
 import { InjectRepository } from '@nestjs/typeorm';
 import { Repository } from 'typeorm';
 import { Cycle, CycleStatus } from '../../common/entities/cycle.entity';
-import { Tontine, TontineStatus } from '../../common/entities/tontine.entity';
+import { Tontine, TontineStatus, SelectionMethod } from '../../common/entities/tontine.entity';
 import { Membership } from '../../common/entities/membership.entity';
 import { Transaction } from '../../common/entities/transaction.entity';
 import { AuthService } from '../auth/auth.service';
@@ -162,6 +162,51 @@ export class CyclesService implements OnModuleInit {
     // Mettre à jour le statut de la tontine
     tontine.status = TontineStatus.ACTIVE;
     await this.tontineRepository.save(tontine);
+
+    return this.cycleRepository.save(cycle);
+  }
+
+  /**
+   * Clôture le tour en cours : désigne le prochain bénéficiaire et crée son
+   * cycle, ou termine la tontine si tous les membres sont passés.
+   * Appelé après qu'un versement (payout) a été confirmé.
+   */
+  async advanceCycle(tontineId: string): Promise<Cycle | null> {
+    const tontine = await this.tontineRepository.findOne({ where: { id: tontineId } });
+    if (!tontine) {
+      throw new NotFoundException('Tontine not found');
+    }
+
+    const memberships = await this.membershipRepository.find({
+      where: { tontine_id: tontineId },
+      order: { position: 'ASC' },
+    });
+
+    const pastCycles = await this.cycleRepository.find({ where: { tontine_id: tontineId } });
+    const usedBeneficiaryIds = new Set(pastCycles.map((c) => c.beneficiary_id));
+    const remaining = memberships.filter((m) => !usedBeneficiaryIds.has(m.user_id));
+
+    if (remaining.length === 0) {
+      tontine.status = TontineStatus.COMPLETED;
+      await this.tontineRepository.save(tontine);
+      return null;
+    }
+
+    const nextMembership =
+      tontine.selection_method === SelectionMethod.RANDOM
+        ? remaining[Math.floor(Math.random() * remaining.length)]
+        : remaining[0];
+
+    const startDate = new Date();
+    const endDate = this.calculateEndDate(startDate, tontine.frequency);
+
+    const cycle = this.cycleRepository.create({
+      tontine_id: tontineId,
+      beneficiary_id: nextMembership.user_id,
+      start_date: startDate,
+      end_date: endDate,
+      status: CycleStatus.ACTIVE,
+    });
 
     return this.cycleRepository.save(cycle);
   }

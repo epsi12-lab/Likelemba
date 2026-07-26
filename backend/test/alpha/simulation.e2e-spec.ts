@@ -196,6 +196,22 @@ describe('Likelemba Alpha Simulation (e2e)', () => {
     expect(parseFloat(response.body.transaction.amount)).toBe(expectedNet);
   });
 
+  it('6a. Le cycle suivant est créé automatiquement pour le membre en position 2', async () => {
+    const response = await request(app.getHttpServer())
+      .get(`/tontines/${tontineId}`)
+      .set('Authorization', `Bearer ${tokens[0]}`)
+      .expect(200);
+
+    const cycles = response.body.cycles as Array<{ id: string; status: string; beneficiary_id: string }>;
+    const paidCycle = cycles.find((c) => c.id === cycleId);
+    const nextCycle = cycles.find((c) => c.id !== cycleId);
+
+    expect(paidCycle?.status).toBe('PAID');
+    expect(nextCycle).toBeDefined();
+    expect(nextCycle?.status).toBe('ACTIVE');
+    expect(nextCycle?.beneficiary_id).toBe(userIds[1]); // User Two, position 2
+  });
+
   it("6b. Un versement déjà effectué ne peut pas être rejoué sur le même cycle", async () => {
     await request(app.getHttpServer())
       .post('/payments/payout')
