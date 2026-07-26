@@ -1,4 +1,4 @@
-import { Injectable, NotFoundException, Inject, forwardRef, Logger, OnModuleInit, BadRequestException } from '@nestjs/common';
+import { Injectable, NotFoundException, ForbiddenException, Inject, forwardRef, Logger, OnModuleInit, BadRequestException } from '@nestjs/common';
 import { InjectRepository } from '@nestjs/typeorm';
 import { Repository } from 'typeorm';
 import { Cycle, CycleStatus } from '../../common/entities/cycle.entity';
@@ -238,6 +238,29 @@ export class CyclesService implements OnModuleInit {
     endDate.setHours(18, 0, 0, 0);
     
     return endDate;
+  }
+
+  /**
+   * Récupère un cycle, en vérifiant que l'appelant est bien membre de la
+   * tontine concernée (évite qu'un utilisateur consulte un cycle au hasard).
+   */
+  async findOneForUser(id: string, userId: string): Promise<Cycle> {
+    const cycle = await this.cycleRepository.findOne({
+      where: { id },
+      relations: ['tontine', 'beneficiary'],
+    });
+    if (!cycle) {
+      throw new NotFoundException('Cycle not found');
+    }
+
+    const membership = await this.membershipRepository.findOne({
+      where: { tontine_id: cycle.tontine_id, user_id: userId },
+    });
+    if (!membership) {
+      throw new ForbiddenException("Vous n'êtes pas membre de cette tontine");
+    }
+
+    return cycle;
   }
 
   async findByTontine(tontineId: string): Promise<Cycle[]> {

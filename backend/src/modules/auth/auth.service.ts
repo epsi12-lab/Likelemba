@@ -2,6 +2,7 @@ import {
   Injectable,
   UnauthorizedException,
   ConflictException,
+  BadRequestException,
 } from '@nestjs/common';
 import { JwtService } from '@nestjs/jwt';
 import { InjectRepository } from '@nestjs/typeorm';
@@ -125,6 +126,32 @@ export class AuthService {
         throw new UnauthorizedException(`PIN incorrect. Tentatives restantes : ${3 - user.pin_attempts}`);
       }
     }
+  }
+
+  async changePin(userId: string, currentPin: string, newPin: string) {
+    const user = await this.userRepository.findOne({
+      where: { id: userId },
+      select: ['id', 'pin_hash'],
+    });
+
+    if (!user) {
+      throw new UnauthorizedException('Utilisateur introuvable');
+    }
+
+    const isCurrentPinValid = await bcrypt.compare(currentPin, user.pin_hash);
+    if (!isCurrentPinValid) {
+      throw new UnauthorizedException('PIN actuel incorrect');
+    }
+
+    if (!newPin || newPin.length < 4 || newPin.length > 6) {
+      throw new BadRequestException('Le nouveau PIN doit contenir entre 4 et 6 caractères');
+    }
+
+    const salt = await bcrypt.genSalt();
+    user.pin_hash = await bcrypt.hash(newPin, salt);
+    await this.userRepository.save(user);
+
+    return { message: 'PIN mis à jour avec succès' };
   }
 
   private generateToken(user: User) {
