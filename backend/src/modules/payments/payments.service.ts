@@ -1,9 +1,10 @@
-import { Injectable, Inject, Logger, NotFoundException } from '@nestjs/common';
+import { Injectable, Inject, Logger, NotFoundException, BadRequestException, ForbiddenException } from '@nestjs/common';
 import { InjectRepository } from '@nestjs/typeorm';
 import { Repository } from 'typeorm';
 import { Transaction, TransactionStatus, TransactionType } from '../../common/entities/transaction.entity';
-import { Cycle } from '../../common/entities/cycle.entity';
+import { Cycle, CycleStatus } from '../../common/entities/cycle.entity';
 import { Currency } from '../../common/entities/tontine.entity';
+import { Membership, MembershipRole } from '../../common/entities/membership.entity';
 import type { IPaymentProvider, PaymentInitResult, WebhookResult } from '../../common/interfaces/payment-provider.interface';
 
 // Constantes de monétisation
@@ -19,6 +20,8 @@ export class PaymentsService {
     private readonly transactionRepository: Repository<Transaction>,
     @InjectRepository(Cycle)
     private readonly cycleRepository: Repository<Cycle>,
+    @InjectRepository(Membership)
+    private readonly membershipRepository: Repository<Membership>,
     @Inject('PAYMENT_PROVIDER')
     private readonly paymentProvider: IPaymentProvider,
   ) {}
@@ -45,6 +48,34 @@ export class PaymentsService {
     if (!cycle.tontine) {
       // Cas rare : cycle orphelin ou relation non chargée
        throw new NotFoundException(`Tontine introuvable pour le cycle ${cycleId}`);
+    }
+
+    // L'appelant doit être membre de la tontine concernée par ce cycle
+    const membership = await this.membershipRepository.findOne({
+      where: { tontine_id: cycle.tontine_id, user_id: userId },
+    });
+    if (!membership) {
+      throw new ForbiddenException("Vous n'êtes pas membre de cette tontine");
+    }
+
+    // Le montant doit correspondre exactement à la cotisation attendue
+    const expectedAmount = Number(cycle.tontine.amount_per_member);
+    if (Number(amount) !== expectedAmount) {
+      throw new BadRequestException(
+        `Le montant de la cotisation doit être de ${expectedAmount}`,
+      );
+    }
+
+    // Empêche une double cotisation pour le même cycle
+    const existingContribution = await this.transactionRepository.findOne({
+      where: {
+        cycle_id: cycleId,
+        user_id: userId,
+        type: TransactionType.CONTRIBUTION,
+      },
+    });
+    if (existingContribution && existingContribution.status !== TransactionStatus.FAILED) {
+      throw new BadRequestException('Vous avez déjà cotisé pour ce cycle');
     }
 
     const currency = cycle.tontine.currency || Currency.USD;
@@ -93,22 +124,62 @@ export class PaymentsService {
   }
 
   /**
-   * Initie le versement du pot au bénéficiaire
+   * Initie le versement du pot au bénéficiaire.
+   * Le montant, le bénéficiaire et le numéro de destination sont toujours
+   * recalculés côté serveur : on ne fait jamais confiance au client pour ces
+   * valeurs sur une opération financière irréversible.
    */
   async initiatePayout(
     cycleId: string,
-    beneficiaryId: string,
-    totalAmount: number,
-    phoneNumber: string,
-    memberCount: number,
+    requesterId: string,
   ): Promise<{ transaction: Transaction; paymentResult: PaymentInitResult }> {
-    // Récupérer le cycle pour la devise
     const cycle = await this.cycleRepository.findOne({
       where: { id: cycleId },
-      relations: ['tontine'],
+      relations: ['tontine', 'beneficiary'],
     });
 
-    // Calcule les frais Likelemba (2% si > 5 membres, sinon gratuit)
+    if (!cycle || !cycle.tontine) {
+      throw new NotFoundException(`Cycle ${cycleId} introuvable`);
+    }
+
+    if (cycle.status === CycleStatus.PAID) {
+      throw new BadRequestException('Ce cycle a déjà été versé');
+    }
+
+    // Seul l'admin de la tontine peut déclencher le versement
+    const adminMembership = await this.membershipRepository.findOne({
+      where: { tontine_id: cycle.tontine_id, user_id: requesterId, role: MembershipRole.ADMIN },
+    });
+    if (!adminMembership) {
+      throw new ForbiddenException("Seul l'administrateur de la tontine peut déclencher le versement");
+    }
+
+    const beneficiaryId = cycle.beneficiary_id;
+    const phoneNumber = cycle.beneficiary?.phone_number;
+    if (!phoneNumber) {
+      throw new NotFoundException('Numéro de téléphone du bénéficiaire introuvable');
+    }
+
+    const memberCount = await this.membershipRepository.count({
+      where: { tontine_id: cycle.tontine_id },
+    });
+
+    // Montant réellement collecté : somme des cotisations SUCCESS de ce cycle,
+    // jamais un montant fourni par le client.
+    const { sum } = await this.transactionRepository
+      .createQueryBuilder('t')
+      .select('SUM(t.amount)', 'sum')
+      .where('t.cycle_id = :cycleId', { cycleId })
+      .andWhere('t.type = :type', { type: TransactionType.CONTRIBUTION })
+      .andWhere('t.status = :status', { status: TransactionStatus.SUCCESS })
+      .getRawOne();
+    const totalAmount = Number(sum) || 0;
+
+    if (totalAmount <= 0) {
+      throw new BadRequestException('Aucune cotisation validée pour ce cycle, versement impossible');
+    }
+
+    // Calcule les frais Likelemba (2% si > 4 membres, sinon gratuit)
     const likelembaFee = memberCount > FREE_MEMBER_THRESHOLD
       ? Math.round(totalAmount * LIKELEMBA_FEE_RATE * 100) / 100
       : 0;
@@ -167,10 +238,13 @@ export class PaymentsService {
       aggregatorFee,
     });
 
-    // Met à jour la référence du provider
+    // Met à jour la référence du provider et clôture le cycle
     if (paymentResult.success) {
       payoutTransaction.provider_ref = paymentResult.provider_ref;
       await this.transactionRepository.save(payoutTransaction);
+
+      cycle.status = CycleStatus.PAID;
+      await this.cycleRepository.save(cycle);
     }
 
     this.logger.log(

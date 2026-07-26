@@ -20,23 +20,22 @@ export class PaymentsController {
     @Request() req: any,
     @Body() body: {
       cycleId: string;
-      userId: string;
       amount: number;
       phoneNumber: string;
       pin: string;
     },
   ) {
-    const { cycleId, userId, amount, phoneNumber, pin } = body;
+    const { cycleId, amount, phoneNumber, pin } = body;
 
     // Validation du PIN pour cette action sensible
-    const isPinValid = await this.authService.validatePin(req.user.id, pin);
+    const isPinValid = await this.authService.validatePin(req.user.userId, pin);
     if (!isPinValid) {
       throw new UnauthorizedException('PIN invalide');
     }
 
     const result = await this.paymentsService.initiateContribution(
       cycleId,
-      userId,
+      req.user.userId,
       amount,
       phoneNumber,
     );
@@ -64,28 +63,18 @@ export class PaymentsController {
     @Request() req: any,
     @Body() body: {
       cycleId: string;
-      beneficiaryId: string;
-      totalAmount: number;
-      phoneNumber: string;
-      memberCount: number;
       pin: string;
     },
   ) {
-    const { cycleId, beneficiaryId, totalAmount, phoneNumber, memberCount, pin } = body;
+    const { cycleId, pin } = body;
 
     // Validation du PIN pour cette action sensible
-    const isPinValid = await this.authService.validatePin(req.user.id, pin);
+    const isPinValid = await this.authService.validatePin(req.user.userId, pin);
     if (!isPinValid) {
       throw new UnauthorizedException('PIN invalide');
     }
 
-    const result = await this.paymentsService.initiatePayout(
-      cycleId,
-      beneficiaryId,
-      totalAmount,
-      phoneNumber,
-      memberCount,
-    );
+    const result = await this.paymentsService.initiatePayout(cycleId, req.user.userId);
 
     return {
       success: result.paymentResult.success,
@@ -148,6 +137,6 @@ export class PaymentsController {
   @UseGuards(JwtAuthGuard)
   @Get('my-transactions')
   async getMyTransactions(@Request() req: any) {
-    return this.paymentsService.getUserTransactions(req.user.id);
+    return this.paymentsService.getUserTransactions(req.user.userId);
   }
 }

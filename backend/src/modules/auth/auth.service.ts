@@ -89,7 +89,7 @@ export class AuthService {
   async validatePin(userId: string, pin: string): Promise<boolean> {
     const user = await this.userRepository.findOne({
       where: { id: userId },
-      select: ['pin_hash', 'pin_attempts', 'lock_until'],
+      select: ['id', 'pin_hash', 'pin_attempts', 'lock_until'],
     });
 
     if (!user) {

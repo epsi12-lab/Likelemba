@@ -29,6 +29,7 @@ describe('Likelemba Alpha Simulation (e2e)', () => {
   let tokens: string[] = [];
   let userIds: string[] = [];
   let tontineId: string;
+  let inviteCode: string;
   let cycleId: string;
 
   const users = [
@@ -97,7 +98,9 @@ describe('Likelemba Alpha Simulation (e2e)', () => {
       .expect(201);
 
     tontineId = response.body.id;
+    inviteCode = response.body.invite_code;
     expect(tontineId).toBeDefined();
+    expect(inviteCode).toBeDefined();
     expect(response.body.currency).toBe('USD');
   });
 
@@ -117,15 +120,12 @@ describe('Likelemba Alpha Simulation (e2e)', () => {
     expect(response.body.currency).toBe('CDF');
   });
 
-  it('3. Les autres membres rejoignent la tontine', async () => {
-    // Note: Dans le MVP, rejoindre se fait via invite_code, 
-    // ici on simplifie ou on utilise l'endpoint direct si implémenté
-    // Pour cet e2e, on suppose que l'admin peut ajouter ou qu'ils rejoignent
+  it('3. Les autres membres rejoignent la tontine via le code d\'invitation', async () => {
     for (let i = 1; i < tokens.length; i++) {
       await request(app.getHttpServer())
         .post('/tontines/join')
         .set('Authorization', `Bearer ${tokens[i]}`)
-        .send({ tontineId }) // Dans la réalité, on utiliserait un inviteCode
+        .send({ inviteCode })
         .expect(201);
     }
   });
@@ -147,7 +147,6 @@ describe('Likelemba Alpha Simulation (e2e)', () => {
         .set('Authorization', `Bearer ${tokens[i]}`)
         .send({
           cycleId,
-          userId: userIds[i],
           amount: 100,
           phoneNumber: users[i].phone_number,
           pin: '1234',
@@ -169,20 +168,25 @@ describe('Likelemba Alpha Simulation (e2e)', () => {
   });
 
   it('6. Vérification et Versement du pot (Payout) avec commission de 2%', async () => {
-    // User One est le bénéficiaire (position 1)
-    const totalPot = 600; // 6 membres * 100$
+    // User One est le bénéficiaire (position 1). Le montant total, le nombre
+    // de membres et le numéro de destination sont désormais recalculés
+    // côté serveur à partir de l'état réel en base (6 membres, 6 cotisations
+    // de 100$ confirmées SUCCESS) — le client ne fournit plus que le PIN.
     const expectedCommission = 12; // 600 * 0.02
     const expectedNet = 600 - 12 - 2; // - commission Likelemba - aggregator_fee (2$ par défaut dans le mock)
+
+    // D'abord, un membre non-admin ne doit pas pouvoir déclencher le versement
+    await request(app.getHttpServer())
+      .post('/payments/payout')
+      .set('Authorization', `Bearer ${tokens[1]}`)
+      .send({ cycleId, pin: '1234' })
+      .expect(403);
 
     const response = await request(app.getHttpServer())
       .post('/payments/payout')
       .set('Authorization', `Bearer ${tokens[0]}`)
       .send({
         cycleId,
-        beneficiaryId: userIds[0],
-        totalAmount: totalPot,
-        phoneNumber: users[0].phone_number,
-        memberCount: 6,
         pin: '1234',
       })
       .expect(201);
@@ -192,50 +196,43 @@ describe('Likelemba Alpha Simulation (e2e)', () => {
     expect(parseFloat(response.body.transaction.amount)).toBe(expectedNet);
   });
 
-  it('7. Simulation avec 5 membres pour vérifier le nouveau seuil de gratuité', async () => {
-    // On utilise les 5 premiers utilisateurs
+  it("6b. Un versement déjà effectué ne peut pas être rejoué sur le même cycle", async () => {
+    await request(app.getHttpServer())
+      .post('/payments/payout')
+      .set('Authorization', `Bearer ${tokens[0]}`)
+      .send({ cycleId, pin: '1234' })
+      .expect(400);
+  });
+
+  // Les scénarios 5 et 4 membres testent uniquement le barème des frais
+  // (seuil de gratuité à 4 membres), indépendamment d'un vrai versement :
+  // on utilise donc l'endpoint de simulation dédié plutôt que de rejouer
+  // un payout avec un memberCount fictif sur un cycle déjà soldé.
+  it('7. Barème des frais avec 5 membres (commission de 2% applicable)', async () => {
     const totalPot = 500; // 5 membres * 100$
     const expectedCommission = 10; // 500 * 0.02 (car 5 > 4)
     const expectedNet = 500 - 10 - 2; // - commission - aggregator_fee
 
     const response = await request(app.getHttpServer())
-      .post('/payments/payout')
-      .set('Authorization', `Bearer ${tokens[0]}`)
-      .send({
-        cycleId, // On réutilise le même cycleId pour simplifier le test technique
-        beneficiaryId: userIds[0],
-        totalAmount: totalPot,
-        phoneNumber: users[0].phone_number,
-        memberCount: 5,
-        pin: '1234',
-      })
-      .expect(201);
+      .get('/payments/estimate-fees')
+      .query({ amount: totalPot, type: 'PAYOUT', memberCount: 5 })
+      .expect(200);
 
-    expect(response.body.success).toBe(true);
-    expect(parseFloat(response.body.transaction.fee_amount)).toBe(expectedCommission);
-    expect(parseFloat(response.body.transaction.amount)).toBe(expectedNet);
+    expect(response.body.fees.likelemba).toBe(expectedCommission);
+    expect(response.body.netAmount).toBe(expectedNet);
   });
 
-  it('8. Simulation avec 4 membres (doit être gratuit)', async () => {
+  it('8. Barème des frais avec 4 membres (doit être gratuit)', async () => {
     const totalPot = 400; // 4 membres * 100$
     const expectedCommission = 0; // Gratuit car 4 <= 4
     const expectedNet = 400 - 0 - 2; // - 0 commission - aggregator_fee
 
     const response = await request(app.getHttpServer())
-      .post('/payments/payout')
-      .set('Authorization', `Bearer ${tokens[0]}`)
-      .send({
-        cycleId,
-        beneficiaryId: userIds[0],
-        totalAmount: totalPot,
-        phoneNumber: users[0].phone_number,
-        memberCount: 4,
-        pin: '1234',
-      })
-      .expect(201);
+      .get('/payments/estimate-fees')
+      .query({ amount: totalPot, type: 'PAYOUT', memberCount: 4 })
+      .expect(200);
 
-    expect(response.body.success).toBe(true);
-    expect(parseFloat(response.body.transaction.fee_amount)).toBe(expectedCommission);
-    expect(parseFloat(response.body.transaction.amount)).toBe(expectedNet);
+    expect(response.body.fees.likelemba).toBe(expectedCommission);
+    expect(response.body.netAmount).toBe(expectedNet);
   });
 });

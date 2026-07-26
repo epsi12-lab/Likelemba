@@ -248,7 +248,6 @@ class ApiService {
   }) async {
     final response = await _dio.post('/payments/contribute', data: {
       'cycleId': cycleId,
-      'userId': 'me', // Backend should derive from token or be passed
       'amount': amount,
       'phoneNumber': phoneNumber,
       'pin': pin,
@@ -256,21 +255,14 @@ class ApiService {
     return response.data;
   }
 
-  /// Initier le versement du pot
+  /// Initier le versement du pot (montant, bénéficiaire et numéro sont
+  /// calculés côté serveur à partir du cycle, jamais fournis par le client)
   Future<Map<String, dynamic>> initiatePayout({
     required String cycleId,
-    required String beneficiaryId,
-    required double totalAmount,
-    required String phoneNumber,
-    required int memberCount,
     required String pin,
   }) async {
     final response = await _dio.post('/payments/payout', data: {
       'cycleId': cycleId,
-      'beneficiaryId': beneficiaryId,
-      'totalAmount': totalAmount,
-      'phoneNumber': phoneNumber,
-      'memberCount': memberCount,
       'pin': pin,
     });
     return response.data;
