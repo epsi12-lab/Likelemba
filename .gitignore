@@ -1,0 +1,15 @@
+# Environnement / secrets
+.env
+.env.*
+!.env.example
+
+# Logs de debug
+*.log
+backend_logs*.txt
+
+# IDE
+.idea/
+*.iml
+
+# OS
+.DS_Store
