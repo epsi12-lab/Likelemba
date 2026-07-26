@@ -158,6 +158,7 @@ describe('Likelemba Alpha Simulation (e2e)', () => {
       // Simuler le Webhook de succès pour chaque transaction
       await request(app.getHttpServer())
         .post('/payments/webhook')
+        .set('x-webhook-secret', process.env.PAYMENT_WEBHOOK_SECRET as string)
         .send({
           provider_ref: response.body.transaction.provider_ref,
           status: 'SUCCESS',
@@ -165,6 +166,19 @@ describe('Likelemba Alpha Simulation (e2e)', () => {
         })
         .expect(200);
     }
+  });
+
+  it('5b. Le webhook rejette un appel sans le secret partagé', async () => {
+    await request(app.getHttpServer())
+      .post('/payments/webhook')
+      .send({ provider_ref: 'FAKE-REF', status: 'SUCCESS', currency: 'USD' })
+      .expect(401);
+
+    await request(app.getHttpServer())
+      .post('/payments/webhook')
+      .set('x-webhook-secret', 'un-mauvais-secret')
+      .send({ provider_ref: 'FAKE-REF', status: 'SUCCESS', currency: 'USD' })
+      .expect(401);
   });
 
   it('6. Vérification et Versement du pot (Payout) avec commission de 2%', async () => {
