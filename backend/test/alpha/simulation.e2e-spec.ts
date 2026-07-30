@@ -1,5 +1,6 @@
 import { Test, TestingModule } from '@nestjs/testing';
 import { INestApplication } from '@nestjs/common';
+import { DataSource } from 'typeorm';
 import * as supertest from 'supertest';
 import { AppModule } from '../../src/app.module';
 import { TransactionStatus } from '../../src/common/entities/transaction.entity';
@@ -48,6 +49,12 @@ describe('Likelemba Alpha Simulation (e2e)', () => {
 
     app = moduleFixture.createNestApplication();
     await app.init();
+
+    // Repart d'une base propre à chaque exécution : évite que des données
+    // laissées par un run précédent (PIN changé par le test 13, cycles PAID,
+    // etc.) ne fassent échouer cette exécution de façon non déterministe.
+    const dataSource = app.get(DataSource);
+    await dataSource.query('TRUNCATE TABLE transactions, cycles, memberships, tontines, users RESTART IDENTITY CASCADE');
   });
 
   afterAll(async () => {

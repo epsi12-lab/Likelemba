@@ -55,14 +55,22 @@ import { PaymentsModule } from './modules/payments/payments.module';
       inject: [ConfigService],
       useFactory: (configService: ConfigService) => {
         const dbUrl = configService.get<string>('DATABASE_URL');
-        
+        const isProduction = configService.get<string>('NODE_ENV') === 'production';
+        // En production, le schéma est géré exclusivement par les migrations
+        // (npm run migration:run) : synchronize risquerait de modifier/perdre
+        // des données sur un simple changement d'entité. En dev/test, on
+        // garde synchronize pour la vélocité.
+        const migrations = [__dirname + '/migrations/*.{ts,js}'];
+
         if (dbUrl) {
           return {
             type: 'postgres',
             url: dbUrl,
             entities: [User, Tontine, Membership, Cycle, Transaction],
-            synchronize: true,
-            ssl: configService.get<string>('NODE_ENV') === 'production' ? { rejectUnauthorized: false } : false,
+            synchronize: !isProduction,
+            migrations,
+            migrationsRun: isProduction,
+            ssl: isProduction ? { rejectUnauthorized: false } : false,
           };
         }
 
@@ -74,7 +82,9 @@ import { PaymentsModule } from './modules/payments/payments.module';
           password: configService.get<string>('DB_PASSWORD'),
           database: configService.get<string>('DB_NAME'),
           entities: [User, Tontine, Membership, Cycle, Transaction],
-          synchronize: true,
+          synchronize: !isProduction,
+          migrations,
+          migrationsRun: isProduction,
         };
       },
     }),
