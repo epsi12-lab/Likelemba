@@ -290,8 +290,8 @@ export class PaymentsService {
 
       return { success: true, message: `Transaction updated to ${transaction.status}` };
     } catch (error) {
-      this.logger.error(`Erreur webhook: ${error.message}`);
-      return { success: false, message: error.message };
+      this.logger.error(`Erreur webhook: ${error.message}`, error.stack);
+      return { success: false, message: 'Erreur lors du traitement du webhook' };
     }
   }
 

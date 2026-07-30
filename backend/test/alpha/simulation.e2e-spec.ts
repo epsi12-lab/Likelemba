@@ -338,4 +338,60 @@ describe('Likelemba Alpha Simulation (e2e)', () => {
 
     expect(response.body.creator_id).toBe(userIds[0]);
   });
+
+  it("13. Réinitialisation du PIN : un code bidon ('123456' ou autre) est rejeté, seul le vrai OTP fonctionne", async () => {
+    const victim = users[0]; // User One
+
+    // Un attaquant qui ne connaît que le numéro ne peut plus utiliser l'ancien
+    // code magique '123456' : il doit avoir demandé un vrai OTP au préalable.
+    await request(app.getHttpServer())
+      .post('/auth/reset-pin')
+      .send({ phone_number: victim.phone_number, otp: '123456', new_pin: '0000' })
+      .expect(401);
+
+    const requestResponse = await request(app.getHttpServer())
+      .post('/auth/request-reset-pin')
+      .send({ phone_number: victim.phone_number })
+      .expect(200);
+
+    const realOtp = requestResponse.body.debug_otp;
+    expect(realOtp).toBeDefined();
+
+    // Un mauvais code, même après une vraie demande, est rejeté
+    await request(app.getHttpServer())
+      .post('/auth/reset-pin')
+      .send({ phone_number: victim.phone_number, otp: '000000', new_pin: '5678' })
+      .expect(401);
+
+    // Le vrai code fonctionne et permet de se reconnecter avec le nouveau PIN
+    await request(app.getHttpServer())
+      .post('/auth/reset-pin')
+      .send({ phone_number: victim.phone_number, otp: realOtp, new_pin: '5678' })
+      .expect(200);
+
+    await request(app.getHttpServer())
+      .post('/auth/login')
+      .send({ phone_number: victim.phone_number, pin: '5678' })
+      .expect(200);
+
+    // Le code est à usage unique : le rejouer échoue désormais
+    await request(app.getHttpServer())
+      .post('/auth/reset-pin')
+      .send({ phone_number: victim.phone_number, otp: realOtp, new_pin: '1111' })
+      .expect(401);
+  });
+
+  it("14. La demande de réinitialisation ne révèle pas si le numéro existe (anti-énumération)", async () => {
+    const knownResponse = await request(app.getHttpServer())
+      .post('/auth/request-reset-pin')
+      .send({ phone_number: users[0].phone_number })
+      .expect(200);
+
+    const unknownResponse = await request(app.getHttpServer())
+      .post('/auth/request-reset-pin')
+      .send({ phone_number: '243800000000' })
+      .expect(200);
+
+    expect(knownResponse.body.message).toBe(unknownResponse.body.message);
+  });
 });

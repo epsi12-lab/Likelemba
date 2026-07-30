@@ -33,6 +33,12 @@ export class User {
   @Column({ type: 'timestamp', nullable: true })
   lock_until: Date | null;
 
+  @Column({ type: 'varchar', select: false, nullable: true })
+  reset_otp_hash: string | null;
+
+  @Column({ type: 'timestamp', nullable: true })
+  reset_otp_expires_at: Date | null;
+
   @CreateDateColumn()
   created_at: Date;
 
