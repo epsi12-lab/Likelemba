@@ -4,6 +4,7 @@ import 'package:go_router/go_router.dart';
 import 'package:mobile_scanner/mobile_scanner.dart';
 import '../../services/api_service.dart';
 import '../../providers/user_provider.dart';
+import '../../providers/tontine_provider.dart';
 
 class HomeScreen extends ConsumerWidget {
   const HomeScreen({super.key});
@@ -376,6 +377,7 @@ class _JoinTontineDialogState extends ConsumerState<JoinTontineDialog> {
               if (mounted) {
                 Navigator.pop(context);
                 ref.invalidate(userTontinesProvider);
+                ref.invalidate(tontineListProvider);
                 ScaffoldMessenger.of(context).showSnackBar(
                   const SnackBar(content: Text('Demande d\'adhésion envoyée !')),
                 );

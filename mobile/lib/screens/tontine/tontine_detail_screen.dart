@@ -785,6 +785,7 @@ class TontineSettingsSheet extends ConsumerWidget {
                   if (context.mounted) {
                     // Force refresh of the tontine list
                     ref.invalidate(userTontinesProvider);
+                    ref.invalidate(tontineListProvider);
                     context.goNamed('home');
                   }
                 }

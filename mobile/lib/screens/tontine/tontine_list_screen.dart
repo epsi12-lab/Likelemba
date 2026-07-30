@@ -1,58 +1,97 @@
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
-import '../../providers/user_provider.dart';
+import '../../providers/tontine_provider.dart';
 
-class TontineListScreen extends ConsumerWidget {
+class TontineListScreen extends ConsumerStatefulWidget {
   const TontineListScreen({super.key});
 
   @override
-  Widget build(BuildContext context, WidgetRef ref) {
-    final tontinesAsync = ref.watch(userTontinesProvider);
+  ConsumerState<TontineListScreen> createState() => _TontineListScreenState();
+}
 
+class _TontineListScreenState extends ConsumerState<TontineListScreen>
+    with SingleTickerProviderStateMixin {
+  late final TabController _tabController;
+  final TextEditingController _searchController = TextEditingController();
+  bool _showSearch = false;
+  String _search = '';
+  int? _year;
+
+  static const List<String> _ongoingStatuses = ['PENDING', 'ACTIVE'];
+  static const List<String> _completedStatuses = ['COMPLETED'];
+
+  @override
+  void initState() {
+    super.initState();
+    _tabController = TabController(length: 2, vsync: this);
+  }
+
+  @override
+  void dispose() {
+    _tabController.dispose();
+    _searchController.dispose();
+    super.dispose();
+  }
+
+  @override
+  Widget build(BuildContext context) {
     return Scaffold(
       appBar: AppBar(
-        title: const Text('Mes Tontines'),
-      ),
-      body: tontinesAsync.when(
-        data: (tontines) => tontines.isEmpty
-            ? Center(
-                child: Column(
-                  mainAxisAlignment: MainAxisAlignment.center,
-                  children: [
-                    const Icon(Icons.groups_outlined, size: 64, color: Colors.grey),
-                    const SizedBox(height: 16),
-                    const Text('Vous n\'avez pas encore de tontine'),
-                    const SizedBox(height: 24),
-                    ElevatedButton(
-                      onPressed: () => context.goNamed('create-tontine'),
-                      child: const Text('Créer ma première tontine'),
-                    ),
-                  ],
+        title: _showSearch
+            ? TextField(
+                controller: _searchController,
+                autofocus: true,
+                decoration: const InputDecoration(
+                  hintText: 'Rechercher une tontine…',
+                  border: InputBorder.none,
                 ),
+                onChanged: (value) => setState(() => _search = value),
               )
-            : ListView.builder(
-                padding: const EdgeInsets.all(16),
-                itemCount: tontines.length,
-                itemBuilder: (context, index) {
-                  final tontine = tontines[index];
-                  return _buildTontineCard(context, tontine);
-                },
-              ),
-        loading: () => const Center(child: CircularProgressIndicator()),
-        error: (error, stack) => Center(
-          child: Column(
-            mainAxisAlignment: MainAxisAlignment.center,
-            children: [
-              Text('Erreur: $error'),
-              const SizedBox(height: 16),
-              ElevatedButton(
-                onPressed: () => ref.refresh(userTontinesProvider),
-                child: const Text('Réessayer'),
-              ),
-            ],
+            : const Text('Mes Tontines'),
+        actions: [
+          IconButton(
+            icon: Icon(_showSearch ? Icons.close : Icons.search),
+            onPressed: () => setState(() {
+              _showSearch = !_showSearch;
+              if (!_showSearch) {
+                _searchController.clear();
+                _search = '';
+              }
+            }),
           ),
+          PopupMenuButton<int?>(
+            icon: const Icon(Icons.filter_alt_outlined),
+            tooltip: 'Filtrer par année',
+            onSelected: (value) => setState(() => _year = value),
+            itemBuilder: (context) {
+              final currentYear = DateTime.now().year;
+              return [
+                const PopupMenuItem(value: null, child: Text('Toutes les années')),
+                for (int y = currentYear; y >= currentYear - 4; y--)
+                  PopupMenuItem(value: y, child: Text('$y')),
+              ];
+            },
+          ),
+        ],
+        bottom: TabBar(
+          controller: _tabController,
+          tabs: const [
+            Tab(text: 'En cours'),
+            Tab(text: 'Terminées'),
+          ],
         ),
+      ),
+      body: TabBarView(
+        controller: _tabController,
+        children: [
+          _TontineListTab(
+            filter: TontineListFilter(status: _ongoingStatuses, search: _search, year: _year),
+          ),
+          _TontineListTab(
+            filter: TontineListFilter(status: _completedStatuses, search: _search, year: _year),
+          ),
+        ],
       ),
       floatingActionButton: FloatingActionButton.extended(
         onPressed: () => context.goNamed('create-tontine'),
@@ -61,11 +100,64 @@ class TontineListScreen extends ConsumerWidget {
       ),
     );
   }
+}
+
+class _TontineListTab extends ConsumerWidget {
+  final TontineListFilter filter;
+  const _TontineListTab({required this.filter});
+
+  @override
+  Widget build(BuildContext context, WidgetRef ref) {
+    final resultAsync = ref.watch(tontineListProvider(filter));
+
+    return resultAsync.when(
+      data: (result) {
+        final tontines = (result['data'] as List).cast<Map<String, dynamic>>();
+        if (tontines.isEmpty) {
+          return Center(
+            child: Column(
+              mainAxisAlignment: MainAxisAlignment.center,
+              children: [
+                const Icon(Icons.groups_outlined, size: 64, color: Colors.grey),
+                const SizedBox(height: 16),
+                Text(
+                  filter.status.contains('COMPLETED')
+                      ? 'Aucune tontine terminée'
+                      : 'Aucune tontine en cours',
+                ),
+              ],
+            ),
+          );
+        }
+        return RefreshIndicator(
+          onRefresh: () async => ref.refresh(tontineListProvider(filter)),
+          child: ListView.builder(
+            padding: const EdgeInsets.all(16),
+            itemCount: tontines.length,
+            itemBuilder: (context, index) => _buildTontineCard(context, tontines[index]),
+          ),
+        );
+      },
+      loading: () => const Center(child: CircularProgressIndicator()),
+      error: (error, stack) => Center(
+        child: Column(
+          mainAxisAlignment: MainAxisAlignment.center,
+          children: [
+            Text('Erreur: $error'),
+            const SizedBox(height: 16),
+            ElevatedButton(
+              onPressed: () => ref.refresh(tontineListProvider(filter)),
+              child: const Text('Réessayer'),
+            ),
+          ],
+        ),
+      ),
+    );
+  }
 
   Widget _buildTontineCard(BuildContext context, Map<String, dynamic> tontine) {
     final status = tontine['status'] as String;
     final isActive = status == 'ACTIVE';
-    // final isAdmin = tontine['isAdmin'] as bool? ?? false; // Le backend doit renvoyer cette info ou on la déduit
 
     return Card(
       margin: const EdgeInsets.only(bottom: 16),

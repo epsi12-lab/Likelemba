@@ -1,4 +1,3 @@
-import 'dart:typed_data';
 import 'package:flutter/services.dart';
 import 'package:intl/intl.dart';
 import 'package:pdf/pdf.dart';
@@ -184,7 +183,7 @@ class PdfService {
               pw.Center(
                 child: pw.Text(
                   'Likelemba - La confiance au coeur de vos tontines',
-                  style: const pw.TextStyle(fontSize: 8, fontStyle: pw.FontStyle.italic),
+                  style: pw.TextStyle(fontSize: 8, fontStyle: pw.FontStyle.italic),
                 ),
               ),
               pw.SizedBox(height: 5),
