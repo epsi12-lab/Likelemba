@@ -800,13 +800,32 @@ class TransactionHistoryScreen extends ConsumerStatefulWidget {
 class _TransactionHistoryScreenState extends ConsumerState<TransactionHistoryScreen> {
   // null = toutes les années (pas de filtre / pas d'archivage)
   int? _year;
+  final TextEditingController _searchController = TextEditingController();
+  bool _showSearch = false;
+  String _search = '';
+
+  @override
+  void dispose() {
+    _searchController.dispose();
+    super.dispose();
+  }
+
+  static String _txTitle(dynamic tx) {
+    return tx['type'] == 'CONTRIBUTION'
+        ? 'Cotisation - ${tx['cycle']?['tontine']?['name'] ?? 'Tontine'}'
+        : 'Versement Pot - ${tx['cycle']?['tontine']?['name'] ?? 'Tontine'}';
+  }
+
+  List _filterBySearch(List transactions) {
+    if (_search.isEmpty) return transactions;
+    final query = _search.toLowerCase();
+    return transactions.where((tx) => _txTitle(tx).toLowerCase().contains(query)).toList();
+  }
 
   static List<Map<String, dynamic>> _formatForPdf(List transactions) {
     return transactions.map((tx) {
       return {
-        'title': tx['type'] == 'CONTRIBUTION'
-            ? 'Cotisation - ${tx['cycle']?['tontine']?['name'] ?? 'Tontine'}'
-            : 'Versement Pot - ${tx['cycle']?['tontine']?['name'] ?? 'Tontine'}',
+        'title': _txTitle(tx),
         'amount': double.tryParse(tx['amount'].toString()) ?? 0.0,
         'date': tx['created_at'].toString().split('T')[0],
         'status': tx['status'],
@@ -823,8 +842,28 @@ class _TransactionHistoryScreenState extends ConsumerState<TransactionHistoryScr
 
     return Scaffold(
       appBar: AppBar(
-        title: const Text('Historique'),
+        title: _showSearch
+            ? TextField(
+                controller: _searchController,
+                autofocus: true,
+                decoration: const InputDecoration(
+                  hintText: 'Rechercher par nom de tontine…',
+                  border: InputBorder.none,
+                ),
+                onChanged: (value) => setState(() => _search = value),
+              )
+            : const Text('Historique'),
         actions: [
+          IconButton(
+            icon: Icon(_showSearch ? Icons.close : Icons.search),
+            onPressed: () => setState(() {
+              _showSearch = !_showSearch;
+              if (!_showSearch) {
+                _searchController.clear();
+                _search = '';
+              }
+            }),
+          ),
           PopupMenuButton<int?>(
             icon: const Icon(Icons.calendar_month_outlined),
             tooltip: 'Filtrer / archiver par année',
@@ -842,7 +881,7 @@ class _TransactionHistoryScreenState extends ConsumerState<TransactionHistoryScr
                 : 'Télécharger le relevé PDF de $_year (archivage)',
             onPressed: resultAsync.when(
               data: (result) => () {
-                final transactions = result['data'] as List;
+                final transactions = _filterBySearch(result['data'] as List);
                 final userName = userAsync.when(
                   data: (user) => user['full_name'] as String? ?? 'Utilisateur',
                   loading: () => 'Utilisateur',
@@ -893,7 +932,7 @@ class _TransactionHistoryScreenState extends ConsumerState<TransactionHistoryScr
           Expanded(
             child: resultAsync.when(
               data: (result) {
-                final transactions = result['data'] as List;
+                final transactions = _filterBySearch(result['data'] as List);
                 if (transactions.isEmpty) {
                   return const Center(child: Text('Aucune transaction trouvée'));
                 }
@@ -912,9 +951,7 @@ class _TransactionHistoryScreenState extends ConsumerState<TransactionHistoryScr
                         isCredit ? Icons.arrow_downward : Icons.arrow_upward,
                         color: isCredit ? Colors.green : Colors.red,
                       ),
-                      title: Text(tx['type'] == 'CONTRIBUTION'
-                          ? 'Cotisation - ${tx['cycle']?['tontine']?['name'] ?? 'Tontine'}'
-                          : 'Versement Pot - ${tx['cycle']?['tontine']?['name'] ?? 'Tontine'}'),
+                      title: Text(_txTitle(tx)),
                       subtitle: Text(tx['created_at'].toString().split('T')[0]),
                       trailing: Text(
                         '${isCredit ? "+" : "-"}${amount.toStringAsFixed(2)}$currencySymbol',
