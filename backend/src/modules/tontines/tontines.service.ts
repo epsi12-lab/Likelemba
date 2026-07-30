@@ -90,15 +90,39 @@ export class TontinesService { private readonly logger = new Logger(TontinesServ
     return this.membershipRepository.save(membership);
   }
 
-  async findAll(userId: string): Promise<Tontine[]> {
-    // Trouver toutes les tontines où l'utilisateur est membre
-    const memberships = await this.membershipRepository.find({
-      where: { user_id: userId },
-      relations: ['tontine'],
-    });
+  async findAll(
+    userId: string,
+    options: { page?: number; limit?: number; status?: string[]; search?: string; year?: number } = {},
+  ): Promise<{ data: Tontine[]; total: number; page: number; limit: number; totalPages: number }> {
+    const page = options.page && options.page > 0 ? options.page : 1;
+    const limit = options.limit && options.limit > 0 ? Math.min(options.limit, 100) : 100;
+
+    const validStatuses = (options.status ?? []).filter((s): s is TontineStatus =>
+      Object.values(TontineStatus).includes(s as TontineStatus),
+    );
+
+    const qb = this.membershipRepository
+      .createQueryBuilder('membership')
+      .innerJoinAndSelect('membership.tontine', 'tontine')
+      .where('membership.user_id = :userId', { userId });
+
+    if (validStatuses.length > 0) {
+      qb.andWhere('tontine.status IN (:...validStatuses)', { validStatuses });
+    }
+    if (options.search) {
+      qb.andWhere('tontine.name ILIKE :search', { search: `%${options.search}%` });
+    }
+    if (options.year) {
+      qb.andWhere('EXTRACT(YEAR FROM tontine.created_at) = :year', { year: options.year });
+    }
+
+    qb.orderBy('tontine.created_at', 'DESC');
+
+    const total = await qb.getCount();
+    const memberships = await qb.skip((page - 1) * limit).take(limit).getMany();
 
     // Récupérer les cycles et le nombre de membres pour chaque tontine
-    const tontinesWithCycles = await Promise.all(
+    const data = await Promise.all(
       memberships.map(async (m) => {
         const tontine = m.tontine as any;
         const [cycles, memberCount] = await Promise.all([
@@ -119,7 +143,7 @@ export class TontinesService { private readonly logger = new Logger(TontinesServ
       })
     );
 
-    return tontinesWithCycles.sort((a, b) => new Date(b.created_at).getTime() - new Date(a.created_at).getTime());
+    return { data, total, page, limit, totalPages: Math.max(1, Math.ceil(total / limit)) };
   }
 
   async findOne(id: string, userId: string): Promise<Tontine> {

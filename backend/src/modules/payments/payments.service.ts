@@ -295,12 +295,29 @@ export class PaymentsService {
     }
   }
 
-  async getUserTransactions(userId: string): Promise<Transaction[]> {
-    return this.transactionRepository.find({
-      where: { user_id: userId },
-      order: { created_at: 'DESC' },
-      relations: ['cycle', 'cycle.tontine'],
-    });
+  async getUserTransactions(
+    userId: string,
+    options: { page?: number; limit?: number; year?: number } = {},
+  ): Promise<{ data: Transaction[]; total: number; page: number; limit: number; totalPages: number }> {
+    const page = options.page && options.page > 0 ? options.page : 1;
+    const limit = options.limit && options.limit > 0 ? Math.min(options.limit, 100) : 100;
+
+    const qb = this.transactionRepository
+      .createQueryBuilder('t')
+      .leftJoinAndSelect('t.cycle', 'cycle')
+      .leftJoinAndSelect('cycle.tontine', 'tontine')
+      .where('t.user_id = :userId', { userId });
+
+    if (options.year) {
+      qb.andWhere('EXTRACT(YEAR FROM t.created_at) = :year', { year: options.year });
+    }
+
+    qb.orderBy('t.created_at', 'DESC');
+
+    const total = await qb.getCount();
+    const data = await qb.skip((page - 1) * limit).take(limit).getMany();
+
+    return { data, total, page, limit, totalPages: Math.max(1, Math.ceil(total / limit)) };
   }
 
   /**

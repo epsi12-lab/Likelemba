@@ -137,16 +137,35 @@ describe('Likelemba Alpha Simulation (e2e)', () => {
     }
   });
 
-  it('3b. La liste des tontines expose le vrai nombre de membres', async () => {
+  it('3b. La liste des tontines est paginée et expose le vrai nombre de membres', async () => {
     const response = await request(app.getHttpServer())
       .get('/tontines')
       .set('Authorization', `Bearer ${tokens[0]}`)
       .expect(200);
 
-    const tontine = (response.body as Array<{ id: string; member_count: number }>).find(
+    expect(response.body.total).toBeGreaterThanOrEqual(2); // au moins la tontine USD + la CDF
+    expect(response.body.page).toBe(1);
+
+    const tontine = (response.body.data as Array<{ id: string; member_count: number }>).find(
       (t) => t.id === tontineId,
     );
     expect(tontine?.member_count).toBe(6);
+  });
+
+  it('3c. Filtrage par statut et recherche par nom', async () => {
+    const byStatus = await request(app.getHttpServer())
+      .get('/tontines')
+      .query({ status: 'PENDING' })
+      .set('Authorization', `Bearer ${tokens[0]}`)
+      .expect(200);
+    expect((byStatus.body.data as Array<{ status: string }>).every((t) => t.status === 'PENDING')).toBe(true);
+
+    const bySearch = await request(app.getHttpServer())
+      .get('/tontines')
+      .query({ search: 'CDF' })
+      .set('Authorization', `Bearer ${tokens[0]}`)
+      .expect(200);
+    expect((bySearch.body.data as Array<{ name: string }>).every((t) => t.name.includes('CDF'))).toBe(true);
   });
 
   it('4. Lancement de la tontine et création du premier cycle', async () => {

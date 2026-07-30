@@ -161,7 +161,16 @@ export class PaymentsController {
    */
   @UseGuards(JwtAuthGuard)
   @Get('my-transactions')
-  async getMyTransactions(@Request() req: any) {
-    return this.paymentsService.getUserTransactions(req.user.userId);
+  async getMyTransactions(
+    @Request() req: any,
+    @Query('page') page?: string,
+    @Query('limit') limit?: string,
+    @Query('year') year?: string,
+  ) {
+    return this.paymentsService.getUserTransactions(req.user.userId, {
+      page: page ? parseInt(page, 10) : undefined,
+      limit: limit ? parseInt(limit, 10) : undefined,
+      year: year ? parseInt(year, 10) : undefined,
+    });
   }
 }
