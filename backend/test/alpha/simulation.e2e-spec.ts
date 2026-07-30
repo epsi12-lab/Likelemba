@@ -303,4 +303,11 @@ describe('Likelemba Alpha Simulation (e2e)', () => {
       .set('Authorization', `Bearer ${outsiderToken}`)
       .expect(403);
   });
+
+  it('10. Une tontine avec des transactions validées ne peut plus être supprimée (historique immuable)', async () => {
+    await request(app.getHttpServer())
+      .delete(`/tontines/${tontineId}`)
+      .set('Authorization', `Bearer ${tokens[0]}`)
+      .expect(400);
+  });
 });

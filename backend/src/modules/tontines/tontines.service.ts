@@ -1,10 +1,10 @@
 import { Injectable, NotFoundException, BadRequestException, ForbiddenException, Logger } from '@nestjs/common';
 import { InjectRepository } from '@nestjs/typeorm';
-import { Repository } from 'typeorm';
+import { Repository, In } from 'typeorm';
 import { Tontine, TontineStatus } from '../../common/entities/tontine.entity';
 import { Membership, MembershipRole } from '../../common/entities/membership.entity';
 import { Cycle } from '../../common/entities/cycle.entity';
-import { Transaction } from '../../common/entities/transaction.entity';
+import { Transaction, TransactionStatus } from '../../common/entities/transaction.entity';
 import { CreateTontineDto } from './dto/create-tontine.dto';
 
 @Injectable()
@@ -224,8 +224,24 @@ export class TontinesService { private readonly logger = new Logger(TontinesServ
     const tontine = await this.tontineRepository.findOne({ where: { id } });
     if (!tontine) throw new NotFoundException("Tontine not found");
     if (tontine.creator_id !== userId) throw new NotFoundException('Seul le créateur peut supprimer');
+
+    const cycles = await this.cycleRepository.find({ where: { tontine_id: id } });
+    const cycleIds = cycles.map((c) => c.id);
+
+    // Historique immuable : une tontine ayant déjà eu de l'argent réel
+    // (au moins une transaction validée) ne peut plus être supprimée.
+    if (cycleIds.length > 0) {
+      const successfulTransaction = await this.transactionRepository.findOne({
+        where: { cycle_id: In(cycleIds), status: TransactionStatus.SUCCESS },
+      });
+      if (successfulTransaction) {
+        throw new BadRequestException(
+          'Impossible de supprimer une tontine ayant des transactions validées (historique immuable)',
+        );
+      }
+    }
+
     try {
-        const cycles = await this.cycleRepository.find({ where: { tontine_id: id } });
         for (const cycle of cycles) {
              await this.transactionRepository.delete({ cycle_id: cycle.id });
         }
@@ -235,7 +251,7 @@ export class TontinesService { private readonly logger = new Logger(TontinesServ
         this.logger.log(`Tontine ${id} supprimée`);
     } catch (e) {
         this.logger.error(`Erreur delete tontine ${id}`, e);
-        throw new BadRequestException("Erreur suppression: " + e.message);
+        throw new BadRequestException('Erreur lors de la suppression de la tontine');
     }
   }
 }
