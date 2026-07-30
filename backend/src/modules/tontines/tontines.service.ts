@@ -97,20 +97,24 @@ export class TontinesService { private readonly logger = new Logger(TontinesServ
       relations: ['tontine'],
     });
 
-    // Récupérer les cycles pour chaque tontine
+    // Récupérer les cycles et le nombre de membres pour chaque tontine
     const tontinesWithCycles = await Promise.all(
       memberships.map(async (m) => {
         const tontine = m.tontine as any;
-        const cycles = await this.cycleRepository.find({
-          where: { tontine_id: tontine.id },
-          relations: ['beneficiary'],
-          order: { start_date: 'ASC' },
-        });
+        const [cycles, memberCount] = await Promise.all([
+          this.cycleRepository.find({
+            where: { tontine_id: tontine.id },
+            relations: ['beneficiary'],
+            order: { start_date: 'ASC' },
+          }),
+          this.membershipRepository.count({ where: { tontine_id: tontine.id } }),
+        ]);
         // Assigner le numéro à chaque cycle
         cycles.forEach((cycle: Cycle, index: number) => {
           (cycle as any).number = index + 1;
         });
         tontine.cycles = cycles;
+        tontine.member_count = memberCount;
         return tontine;
       })
     );

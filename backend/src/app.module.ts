@@ -36,7 +36,6 @@ import { AuthModule } from './modules/auth/auth.module';
 import { UsersModule } from './modules/users/users.module';
 import { TontinesModule } from './modules/tontines/tontines.module';
 import { CyclesModule } from './modules/cycles/cycles.module';
-import { TransactionsModule } from './modules/transactions/transactions.module';
 import { PaymentsModule } from './modules/payments/payments.module';
 
 @Module({
@@ -86,7 +85,6 @@ import { PaymentsModule } from './modules/payments/payments.module';
     UsersModule,
     TontinesModule,
     CyclesModule,
-    TransactionsModule,
     PaymentsModule,
   ],
   controllers: [AppController],
