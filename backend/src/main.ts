@@ -9,6 +9,12 @@ async function bootstrap() {
 
   app.use(helmet());
 
+  // L'authentification se fait par Bearer token (pas de cookie de session),
+  // donc aucun risque à refléter l'origine de la requête : nécessaire pour
+  // que le portail web (Flutter Web, servi depuis une origine potentiellement
+  // différente de l'API en dev) puisse appeler le backend.
+  app.enableCors();
+
   app.useGlobalPipes(
     new ValidationPipe({
       whitelist: true,
