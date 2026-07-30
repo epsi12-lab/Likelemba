@@ -3,16 +3,19 @@ import { ConfigModule, ConfigService } from '@nestjs/config';
 import { TypeOrmModule } from '@nestjs/typeorm';
 import { Transaction } from '../../common/entities/transaction.entity';
 import { Cycle } from '../../common/entities/cycle.entity';
+import { Membership } from '../../common/entities/membership.entity';
 import { PaymentsService } from './payments.service';
 import { PaymentsController } from './payments.controller';
 import { MockPaymentProvider } from './providers/mock-payment.provider';
 import { AuthModule } from '../auth/auth.module';
+import { CyclesModule } from '../cycles/cycles.module';
 
 @Module({
   imports: [
     ConfigModule,
-    TypeOrmModule.forFeature([Transaction, Cycle]),
+    TypeOrmModule.forFeature([Transaction, Cycle, Membership]),
     AuthModule,
+    CyclesModule,
   ],
   controllers: [PaymentsController],
   providers: [

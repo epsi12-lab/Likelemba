@@ -1,10 +1,10 @@
-import { Injectable, NotFoundException, BadRequestException, Logger } from '@nestjs/common';
+import { Injectable, NotFoundException, BadRequestException, ForbiddenException, Logger } from '@nestjs/common';
 import { InjectRepository } from '@nestjs/typeorm';
-import { Repository } from 'typeorm';
+import { Repository, In } from 'typeorm';
 import { Tontine, TontineStatus } from '../../common/entities/tontine.entity';
 import { Membership, MembershipRole } from '../../common/entities/membership.entity';
 import { Cycle } from '../../common/entities/cycle.entity';
-import { Transaction } from '../../common/entities/transaction.entity';
+import { Transaction, TransactionStatus } from '../../common/entities/transaction.entity';
 import { CreateTontineDto } from './dto/create-tontine.dto';
 
 @Injectable()
@@ -90,41 +90,76 @@ export class TontinesService { private readonly logger = new Logger(TontinesServ
     return this.membershipRepository.save(membership);
   }
 
-  async findAll(userId: string): Promise<Tontine[]> {
-    // Trouver toutes les tontines où l'utilisateur est membre
-    const memberships = await this.membershipRepository.find({
-      where: { user_id: userId },
-      relations: ['tontine'],
-    });
+  async findAll(
+    userId: string,
+    options: { page?: number; limit?: number; status?: string[]; search?: string; year?: number } = {},
+  ): Promise<{ data: Tontine[]; total: number; page: number; limit: number; totalPages: number }> {
+    const page = options.page && options.page > 0 ? options.page : 1;
+    const limit = options.limit && options.limit > 0 ? Math.min(options.limit, 100) : 100;
 
-    // Récupérer les cycles pour chaque tontine
-    const tontinesWithCycles = await Promise.all(
+    const validStatuses = (options.status ?? []).filter((s): s is TontineStatus =>
+      Object.values(TontineStatus).includes(s as TontineStatus),
+    );
+
+    const qb = this.membershipRepository
+      .createQueryBuilder('membership')
+      .innerJoinAndSelect('membership.tontine', 'tontine')
+      .where('membership.user_id = :userId', { userId });
+
+    if (validStatuses.length > 0) {
+      qb.andWhere('tontine.status IN (:...validStatuses)', { validStatuses });
+    }
+    if (options.search) {
+      qb.andWhere('tontine.name ILIKE :search', { search: `%${options.search}%` });
+    }
+    if (options.year) {
+      qb.andWhere('EXTRACT(YEAR FROM tontine.created_at) = :year', { year: options.year });
+    }
+
+    qb.orderBy('tontine.created_at', 'DESC');
+
+    const total = await qb.getCount();
+    const memberships = await qb.skip((page - 1) * limit).take(limit).getMany();
+
+    // Récupérer les cycles et le nombre de membres pour chaque tontine
+    const data = await Promise.all(
       memberships.map(async (m) => {
         const tontine = m.tontine as any;
-        const cycles = await this.cycleRepository.find({
-          where: { tontine_id: tontine.id },
-          relations: ['beneficiary'],
-          order: { start_date: 'ASC' },
-        });
+        const [cycles, memberCount] = await Promise.all([
+          this.cycleRepository.find({
+            where: { tontine_id: tontine.id },
+            relations: ['beneficiary'],
+            order: { start_date: 'ASC' },
+          }),
+          this.membershipRepository.count({ where: { tontine_id: tontine.id } }),
+        ]);
         // Assigner le numéro à chaque cycle
         cycles.forEach((cycle: Cycle, index: number) => {
           (cycle as any).number = index + 1;
         });
         tontine.cycles = cycles;
+        tontine.member_count = memberCount;
         return tontine;
       })
     );
 
-    return tontinesWithCycles.sort((a, b) => new Date(b.created_at).getTime() - new Date(a.created_at).getTime());
+    return { data, total, page, limit, totalPages: Math.max(1, Math.ceil(total / limit)) };
   }
 
-  async findOne(id: string): Promise<Tontine> {
+  async findOne(id: string, userId: string): Promise<Tontine> {
     const tontine = await this.tontineRepository.findOne({
       where: { id },
       relations: ['creator'],
     });
     if (!tontine) {
       throw new NotFoundException('Tontine not found');
+    }
+
+    const requesterMembership = await this.membershipRepository.findOne({
+      where: { tontine_id: id, user_id: userId },
+    });
+    if (!requesterMembership) {
+      throw new ForbiddenException("Vous n'êtes pas membre de cette tontine");
     }
 
     // Récupérer les membres
@@ -155,7 +190,7 @@ export class TontinesService { private readonly logger = new Logger(TontinesServ
   }
 
   async update(id: string, userId: string, updateData: Partial<CreateTontineDto>): Promise<Tontine> {
-    const tontine = await this.findOne(id);
+    const tontine = await this.findOne(id, userId);
     
     // Vérifier si l'utilisateur est l'admin
     const membership = await this.membershipRepository.findOne({
@@ -163,10 +198,32 @@ export class TontinesService { private readonly logger = new Logger(TontinesServ
     });
 
     if (!membership) {
-      throw new NotFoundException('Only admin can update tontine info');
+      throw new ForbiddenException("Seul l'administrateur peut modifier la tontine");
     }
 
-    Object.assign(tontine, updateData);
+    // Liste blanche explicite : on ne recopie jamais updateData tel quel sur
+    // l'entité (mass assignment), et le montant/la devise/la fréquence sont
+    // figés une fois la tontine démarrée (les cotisations déjà en cours
+    // reposent dessus).
+    const editableFields: Array<keyof CreateTontineDto> = ['name', 'description'];
+    const lockedOnceStarted: Array<keyof CreateTontineDto> = ['amount_per_member', 'currency', 'frequency', 'selection_method'];
+
+    for (const field of lockedOnceStarted) {
+      if (updateData[field] === undefined) continue;
+      if (tontine.status !== TontineStatus.PENDING) {
+        throw new BadRequestException(
+          'Le montant, la devise, la fréquence et le mode de sélection ne peuvent plus être modifiés une fois la tontine démarrée',
+        );
+      }
+      (tontine as any)[field] = updateData[field];
+    }
+
+    for (const field of editableFields) {
+      if (updateData[field] !== undefined) {
+        (tontine as any)[field] = updateData[field];
+      }
+    }
+
     return this.tontineRepository.save(tontine);
   }
 
@@ -213,8 +270,24 @@ export class TontinesService { private readonly logger = new Logger(TontinesServ
     const tontine = await this.tontineRepository.findOne({ where: { id } });
     if (!tontine) throw new NotFoundException("Tontine not found");
     if (tontine.creator_id !== userId) throw new NotFoundException('Seul le créateur peut supprimer');
+
+    const cycles = await this.cycleRepository.find({ where: { tontine_id: id } });
+    const cycleIds = cycles.map((c) => c.id);
+
+    // Historique immuable : une tontine ayant déjà eu de l'argent réel
+    // (au moins une transaction validée) ne peut plus être supprimée.
+    if (cycleIds.length > 0) {
+      const successfulTransaction = await this.transactionRepository.findOne({
+        where: { cycle_id: In(cycleIds), status: TransactionStatus.SUCCESS },
+      });
+      if (successfulTransaction) {
+        throw new BadRequestException(
+          'Impossible de supprimer une tontine ayant des transactions validées (historique immuable)',
+        );
+      }
+    }
+
     try {
-        const cycles = await this.cycleRepository.find({ where: { tontine_id: id } });
         for (const cycle of cycles) {
              await this.transactionRepository.delete({ cycle_id: cycle.id });
         }
@@ -224,7 +297,7 @@ export class TontinesService { private readonly logger = new Logger(TontinesServ
         this.logger.log(`Tontine ${id} supprimée`);
     } catch (e) {
         this.logger.error(`Erreur delete tontine ${id}`, e);
-        throw new BadRequestException("Erreur suppression: " + e.message);
+        throw new BadRequestException('Erreur lors de la suppression de la tontine');
     }
   }
 }

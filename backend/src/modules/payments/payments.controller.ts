@@ -1,4 +1,6 @@
-import { Controller, Post, Body, Get, Query, HttpCode, HttpStatus, UseGuards, Request, UnauthorizedException } from '@nestjs/common';
+import { Controller, Post, Body, Get, Query, Headers, HttpCode, HttpStatus, UseGuards, Request, UnauthorizedException } from '@nestjs/common';
+import { ConfigService } from '@nestjs/config';
+import { timingSafeEqual } from 'crypto';
 import { PaymentsService } from './payments.service';
 import { JwtAuthGuard } from '../auth/jwt-auth.guard';
 import { AuthService } from '../auth/auth.service';
@@ -8,6 +10,7 @@ export class PaymentsController {
   constructor(
     private readonly paymentsService: PaymentsService,
     private readonly authService: AuthService,
+    private readonly configService: ConfigService,
   ) {}
 
   /**
@@ -20,23 +23,22 @@ export class PaymentsController {
     @Request() req: any,
     @Body() body: {
       cycleId: string;
-      userId: string;
       amount: number;
       phoneNumber: string;
       pin: string;
     },
   ) {
-    const { cycleId, userId, amount, phoneNumber, pin } = body;
+    const { cycleId, amount, phoneNumber, pin } = body;
 
     // Validation du PIN pour cette action sensible
-    const isPinValid = await this.authService.validatePin(req.user.id, pin);
+    const isPinValid = await this.authService.validatePin(req.user.userId, pin);
     if (!isPinValid) {
       throw new UnauthorizedException('PIN invalide');
     }
 
     const result = await this.paymentsService.initiateContribution(
       cycleId,
-      userId,
+      req.user.userId,
       amount,
       phoneNumber,
     );
@@ -64,28 +66,18 @@ export class PaymentsController {
     @Request() req: any,
     @Body() body: {
       cycleId: string;
-      beneficiaryId: string;
-      totalAmount: number;
-      phoneNumber: string;
-      memberCount: number;
       pin: string;
     },
   ) {
-    const { cycleId, beneficiaryId, totalAmount, phoneNumber, memberCount, pin } = body;
+    const { cycleId, pin } = body;
 
     // Validation du PIN pour cette action sensible
-    const isPinValid = await this.authService.validatePin(req.user.id, pin);
+    const isPinValid = await this.authService.validatePin(req.user.userId, pin);
     if (!isPinValid) {
       throw new UnauthorizedException('PIN invalide');
     }
 
-    const result = await this.paymentsService.initiatePayout(
-      cycleId,
-      beneficiaryId,
-      totalAmount,
-      phoneNumber,
-      memberCount,
-    );
+    const result = await this.paymentsService.initiatePayout(cycleId, req.user.userId);
 
     return {
       success: result.paymentResult.success,
@@ -107,9 +99,31 @@ export class PaymentsController {
    */
   @Post('webhook')
   @HttpCode(HttpStatus.OK)
-  async handleWebhook(@Body() payload: any) {
+  async handleWebhook(@Body() payload: any, @Headers('x-webhook-secret') providedSecret: string) {
+    const expectedSecret = this.configService.get<string>('PAYMENT_WEBHOOK_SECRET');
+    if (!expectedSecret || !this.isValidWebhookSecret(providedSecret, expectedSecret)) {
+      throw new UnauthorizedException('Signature webhook invalide');
+    }
+
     const result = await this.paymentsService.handleWebhook(payload);
     return result;
+  }
+
+  /**
+   * Comparaison en temps constant pour éviter une attaque par timing sur le
+   * secret webhook. TODO: remplacer par la vérification de signature propre
+   * à l'agrégateur (HMAC) lors de l'intégration de FlexPay/PayDunya.
+   */
+  private isValidWebhookSecret(provided: string | undefined, expected: string): boolean {
+    if (!provided) {
+      return false;
+    }
+    const providedBuf = Buffer.from(provided);
+    const expectedBuf = Buffer.from(expected);
+    if (providedBuf.length !== expectedBuf.length) {
+      return false;
+    }
+    return timingSafeEqual(providedBuf, expectedBuf);
   }
 
   /**
@@ -147,7 +161,16 @@ export class PaymentsController {
    */
   @UseGuards(JwtAuthGuard)
   @Get('my-transactions')
-  async getMyTransactions(@Request() req: any) {
-    return this.paymentsService.getUserTransactions(req.user.id);
+  async getMyTransactions(
+    @Request() req: any,
+    @Query('page') page?: string,
+    @Query('limit') limit?: string,
+    @Query('year') year?: string,
+  ) {
+    return this.paymentsService.getUserTransactions(req.user.userId, {
+      page: page ? parseInt(page, 10) : undefined,
+      limit: limit ? parseInt(limit, 10) : undefined,
+      year: year ? parseInt(year, 10) : undefined,
+    });
   }
 }

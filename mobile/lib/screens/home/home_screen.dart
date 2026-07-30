@@ -4,6 +4,7 @@ import 'package:go_router/go_router.dart';
 import 'package:mobile_scanner/mobile_scanner.dart';
 import '../../services/api_service.dart';
 import '../../providers/user_provider.dart';
+import '../../providers/tontine_provider.dart';
 
 class HomeScreen extends ConsumerWidget {
   const HomeScreen({super.key});
@@ -160,7 +161,8 @@ class HomeScreen extends ConsumerWidget {
         if (activeCycle != null) {
           final beneficiaryId = activeCycle['beneficiary']?['id'];
           if (beneficiaryId == currentUserId) {
-             toReceiveMap[currency] = (toReceiveMap[currency] ?? 0) + (amount * 10);
+             final memberCount = (tontine['member_count'] as num?)?.toInt() ?? 0;
+             toReceiveMap[currency] = (toReceiveMap[currency] ?? 0) + (amount * memberCount);
           } else {
              toPayMap[currency] = (toPayMap[currency] ?? 0) + amount;
           }
@@ -375,6 +377,7 @@ class _JoinTontineDialogState extends ConsumerState<JoinTontineDialog> {
               if (mounted) {
                 Navigator.pop(context);
                 ref.invalidate(userTontinesProvider);
+                ref.invalidate(tontineListProvider);
                 ScaffoldMessenger.of(context).showSnackBar(
                   const SnackBar(content: Text('Demande d\'adhésion envoyée !')),
                 );

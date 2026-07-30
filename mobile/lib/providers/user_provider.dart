@@ -13,8 +13,9 @@ final userTontinesProvider = FutureProvider<List<dynamic>>((ref) async {
   return apiService.getTontines();
 });
 
-/// Provider pour l'historique des transactions de l'utilisateur
-final userTransactionsProvider = FutureProvider<List<dynamic>>((ref) async {
+/// Provider pour l'historique filtré par année (archivage)
+final transactionsByYearProvider =
+    FutureProvider.family<Map<String, dynamic>, int?>((ref, year) async {
   final apiService = ref.read(apiServiceProvider);
-  return apiService.getTransactions();
+  return apiService.getTransactionsFiltered(year: year, limit: 100);
 });

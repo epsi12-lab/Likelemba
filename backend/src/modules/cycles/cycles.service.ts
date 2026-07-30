@@ -1,9 +1,9 @@
-import { Injectable, NotFoundException, Inject, forwardRef, Logger, OnModuleInit, BadRequestException } from '@nestjs/common';
+import { Injectable, NotFoundException, ForbiddenException, Inject, forwardRef, Logger, OnModuleInit, BadRequestException } from '@nestjs/common';
 import { InjectRepository } from '@nestjs/typeorm';
 import { Repository } from 'typeorm';
 import { Cycle, CycleStatus } from '../../common/entities/cycle.entity';
-import { Tontine, TontineStatus } from '../../common/entities/tontine.entity';
-import { Membership } from '../../common/entities/membership.entity';
+import { Tontine, TontineStatus, SelectionMethod } from '../../common/entities/tontine.entity';
+import { Membership, MembershipRole } from '../../common/entities/membership.entity';
 import { Transaction } from '../../common/entities/transaction.entity';
 import { AuthService } from '../auth/auth.service';
 import { Cron, CronExpression } from '@nestjs/schedule';
@@ -124,10 +124,18 @@ export class CyclesService implements OnModuleInit {
     this.logger.log(`[NOTIFICATION pour ${userId}] ${title}: ${body}`);
   }
 
-  async createInitialCycle(tontineId: string): Promise<Cycle> {
+  async createInitialCycle(tontineId: string, requesterId: string): Promise<Cycle> {
     const tontine = await this.tontineRepository.findOne({ where: { id: tontineId } });
     if (!tontine) {
       throw new NotFoundException('Tontine not found');
+    }
+
+    // Seul l'admin de la tontine peut la démarrer
+    const adminMembership = await this.membershipRepository.findOne({
+      where: { tontine_id: tontineId, user_id: requesterId, role: MembershipRole.ADMIN },
+    });
+    if (!adminMembership) {
+      throw new ForbiddenException("Seul l'administrateur de la tontine peut la démarrer");
     }
 
     // Vérifier s'il y a au moins 2 membres
@@ -166,6 +174,51 @@ export class CyclesService implements OnModuleInit {
     return this.cycleRepository.save(cycle);
   }
 
+  /**
+   * Clôture le tour en cours : désigne le prochain bénéficiaire et crée son
+   * cycle, ou termine la tontine si tous les membres sont passés.
+   * Appelé après qu'un versement (payout) a été confirmé.
+   */
+  async advanceCycle(tontineId: string): Promise<Cycle | null> {
+    const tontine = await this.tontineRepository.findOne({ where: { id: tontineId } });
+    if (!tontine) {
+      throw new NotFoundException('Tontine not found');
+    }
+
+    const memberships = await this.membershipRepository.find({
+      where: { tontine_id: tontineId },
+      order: { position: 'ASC' },
+    });
+
+    const pastCycles = await this.cycleRepository.find({ where: { tontine_id: tontineId } });
+    const usedBeneficiaryIds = new Set(pastCycles.map((c) => c.beneficiary_id));
+    const remaining = memberships.filter((m) => !usedBeneficiaryIds.has(m.user_id));
+
+    if (remaining.length === 0) {
+      tontine.status = TontineStatus.COMPLETED;
+      await this.tontineRepository.save(tontine);
+      return null;
+    }
+
+    const nextMembership =
+      tontine.selection_method === SelectionMethod.RANDOM
+        ? remaining[Math.floor(Math.random() * remaining.length)]
+        : remaining[0];
+
+    const startDate = new Date();
+    const endDate = this.calculateEndDate(startDate, tontine.frequency);
+
+    const cycle = this.cycleRepository.create({
+      tontine_id: tontineId,
+      beneficiary_id: nextMembership.user_id,
+      start_date: startDate,
+      end_date: endDate,
+      status: CycleStatus.ACTIVE,
+    });
+
+    return this.cycleRepository.save(cycle);
+  }
+
   async deleteByTontine(tontineId: string): Promise<void> {
     const cycles = await this.cycleRepository.find({
       where: { tontine_id: tontineId },
@@ -193,6 +246,29 @@ export class CyclesService implements OnModuleInit {
     endDate.setHours(18, 0, 0, 0);
     
     return endDate;
+  }
+
+  /**
+   * Récupère un cycle, en vérifiant que l'appelant est bien membre de la
+   * tontine concernée (évite qu'un utilisateur consulte un cycle au hasard).
+   */
+  async findOneForUser(id: string, userId: string): Promise<Cycle> {
+    const cycle = await this.cycleRepository.findOne({
+      where: { id },
+      relations: ['tontine', 'beneficiary'],
+    });
+    if (!cycle) {
+      throw new NotFoundException('Cycle not found');
+    }
+
+    const membership = await this.membershipRepository.findOne({
+      where: { tontine_id: cycle.tontine_id, user_id: userId },
+    });
+    if (!membership) {
+      throw new ForbiddenException("Vous n'êtes pas membre de cette tontine");
+    }
+
+    return cycle;
   }
 
   async findByTontine(tontineId: string): Promise<Cycle[]> {

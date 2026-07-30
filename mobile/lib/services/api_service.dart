@@ -187,9 +187,28 @@ class ApiService {
     return response.data;
   }
 
-  /// Lister les tontines de l'utilisateur
+  /// Lister les tontines de l'utilisateur (liste complète, non filtrée,
+  /// utilisée pour les écrans qui ont besoin de tout : stats d'accueil, etc.)
   Future<List<dynamic>> getTontines() async {
     final response = await _dio.get('/tontines');
+    return response.data['data'] as List<dynamic>;
+  }
+
+  /// Lister les tontines avec pagination et filtres (onglets, recherche, année)
+  Future<Map<String, dynamic>> getTontinesFiltered({
+    int page = 1,
+    int limit = 20,
+    List<String>? status,
+    String? search,
+    int? year,
+  }) async {
+    final response = await _dio.get('/tontines', queryParameters: {
+      'page': page,
+      'limit': limit,
+      if (status != null && status.isNotEmpty) 'status': status.join(','),
+      if (search != null && search.isNotEmpty) 'search': search,
+      if (year != null) 'year': year,
+    });
     return response.data;
   }
 
@@ -248,7 +267,6 @@ class ApiService {
   }) async {
     final response = await _dio.post('/payments/contribute', data: {
       'cycleId': cycleId,
-      'userId': 'me', // Backend should derive from token or be passed
       'amount': amount,
       'phoneNumber': phoneNumber,
       'pin': pin,
@@ -256,21 +274,14 @@ class ApiService {
     return response.data;
   }
 
-  /// Initier le versement du pot
+  /// Initier le versement du pot (montant, bénéficiaire et numéro sont
+  /// calculés côté serveur à partir du cycle, jamais fournis par le client)
   Future<Map<String, dynamic>> initiatePayout({
     required String cycleId,
-    required String beneficiaryId,
-    required double totalAmount,
-    required String phoneNumber,
-    required int memberCount,
     required String pin,
   }) async {
     final response = await _dio.post('/payments/payout', data: {
       'cycleId': cycleId,
-      'beneficiaryId': beneficiaryId,
-      'totalAmount': totalAmount,
-      'phoneNumber': phoneNumber,
-      'memberCount': memberCount,
       'pin': pin,
     });
     return response.data;
@@ -290,9 +301,17 @@ class ApiService {
     return response.data;
   }
 
-  /// Récupérer l'historique des transactions de l'utilisateur
-  Future<List<dynamic>> getTransactions() async {
-    final response = await _dio.get('/payments/my-transactions');
+  /// Récupérer l'historique paginé, filtrable par année (archivage)
+  Future<Map<String, dynamic>> getTransactionsFiltered({
+    int page = 1,
+    int limit = 50,
+    int? year,
+  }) async {
+    final response = await _dio.get('/payments/my-transactions', queryParameters: {
+      'page': page,
+      'limit': limit,
+      if (year != null) 'year': year,
+    });
     return response.data;
   }
 }

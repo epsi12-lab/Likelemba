@@ -2,17 +2,24 @@ import {
   Injectable,
   UnauthorizedException,
   ConflictException,
+  BadRequestException,
+  Logger,
 } from '@nestjs/common';
 import { JwtService } from '@nestjs/jwt';
 import { InjectRepository } from '@nestjs/typeorm';
 import { Repository } from 'typeorm';
 import * as bcrypt from 'bcrypt';
+import { randomInt } from 'crypto';
 import { User } from '../../common/entities/user.entity';
 import { RegisterDto } from './dto/register.dto';
 import { LoginDto } from './dto/login.dto';
 
+const OTP_TTL_MINUTES = 10;
+
 @Injectable()
 export class AuthService {
+  private readonly logger = new Logger(AuthService.name);
+
   constructor(
     @InjectRepository(User)
     private userRepository: Repository<User>,
@@ -89,7 +96,7 @@ export class AuthService {
   async validatePin(userId: string, pin: string): Promise<boolean> {
     const user = await this.userRepository.findOne({
       where: { id: userId },
-      select: ['pin_hash', 'pin_attempts', 'lock_until'],
+      select: ['id', 'pin_hash', 'pin_attempts', 'lock_until'],
     });
 
     if (!user) {
@@ -127,6 +134,32 @@ export class AuthService {
     }
   }
 
+  async changePin(userId: string, currentPin: string, newPin: string) {
+    const user = await this.userRepository.findOne({
+      where: { id: userId },
+      select: ['id', 'pin_hash'],
+    });
+
+    if (!user) {
+      throw new UnauthorizedException('Utilisateur introuvable');
+    }
+
+    const isCurrentPinValid = await bcrypt.compare(currentPin, user.pin_hash);
+    if (!isCurrentPinValid) {
+      throw new UnauthorizedException('PIN actuel incorrect');
+    }
+
+    if (!newPin || newPin.length < 4 || newPin.length > 6) {
+      throw new BadRequestException('Le nouveau PIN doit contenir entre 4 et 6 caractères');
+    }
+
+    const salt = await bcrypt.genSalt();
+    user.pin_hash = await bcrypt.hash(newPin, salt);
+    await this.userRepository.save(user);
+
+    return { message: 'PIN mis à jour avec succès' };
+  }
+
   private generateToken(user: User) {
     const payload = { sub: user.id, phone: user.phone_number };
     return {
@@ -141,41 +174,75 @@ export class AuthService {
 
   async requestResetPin(phoneNumber: string) {
     const user = await this.userRepository.findOne({ where: { phone_number: phoneNumber } });
+
+    // Ne jamais révéler si ce numéro est enregistré ou non (évite l'énumération
+    // de comptes) : le message est identique dans les deux cas.
+    const genericMessage = 'Si ce numéro est enregistré, un code de vérification a été envoyé';
+
     if (!user) {
-      throw new UnauthorizedException('User not found');
+      return { message: genericMessage };
     }
-    // Simulation d'envoi OTP
-    console.log(`OTP pour réinitialisation PIN envoyé au ${phoneNumber}: 123456`);
-    return { message: 'OTP sent' };
+
+    const otp = randomInt(100000, 1000000).toString();
+    const salt = await bcrypt.genSalt();
+    user.reset_otp_hash = await bcrypt.hash(otp, salt);
+    user.reset_otp_expires_at = new Date(Date.now() + OTP_TTL_MINUTES * 60 * 1000);
+    await this.userRepository.save(user);
+
+    // TODO: brancher un vrai envoi SMS (Orange/Airtel/M-Pesa ou agrégateur)
+    // lors de l'intégration paiement réelle. En attendant, le code n'est
+    // visible que dans les logs serveur.
+    this.logger.log(`OTP de réinitialisation pour ${phoneNumber}: ${otp} (valide ${OTP_TTL_MINUTES} min)`);
+
+    // Uniquement en environnement de test : permet aux tests e2e de
+    // dérouler le flux sans passerelle SMS réelle. Jamais en production.
+    if (process.env.NODE_ENV === 'test') {
+      return { message: genericMessage, debug_otp: otp };
+    }
+
+    return { message: genericMessage };
+  }
+
+  private async checkResetOtp(phoneNumber: string, otp: string): Promise<User> {
+    const user = await this.userRepository.findOne({
+      where: { phone_number: phoneNumber },
+      select: ['id', 'phone_number', 'full_name', 'reset_otp_hash', 'reset_otp_expires_at'],
+    });
+
+    if (
+      !user ||
+      !user.reset_otp_hash ||
+      !user.reset_otp_expires_at ||
+      user.reset_otp_expires_at < new Date()
+    ) {
+      throw new UnauthorizedException('Code de vérification invalide ou expiré');
+    }
+
+    const isValid = await bcrypt.compare(otp, user.reset_otp_hash);
+    if (!isValid) {
+      throw new UnauthorizedException('Code de vérification invalide ou expiré');
+    }
+
+    return user;
   }
 
   async verifyOtp(phoneNumber: string, otp: string) {
-    // Dans le MVP, on accepte le code 123456 pour le test
-    if (otp !== '123456') {
-      throw new UnauthorizedException('Invalid OTP');
-    }
-
-    const user = await this.userRepository.findOne({ where: { phone_number: phoneNumber } });
-    if (!user) {
-      throw new UnauthorizedException('User not found');
-    }
-
+    await this.checkResetOtp(phoneNumber, otp);
     return { success: true, message: 'OTP verified' };
   }
 
   async resetPin(phoneNumber: string, otp: string, newPin: string) {
-    // Dans le MVP, on accepte n'importe quel OTP pour le test, idéalement on valide
-    if (otp !== '123456') {
-      throw new UnauthorizedException('Invalid OTP');
-    }
+    const user = await this.checkResetOtp(phoneNumber, otp);
 
-    const user = await this.userRepository.findOne({ where: { phone_number: phoneNumber } });
-    if (!user) {
-      throw new UnauthorizedException('User not found');
+    if (!newPin || newPin.length < 4 || newPin.length > 6) {
+      throw new BadRequestException('Le nouveau PIN doit contenir entre 4 et 6 caractères');
     }
 
     const salt = await bcrypt.genSalt();
     user.pin_hash = await bcrypt.hash(newPin, salt);
+    // Usage unique : le code ne peut pas être rejoué
+    user.reset_otp_hash = null;
+    user.reset_otp_expires_at = null;
     await this.userRepository.save(user);
 
     return { message: 'PIN reset successful' };

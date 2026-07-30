@@ -104,34 +104,75 @@ final routerProvider = Provider<GoRouter>((ref) {
   );
 });
 
-/// Shell widget avec navigation bottom
+/// Largeur à partir de laquelle on bascule vers la navigation "grand écran"
+/// (portail web) : NavigationRail + zone de contenu centrée, plutôt que la
+/// barre de navigation basse pensée pour mobile.
+const double kWideLayoutBreakpoint = 800;
+
+/// Shell de navigation adaptatif : barre basse sur mobile, rail latéral +
+/// contenu centré sur grand écran (web/desktop).
 class MainShell extends StatelessWidget {
   final Widget child;
 
   const MainShell({super.key, required this.child});
 
+  static const _destinations = [
+    (icon: Icons.home_outlined, selectedIcon: Icons.home, label: 'Accueil'),
+    (icon: Icons.groups_outlined, selectedIcon: Icons.groups, label: 'Tontines'),
+    (icon: Icons.person_outline, selectedIcon: Icons.person, label: 'Profil'),
+  ];
+
   @override
   Widget build(BuildContext context) {
+    final isWide = MediaQuery.sizeOf(context).width >= kWideLayoutBreakpoint;
+    final selectedIndex = _calculateSelectedIndex(context);
+
+    if (!isWide) {
+      return Scaffold(
+        body: child,
+        bottomNavigationBar: NavigationBar(
+          selectedIndex: selectedIndex,
+          onDestinationSelected: (index) => _onItemTapped(index, context),
+          destinations: [
+            for (final d in _destinations)
+              NavigationDestination(
+                icon: Icon(d.icon),
+                selectedIcon: Icon(d.selectedIcon),
+                label: d.label,
+              ),
+          ],
+        ),
+      );
+    }
+
     return Scaffold(
-      body: child,
-      bottomNavigationBar: NavigationBar(
-        selectedIndex: _calculateSelectedIndex(context),
-        onDestinationSelected: (index) => _onItemTapped(index, context),
-        destinations: const [
-          NavigationDestination(
-            icon: Icon(Icons.home_outlined),
-            selectedIcon: Icon(Icons.home),
-            label: 'Accueil',
+      body: Row(
+        children: [
+          NavigationRail(
+            selectedIndex: selectedIndex,
+            onDestinationSelected: (index) => _onItemTapped(index, context),
+            labelType: NavigationRailLabelType.all,
+            leading: Padding(
+              padding: const EdgeInsets.symmetric(vertical: 16),
+              child: Icon(Icons.account_balance, size: 32, color: Theme.of(context).colorScheme.primary),
+            ),
+            destinations: [
+              for (final d in _destinations)
+                NavigationRailDestination(
+                  icon: Icon(d.icon),
+                  selectedIcon: Icon(d.selectedIcon),
+                  label: Text(d.label),
+                ),
+            ],
           ),
-          NavigationDestination(
-            icon: Icon(Icons.groups_outlined),
-            selectedIcon: Icon(Icons.groups),
-            label: 'Tontines',
-          ),
-          NavigationDestination(
-            icon: Icon(Icons.person_outline),
-            selectedIcon: Icon(Icons.person),
-            label: 'Profil',
+          const VerticalDivider(width: 1),
+          Expanded(
+            child: Center(
+              child: ConstrainedBox(
+                constraints: const BoxConstraints(maxWidth: 1100),
+                child: child,
+              ),
+            ),
           ),
         ],
       ),

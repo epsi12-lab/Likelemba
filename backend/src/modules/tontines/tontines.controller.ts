@@ -1,4 +1,4 @@
-import { Controller, Post, Get, Patch, Delete, Body, UseGuards, Request, Param } from '@nestjs/common';
+import { Controller, Post, Get, Patch, Delete, Body, UseGuards, Request, Param, Query } from '@nestjs/common';
 import { AuthGuard } from '@nestjs/passport';
 import { TontinesService } from './tontines.service';
 import { CreateTontineDto } from './dto/create-tontine.dto';
@@ -23,19 +23,31 @@ export class TontinesController {
   }
 
   @Post(':id/start')
-  async start(@Param('id') id: string) {
-    // Logique simplifiée : démarre la tontine et crée le premier cycle
-    return this.cyclesService.createInitialCycle(id);
+  async start(@Param('id') id: string, @Request() req: any) {
+    return this.cyclesService.createInitialCycle(id, req.user.userId);
   }
 
   @Get()
-  findAll(@Request() req: any) {
-    return this.tontinesService.findAll(req.user.userId);
+  findAll(
+    @Request() req: any,
+    @Query('page') page?: string,
+    @Query('limit') limit?: string,
+    @Query('status') status?: string,
+    @Query('search') search?: string,
+    @Query('year') year?: string,
+  ) {
+    return this.tontinesService.findAll(req.user.userId, {
+      page: page ? parseInt(page, 10) : undefined,
+      limit: limit ? parseInt(limit, 10) : undefined,
+      status: status ? status.split(',').map((s) => s.trim().toUpperCase()) : undefined,
+      search: search?.trim() || undefined,
+      year: year ? parseInt(year, 10) : undefined,
+    });
   }
 
   @Get(':id')
-  findOne(@Param('id') id: string) {
-    return this.tontinesService.findOne(id);
+  findOne(@Param('id') id: string, @Request() req: any) {
+    return this.tontinesService.findOne(id, req.user.userId);
   }
 
   @Patch(':id')

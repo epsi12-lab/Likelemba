@@ -2,6 +2,7 @@ import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
 import '../../providers/user_provider.dart';
+import '../../providers/tontine_provider.dart';
 import '../../services/api_service.dart';
 
 class CreateTontineScreen extends ConsumerStatefulWidget {
@@ -119,6 +120,7 @@ class _CreateTontineScreenState extends ConsumerState<CreateTontineScreen> {
           const SnackBar(content: Text('Tontine créée avec succès !')),
         );
         ref.invalidate(userTontinesProvider);
+        ref.invalidate(tontineListProvider);
         context.goNamed('tontines');
       }
     } catch (e) {
