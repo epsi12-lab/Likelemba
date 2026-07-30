@@ -5,6 +5,7 @@ import 'package:mobile_scanner/mobile_scanner.dart';
 import '../../services/api_service.dart';
 import '../../providers/user_provider.dart';
 import '../../providers/tontine_provider.dart';
+import '../../utils/api_error.dart';
 
 class HomeScreen extends ConsumerWidget {
   const HomeScreen({super.key});
@@ -385,7 +386,7 @@ class _JoinTontineDialogState extends ConsumerState<JoinTontineDialog> {
             } catch (e) {
               if (mounted) {
                 ScaffoldMessenger.of(context).showSnackBar(
-                  SnackBar(content: Text('Erreur: $e')),
+                  SnackBar(content: Text(apiErrorMessage(e, fallback: 'Impossible de rejoindre cette tontine.'))),
                 );
               }
             } finally {

@@ -68,6 +68,16 @@ nav {
     color: var(--primary-color);
 }
 
+.nav-toggle {
+    display: none;
+    background: none;
+    border: none;
+    font-size: 1.5rem;
+    color: var(--primary-dark);
+    cursor: pointer;
+    padding: 8px;
+}
+
 .btn-primary {
     background: var(--primary-color);
     color: var(--white);
@@ -380,10 +390,27 @@ footer {
 
 /* Responsive */
 @media (max-width: 768px) {
+    .nav-toggle {
+        display: block;
+    }
+
     .nav-links {
         display: none;
+        position: absolute;
+        top: 80px;
+        left: 0;
+        right: 0;
+        flex-direction: column;
+        background: var(--white);
+        padding: 20px;
+        gap: 20px;
+        box-shadow: 0 5px 15px rgba(0,0,0,0.1);
     }
-    
+
+    .nav-links.open {
+        display: flex;
+    }
+
     .hero-grid {
         grid-template-columns: 1fr;
         text-align: center;

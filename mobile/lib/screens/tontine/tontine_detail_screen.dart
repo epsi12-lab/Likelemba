@@ -9,6 +9,7 @@ import '../../services/pdf_service.dart';
 import '../../providers/user_provider.dart';
 import '../../providers/tontine_provider.dart';
 import '../../services/api_service.dart';
+import '../../utils/api_error.dart';
 
 class TontineDetailScreen extends ConsumerWidget {
   final String tontineId;
@@ -348,7 +349,7 @@ class TontineDetailScreen extends ConsumerWidget {
               } catch (e) {
                 if (context.mounted) {
                   ScaffoldMessenger.of(context).showSnackBar(
-                    SnackBar(content: Text('Erreur: $e')),
+                    SnackBar(content: Text(apiErrorMessage(e, fallback: 'Impossible de retirer ce membre.'))),
                   );
                 }
               }
@@ -541,7 +542,9 @@ class TontineDetailScreen extends ConsumerWidget {
                   }
                 } catch (e) {
                   if (context.mounted) {
-                    ScaffoldMessenger.of(context).showSnackBar(SnackBar(content: Text('Erreur: $e')));
+                    ScaffoldMessenger.of(context).showSnackBar(
+                      SnackBar(content: Text(apiErrorMessage(e, fallback: 'Impossible de démarrer la tontine.'))),
+                    );
                   }
                 }
               },
@@ -647,14 +650,11 @@ class TontineDetailScreen extends ConsumerWidget {
                   }
                 } catch (e) {
                   if (context.mounted) {
-                    String errorMsg = 'Erreur lors du paiement';
-                    if (e.toString().contains('401')) {
-                      errorMsg = 'Code PIN incorrect.';
-                    } else {
-                      errorMsg = 'Erreur: $e';
-                    }
                     ScaffoldMessenger.of(context).showSnackBar(
-                      SnackBar(content: Text(errorMsg), backgroundColor: Colors.red),
+                      SnackBar(
+                        content: Text(apiErrorMessage(e, fallback: 'Erreur lors du paiement.')),
+                        backgroundColor: Colors.red,
+                      ),
                     );
                   }
                 }
@@ -791,7 +791,9 @@ class TontineSettingsSheet extends ConsumerWidget {
                 }
               } catch (e) {
                 if (context.mounted) {
-                  ScaffoldMessenger.of(context).showSnackBar(SnackBar(content: Text('Erreur: $e')));
+                  ScaffoldMessenger.of(context).showSnackBar(
+                    SnackBar(content: Text(apiErrorMessage(e, fallback: 'Impossible de clôturer cette tontine.'))),
+                  );
                 }
               }
             },
@@ -859,7 +861,9 @@ class _EditTontineDialogState extends ConsumerState<EditTontineDialog> {
               }
             } catch (e) {
               if (mounted) {
-                ScaffoldMessenger.of(context).showSnackBar(SnackBar(content: Text('Erreur: $e')));
+                ScaffoldMessenger.of(context).showSnackBar(
+                  SnackBar(content: Text(apiErrorMessage(e, fallback: 'Impossible de mettre à jour la tontine.'))),
+                );
               }
             } finally {
               if (mounted) setState(() => _isLoading = false);
