@@ -174,10 +174,32 @@ export class TontinesService { private readonly logger = new Logger(TontinesServ
     });
 
     if (!membership) {
-      throw new NotFoundException('Only admin can update tontine info');
+      throw new ForbiddenException("Seul l'administrateur peut modifier la tontine");
     }
 
-    Object.assign(tontine, updateData);
+    // Liste blanche explicite : on ne recopie jamais updateData tel quel sur
+    // l'entité (mass assignment), et le montant/la devise/la fréquence sont
+    // figés une fois la tontine démarrée (les cotisations déjà en cours
+    // reposent dessus).
+    const editableFields: Array<keyof CreateTontineDto> = ['name', 'description'];
+    const lockedOnceStarted: Array<keyof CreateTontineDto> = ['amount_per_member', 'currency', 'frequency', 'selection_method'];
+
+    for (const field of lockedOnceStarted) {
+      if (updateData[field] === undefined) continue;
+      if (tontine.status !== TontineStatus.PENDING) {
+        throw new BadRequestException(
+          'Le montant, la devise, la fréquence et le mode de sélection ne peuvent plus être modifiés une fois la tontine démarrée',
+        );
+      }
+      (tontine as any)[field] = updateData[field];
+    }
+
+    for (const field of editableFields) {
+      if (updateData[field] !== undefined) {
+        (tontine as any)[field] = updateData[field];
+      }
+    }
+
     return this.tontineRepository.save(tontine);
   }
 

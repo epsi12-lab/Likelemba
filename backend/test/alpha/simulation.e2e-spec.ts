@@ -310,4 +310,32 @@ describe('Likelemba Alpha Simulation (e2e)', () => {
       .set('Authorization', `Bearer ${tokens[0]}`)
       .expect(400);
   });
+
+  it('11. Le montant/la devise ne peuvent plus être modifiés une fois la tontine démarrée', async () => {
+    await request(app.getHttpServer())
+      .patch(`/tontines/${tontineId}`)
+      .set('Authorization', `Bearer ${tokens[0]}`)
+      .send({ amount_per_member: 999 })
+      .expect(400);
+
+    // Le nom reste modifiable
+    const response = await request(app.getHttpServer())
+      .patch(`/tontines/${tontineId}`)
+      .set('Authorization', `Bearer ${tokens[0]}`)
+      .send({ name: 'Tontine Familiale Alpha (renommée)' })
+      .expect(200);
+
+    expect(response.body.name).toBe('Tontine Familiale Alpha (renommée)');
+    expect(parseFloat(response.body.amount_per_member)).toBe(100);
+  });
+
+  it("12. Un champ hors liste blanche (ex: creator_id) est ignoré, pas de mass assignment", async () => {
+    const response = await request(app.getHttpServer())
+      .patch(`/tontines/${tontineId}`)
+      .set('Authorization', `Bearer ${tokens[0]}`)
+      .send({ name: 'Sans changement de propriétaire', creator_id: userIds[1] })
+      .expect(200);
+
+    expect(response.body.creator_id).toBe(userIds[0]);
+  });
 });
