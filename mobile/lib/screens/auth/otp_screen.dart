@@ -3,6 +3,7 @@ import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
 import '../../services/api_service.dart';
+import '../../utils/api_error.dart';
 
 class OtpScreen extends ConsumerStatefulWidget {
   final String phoneNumber;
@@ -76,10 +77,8 @@ class _OtpScreenState extends ConsumerState<OtpScreen> {
       }
     } catch (e) {
       if (mounted) {
-        // En mode simulation, on accepte n'importe quel code si l'API n'est pas lancée
-        // ou si on veut juste tester l'UI. Mais ici on essaie de faire l'appel réel.
         ScaffoldMessenger.of(context).showSnackBar(
-          SnackBar(content: Text('Code invalide ou erreur: $e')),
+          SnackBar(content: Text(apiErrorMessage(e, fallback: 'Code invalide.'))),
         );
       }
     } finally {
@@ -100,7 +99,7 @@ class _OtpScreenState extends ConsumerState<OtpScreen> {
       );
     } catch (e) {
       ScaffoldMessenger.of(context).showSnackBar(
-        SnackBar(content: Text('Erreur: $e')),
+        SnackBar(content: Text(apiErrorMessage(e))),
       );
     }
   }

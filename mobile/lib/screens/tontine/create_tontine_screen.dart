@@ -4,6 +4,7 @@ import 'package:go_router/go_router.dart';
 import '../../providers/user_provider.dart';
 import '../../providers/tontine_provider.dart';
 import '../../services/api_service.dart';
+import '../../utils/api_error.dart';
 
 class CreateTontineScreen extends ConsumerStatefulWidget {
   const CreateTontineScreen({super.key});
@@ -126,7 +127,7 @@ class _CreateTontineScreenState extends ConsumerState<CreateTontineScreen> {
     } catch (e) {
       if (mounted) {
         ScaffoldMessenger.of(context).showSnackBar(
-          SnackBar(content: Text('Erreur: $e')),
+          SnackBar(content: Text(apiErrorMessage(e, fallback: 'Impossible de créer la tontine.'))),
         );
       }
     } finally {

@@ -1,9 +1,9 @@
 import 'package:flutter/material.dart';
-import 'package:dio/dio.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
 import 'package:flutter_svg/flutter_svg.dart';
 import '../../services/api_service.dart';
+import '../../utils/api_error.dart';
 
 class LoginScreen extends ConsumerStatefulWidget {
   const LoginScreen({super.key});
@@ -47,25 +47,9 @@ class _LoginScreenState extends ConsumerState<LoginScreen> {
       }
     } catch (e) {
       if (mounted) {
-        String errorMessage = 'Erreur de connexion';
-        
-        if (e is DioException) {
-          if (e.response?.statusCode == 401 || e.response?.statusCode == 404) {
-            errorMessage = 'Numéro de téléphone ou code PIN incorrect.';
-          } else if (e.type == DioExceptionType.connectionTimeout || 
-                     e.type == DioExceptionType.receiveTimeout ||
-                     e.type == DioExceptionType.connectionError) {
-            errorMessage = 'Problème de connexion au serveur. Vérifiez votre internet.';
-          } else {
-            errorMessage = 'Une erreur est survenue. Veuillez réessayer.';
-          }
-        } else {
-          errorMessage = 'Erreur: $e';
-        }
-
         ScaffoldMessenger.of(context).showSnackBar(
           SnackBar(
-            content: Text(errorMessage),
+            content: Text(apiErrorMessage(e, fallback: 'Numéro de téléphone ou code PIN incorrect.')),
             backgroundColor: Colors.red,
           ),
         );

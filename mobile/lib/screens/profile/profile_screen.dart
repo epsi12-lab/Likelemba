@@ -6,6 +6,7 @@ import 'package:url_launcher/url_launcher.dart';
 import '../../services/api_service.dart';
 import '../../services/pdf_service.dart';
 import '../../providers/user_provider.dart';
+import '../../utils/api_error.dart';
 
 class ProfileScreen extends ConsumerWidget {
   const ProfileScreen({super.key});
@@ -152,7 +153,7 @@ class ProfileScreen extends ConsumerWidget {
         );
       } catch (e) {
         ScaffoldMessenger.of(context).showSnackBar(
-          SnackBar(content: Text('Erreur lors de l\'upload: $e')),
+          SnackBar(content: Text(apiErrorMessage(e, fallback: 'Erreur lors de l\'envoi de la photo.'))),
         );
       }
     }
@@ -643,7 +644,7 @@ class _EditProfileDialogState extends ConsumerState<EditProfileDialog> {
             } catch (e) {
               if (mounted) {
                 ScaffoldMessenger.of(context).showSnackBar(
-                  SnackBar(content: Text('Erreur: $e')),
+                  SnackBar(content: Text(apiErrorMessage(e, fallback: 'Impossible de mettre à jour le profil.'))),
                 );
               }
             }
@@ -736,7 +737,7 @@ class _ChangePinDialogState extends ConsumerState<ChangePinDialog> {
             } catch (e) {
               if (mounted) {
                 ScaffoldMessenger.of(context).showSnackBar(
-                  SnackBar(content: Text('Erreur: $e')),
+                  SnackBar(content: Text(apiErrorMessage(e, fallback: 'Impossible de mettre à jour le PIN.'))),
                 );
               }
             } finally {
