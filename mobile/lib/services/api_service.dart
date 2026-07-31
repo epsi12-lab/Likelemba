@@ -1,31 +1,34 @@
 import 'package:dio/dio.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_secure_storage/flutter_secure_storage.dart';
+import 'package:fluttertoast/fluttertoast.dart';
+import '../utils/router.dart';
 
 /// Configuration de l'API
 class ApiConfig {
   // URL de production sur Render
   static const String baseUrl = 'https://likelemba-7au3.onrender.com';
-  
+
   // Pour l'émulateur Android ou appareil physique en local (développement)
-  // static const String baseUrl = 'http://192.168.1.103:3000'; 
-  // static const String baseUrl = 'http://10.0.2.2:3000'; 
-  
+  // static const String baseUrl = 'http://192.168.1.103:3000';
+  // static const String baseUrl = 'http://10.0.2.2:3000';
+
   static const Duration connectTimeout = Duration(seconds: 30);
   static const Duration receiveTimeout = Duration(seconds: 30);
 }
 
 /// Provider pour le service API
 final apiServiceProvider = Provider<ApiService>((ref) {
-  return ApiService();
+  return ApiService(ref);
 });
 
 /// Service principal pour les appels API
 class ApiService {
   late final Dio _dio;
   final FlutterSecureStorage _storage = const FlutterSecureStorage();
+  final Ref _ref;
 
-  ApiService() {
+  ApiService(this._ref) {
     _dio = Dio(BaseOptions(
       baseUrl: ApiConfig.baseUrl,
       connectTimeout: ApiConfig.connectTimeout,
@@ -46,10 +49,22 @@ class ApiService {
         return handler.next(options);
       },
       onError: (error, handler) {
-        // Gérer les erreurs d'authentification (401)
-        if (error.response?.statusCode == 401) {
-          // TODO: Rediriger vers la page de connexion
+        // Un 401 générique ("Unauthorized", sans message métier) signifie que
+        // le token lui-même est absent/invalide/expiré (rejeté par le garde
+        // JWT avant même d'atteindre le contrôleur) — à distinguer d'un 401
+        // métier (PIN incorrect, identifiants invalides...) qui a son propre
+        // message spécifique et sa propre gestion d'erreur dans chaque écran.
+        final data = error.response?.data;
+        final isSessionExpired = error.response?.statusCode == 401 &&
+            data is Map &&
+            data['message'] == 'Unauthorized';
+
+        if (isSessionExpired) {
+          _storage.delete(key: 'jwt_token');
+          Fluttertoast.showToast(msg: 'Session expirée, veuillez vous reconnecter.');
+          _ref.read(routerProvider).goNamed('login');
         }
+
         return handler.next(error);
       },
     ));
