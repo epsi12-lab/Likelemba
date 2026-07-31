@@ -6,6 +6,7 @@ import '../../services/api_service.dart';
 import '../../providers/user_provider.dart';
 import '../../providers/tontine_provider.dart';
 import '../../utils/api_error.dart';
+import '../../utils/currency.dart';
 
 class HomeScreen extends ConsumerWidget {
   const HomeScreen({super.key});
@@ -172,14 +173,14 @@ class HomeScreen extends ConsumerWidget {
     }
     String formatTotal(Map<String, double> map) {
       if (map.isEmpty) return '---';
-      return map.entries.map((e) => '${e.value} ${e.key}').join('\n');
+      return map.entries.map((e) => formatMoney(e.value, e.key)).join('\n');
     }
     return Row(children: [
       Expanded(child: _buildStatCard(context, icon: Icons.groups, label: 'Tontines', value: '$activeTontinesCount', color: Colors.blue, onTap: () => context.goNamed('tontines'),)),
       const SizedBox(width: 12),
-      Expanded(child: _buildStatCard(context, icon: Icons.payments, label: 'À payer', value: formatTotal(toPayMap), color: Colors.orange, onTap: () {})),
+      Expanded(child: _buildStatCard(context, icon: Icons.payments, label: 'À payer', value: formatTotal(toPayMap), color: Colors.orange, onTap: () => context.goNamed('tontines'))),
       const SizedBox(width: 12),
-      Expanded(child: _buildStatCard(context, icon: Icons.account_balance_wallet, label: 'À recevoir', value: formatTotal(toReceiveMap), color: Colors.green, onTap: () {})),
+      Expanded(child: _buildStatCard(context, icon: Icons.account_balance_wallet, label: 'À recevoir', value: formatTotal(toReceiveMap), color: Colors.green, onTap: () => context.goNamed('tontines'))),
     ]);
   }
 
@@ -310,7 +311,7 @@ class HomeScreen extends ConsumerWidget {
             ),
             title: Text(tontine['name'] as String),
             subtitle: Text(
-              '${tontine['amount_per_member']}${tontine['currency'] == 'CDF' ? ' CDF' : '\$'}/tour • ${tontine['frequency']}',
+              '${formatMoney(tontine['amount_per_member'], tontine['currency'] as String?)}/tour • ${tontine['frequency']}',
             ),
             trailing: const Icon(Icons.chevron_right),
             onTap: () => context.goNamed('tontine-detail', pathParameters: {'id': tontine['id'] as String}),

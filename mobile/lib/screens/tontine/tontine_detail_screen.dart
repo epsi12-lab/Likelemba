@@ -10,6 +10,7 @@ import '../../providers/user_provider.dart';
 import '../../providers/tontine_provider.dart';
 import '../../services/api_service.dart';
 import '../../utils/api_error.dart';
+import '../../utils/currency.dart';
 
 class TontineDetailScreen extends ConsumerWidget {
   final String tontineId;
@@ -138,7 +139,7 @@ class TontineDetailScreen extends ConsumerWidget {
               _buildHeaderStat(
                 context,
                 label: 'Cotisation',
-                value: '${tontine['amount_per_member']}${tontine['currency'] == 'CDF' ? ' CDF' : '\$'}',
+                value: formatMoney(tontine['amount_per_member'], tontine['currency'] as String?),
                 icon: tontine['currency'] == 'CDF' ? Icons.money : Icons.attach_money,
               ),
               _buildHeaderStat(
@@ -193,9 +194,30 @@ class TontineDetailScreen extends ConsumerWidget {
   }
 
   Widget _buildCycleProgress(BuildContext context, Map<String, dynamic> tontine) {
-    final current = tontine['currentCycle'] as int? ?? 1;
-    final total = tontine['totalCycles'] as int? ?? 1;
-    final progress = current / total;
+    final members = (tontine['members'] as List?) ?? [];
+    final cycles = (tontine['cycles'] as List?) ?? [];
+    final total = members.length;
+    final current = cycles.length;
+
+    if (tontine['status'] == 'PENDING' || total == 0) {
+      return Padding(
+        padding: const EdgeInsets.all(16),
+        child: Card(
+          child: Padding(
+            padding: const EdgeInsets.all(16),
+            child: Row(
+              children: [
+                Icon(Icons.hourglass_empty, color: Colors.grey.shade600),
+                const SizedBox(width: 12),
+                const Expanded(child: Text('La rotation démarrera une fois la tontine lancée.')),
+              ],
+            ),
+          ),
+        ),
+      );
+    }
+
+    final progress = (current / total).clamp(0.0, 1.0);
 
     return Padding(
       padding: const EdgeInsets.all(16),
@@ -429,7 +451,6 @@ class TontineDetailScreen extends ConsumerWidget {
     required bool isIncoming,
     String currency = 'USD',
   }) {
-    final currencySymbol = currency == 'CDF' ? ' CDF' : '\$';
     return ListTile(
       leading: CircleAvatar(
         backgroundColor: isIncoming ? Colors.green.shade100 : Colors.red.shade100,
@@ -441,7 +462,7 @@ class TontineDetailScreen extends ConsumerWidget {
       title: Text(type),
       subtitle: Text(date),
       trailing: Text(
-        '${isIncoming ? '+' : '-'}$amount$currencySymbol',
+        formatSignedMoney(amount, currency, isCredit: isIncoming),
         style: TextStyle(
           color: isIncoming ? Colors.green : Colors.red,
           fontWeight: FontWeight.bold,
@@ -587,7 +608,7 @@ class TontineDetailScreen extends ConsumerWidget {
             Text('Vous allez payer votre cotisation pour "${tontine['name']}".'),
             const SizedBox(height: 16),
             Text(
-              '${currency == 'CDF' ? '' : '\$'}${amount.toStringAsFixed(2)}${currency == 'CDF' ? ' CDF' : ''}',
+              formatMoney(amount, currency),
               style: const TextStyle(fontSize: 32, fontWeight: FontWeight.bold),
             ),
             const SizedBox(height: 16),
@@ -1008,8 +1029,9 @@ class CycleDetailsSheet extends StatelessWidget {
       }
     }
 
-    // Frais Likelemba (simulé à 2% si > 5 membres comme dans le backend)
-    final likelembaFee = memberCount > 5 ? fullPot * 0.02 : 0.0;
+    // Frais Likelemba : 2% au-delà de 4 membres (même seuil que le backend,
+    // PaymentsService.FREE_MEMBER_THRESHOLD)
+    final likelembaFee = memberCount > 4 ? fullPot * 0.02 : 0.0;
 
     return DraggableScrollableSheet(
       initialChildSize: 0.6,
@@ -1036,9 +1058,9 @@ class CycleDetailsSheet extends StatelessWidget {
               style: Theme.of(context).textTheme.titleMedium,
             ),
             const SizedBox(height: 12),
-            _buildFinancialRow('Total attendu', '${currency == 'CDF' ? '' : '\$'}${fullPot.toStringAsFixed(2)}${currency == 'CDF' ? ' CDF' : ''}'),
-            _buildFinancialRow('Total collecté', '${currency == 'CDF' ? '' : '\$'}${collected.toStringAsFixed(2)}${currency == 'CDF' ? ' CDF' : ''}'),
-            _buildFinancialRow('Frais Likelemba', '${currency == 'CDF' ? '' : '\$'}${likelembaFee.toStringAsFixed(2)}${currency == 'CDF' ? ' CDF' : ''}'),
+            _buildFinancialRow('Total attendu', formatMoney(fullPot, currency)),
+            _buildFinancialRow('Total collecté', formatMoney(collected, currency)),
+            _buildFinancialRow('Frais Likelemba', formatMoney(likelembaFee, currency)),
             const Divider(height: 32),
             const Text(
               'Note: Le pot sera versé automatiquement une fois que tous les membres auront cotisé.',

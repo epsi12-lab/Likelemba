@@ -4,7 +4,6 @@ import 'package:go_router/go_router.dart';
 import '../screens/auth/login_screen.dart';
 import '../screens/auth/welcome_screen.dart';
 import '../screens/auth/register_screen.dart';
-import '../screens/auth/otp_screen.dart';
 import '../screens/auth/forgot_pin_screen.dart';
 import '../screens/home/home_screen.dart';
 import '../screens/tontine/tontine_list_screen.dart';
@@ -32,14 +31,6 @@ final routerProvider = Provider<GoRouter>((ref) {
         path: '/register',
         name: 'register',
         builder: (context, state) => const RegisterScreen(),
-      ),
-      GoRoute(
-        path: '/otp',
-        name: 'otp',
-        builder: (context, state) {
-          final phoneNumber = state.extra as String? ?? '';
-          return OtpScreen(phoneNumber: phoneNumber);
-        },
       ),
       GoRoute(
         path: '/forgot-pin',
