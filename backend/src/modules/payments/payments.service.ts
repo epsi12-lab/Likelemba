@@ -60,6 +60,15 @@ export class PaymentsService {
       throw new ForbiddenException("Vous n'êtes pas membre de cette tontine");
     }
 
+    // Le bénéficiaire du cycle ne cotise pas à son propre tour : le montant
+    // à verser au bénéficiaire (calculé plus bas dans initiatePayout) doit
+    // toujours rester exactement la somme des cotisations des AUTRES
+    // membres, jamais une auto-cotisation qui gonflerait artificiellement
+    // le pot qu'il reçoit lui-même.
+    if (cycle.beneficiary_id === userId) {
+      throw new BadRequestException('Le bénéficiaire du cycle ne cotise pas pour son propre tour');
+    }
+
     // Le montant doit correspondre exactement à la cotisation attendue
     const expectedAmount = Number(cycle.tontine.amount_per_member);
     if (Number(amount) !== expectedAmount) {
