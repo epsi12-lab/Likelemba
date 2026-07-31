@@ -83,6 +83,11 @@ export class Tontine {
   @Column({ unique: true, nullable: true })
   invite_code: string;
 
+  // Le code expire pour éviter qu'un lien/QR partagé il y a des mois reste
+  // utilisable indéfiniment ; régénérable par l'admin (voir regenerateInviteCode).
+  @Column({ type: 'timestamp', nullable: true })
+  invite_code_expires_at: Date | null;
+
   @CreateDateColumn()
   created_at: Date;
 

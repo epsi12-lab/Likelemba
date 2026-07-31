@@ -220,8 +220,10 @@ describe('Likelemba Alpha Simulation (e2e)', () => {
   });
 
   it('6. Vérification et Versement du pot (Payout) avec commission de 2%', async () => {
-    // User One est le bénéficiaire (position 1). Le montant total, le nombre
-    // de membres et le numéro de destination sont désormais recalculés
+    // En ordre FIXE, l'administrateur (User One, position 1) passe toujours
+    // en dernier pour la crédibilité du groupe : le premier cycle désigne
+    // donc User Two (premier non-admin par position). Le montant total, le
+    // nombre de membres et le numéro de destination sont désormais recalculés
     // côté serveur à partir de l'état réel en base (6 membres, 6 cotisations
     // de 100$ confirmées SUCCESS) — le client ne fournit plus que le PIN.
     const expectedCommission = 12; // 600 * 0.02
@@ -248,7 +250,7 @@ describe('Likelemba Alpha Simulation (e2e)', () => {
     expect(parseFloat(response.body.transaction.amount)).toBe(expectedNet);
   });
 
-  it('6a. Le cycle suivant est créé automatiquement pour le membre en position 2', async () => {
+  it('6a. Le cycle suivant est créé automatiquement pour le prochain non-admin dans l\'ordre (admin en dernier)', async () => {
     const response = await request(app.getHttpServer())
       .get(`/tontines/${tontineId}`)
       .set('Authorization', `Bearer ${tokens[0]}`)
@@ -261,7 +263,7 @@ describe('Likelemba Alpha Simulation (e2e)', () => {
     expect(paidCycle?.status).toBe('PAID');
     expect(nextCycle).toBeDefined();
     expect(nextCycle?.status).toBe('ACTIVE');
-    expect(nextCycle?.beneficiary_id).toBe(userIds[1]); // User Two, position 2
+    expect(nextCycle?.beneficiary_id).toBe(userIds[2]); // User Three, position 3 (Two vient d'être servi, One/admin passe en dernier)
   });
 
   it("6b. Un versement déjà effectué ne peut pas être rejoué sur le même cycle", async () => {

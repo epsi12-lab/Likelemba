@@ -496,9 +496,10 @@ class CGUDialogContent extends StatelessWidget {
           crossAxisAlignment: CrossAxisAlignment.start,
           children: [
             const Text(
-              'Likelemba agit en tant que facilitateur technologique. '
-              'Les tontines sont gérées par les membres eux-mêmes. '
-              'Une commission de 2% est prélevée sur le pot final pour les groupes de 6 membres et plus.',
+              'Likelemba agit en tant que prestataire technique, pas une banque ni un émetteur de monnaie électronique. '
+              'Les tontines sont gérées par les membres eux-mêmes, qui restent responsables de leurs engagements. '
+              'Le service est gratuit pour les groupes de 4 membres ou moins ; '
+              'une commission de 2% est prélevée sur le pot au moment du versement pour les groupes de 5 membres ou plus.',
               style: TextStyle(fontSize: 14),
             ),
             const SizedBox(height: 20),

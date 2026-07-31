@@ -1,21 +1,27 @@
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import '../services/api_service.dart';
 
+// autoDispose : sans ça, le profil/les tontines d'un compte restaient en
+// cache après une déconnexion/reconnexion sous un autre compte (l'écran
+// affichait les anciennes données jusqu'à un refresh manuel). En autoDispose,
+// le cache est jeté dès que plus aucun écran ne l'observe (ex: on quitte le
+// profil pour se déconnecter) et redemandé au serveur à la prochaine visite.
+
 /// Provider pour le profil de l'utilisateur connecté
-final userProfileProvider = FutureProvider<Map<String, dynamic>>((ref) async {
+final userProfileProvider = FutureProvider.autoDispose<Map<String, dynamic>>((ref) async {
   final apiService = ref.read(apiServiceProvider);
   return apiService.getProfile();
 });
 
 /// Provider pour la liste des tontines de l'utilisateur
-final userTontinesProvider = FutureProvider<List<dynamic>>((ref) async {
+final userTontinesProvider = FutureProvider.autoDispose<List<dynamic>>((ref) async {
   final apiService = ref.read(apiServiceProvider);
   return apiService.getTontines();
 });
 
 /// Provider pour l'historique filtré par année (archivage)
 final transactionsByYearProvider =
-    FutureProvider.family<Map<String, dynamic>, int?>((ref, year) async {
+    FutureProvider.autoDispose.family<Map<String, dynamic>, int?>((ref, year) async {
   final apiService = ref.read(apiServiceProvider);
   return apiService.getTransactionsFiltered(year: year, limit: 100);
 });

@@ -77,6 +77,13 @@ class _TontineListScreenState extends ConsumerState<TontineListScreen>
         ],
         bottom: TabBar(
           controller: _tabController,
+          // Sans ces couleurs explicites, le texte des onglets hérite d'une
+          // teinte proche du fond vert de l'AppBar et devient quasi invisible
+          // (onglet sélectionné carrément blanc-sur-blanc) : signalé comme
+          // "le fond vert qui les cache".
+          labelColor: Colors.white,
+          unselectedLabelColor: Colors.white70,
+          indicatorColor: Colors.white,
           tabs: const [
             Tab(text: 'En cours'),
             Tab(text: 'Terminées'),

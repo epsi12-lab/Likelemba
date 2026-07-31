@@ -164,7 +164,7 @@ class PdfService {
               pw.SizedBox(height: 15),
               _buildReceiptRow('Réf. Likelemba', transactionId),
               _buildReceiptRow('Type', type),
-              _buildReceiptRow('Client', userName),
+              _buildReceiptRow('Membre', userName),
               _buildReceiptRow('Numéro', phoneNumber),
               _buildReceiptRow('Description', description),
               pw.SizedBox(height: 15),

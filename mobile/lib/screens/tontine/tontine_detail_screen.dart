@@ -85,19 +85,41 @@ class TontineDetailScreen extends ConsumerWidget {
         data: (tontine) {
           final members = (tontine['members'] as List? ?? []);
           final isCreator = tontine['creator_id'] == userProfile?['id'];
+          final activeCycle = (tontine['cycles'] as List?)?.firstWhere(
+            (c) => c['status'] == 'ACTIVE',
+            orElse: () => null,
+          ) as Map<String, dynamic>?;
+          final transactions = (tontine['transactions'] as List? ?? []);
+          final paidUserIds = activeCycle == null
+              ? <String>{}
+              : transactions
+                  .where((tx) =>
+                      tx['cycle_id'] == activeCycle['id'] &&
+                      tx['type'] == 'CONTRIBUTION' &&
+                      tx['status'] != 'FAILED')
+                  .map((tx) => tx['user_id'] as String)
+                  .toSet();
           return SingleChildScrollView(
             child: Column(
               crossAxisAlignment: CrossAxisAlignment.start,
               children: [
                 // En-tête avec infos principales
                 _buildHeader(context, tontine),
-                
+
                 // Progression du cycle (Placeholder car besoin d'endpoint cycles)
                 _buildCycleProgress(context, tontine),
-                
+
                 // Liste des membres
-                _buildMembersList(context, members, tontineId: tontineId, ref: ref, isCreator: isCreator),
-                
+                _buildMembersList(
+                  context,
+                  members,
+                  tontineId: tontineId,
+                  ref: ref,
+                  isCreator: isCreator,
+                  activeCycle: activeCycle,
+                  paidUserIds: paidUserIds,
+                ),
+
                 // Historique des transactions (Placeholder)
                 _buildTransactionHistory(context, tontine),
               ],
@@ -264,7 +286,15 @@ class TontineDetailScreen extends ConsumerWidget {
     );
   }
 
-  Widget _buildMembersList(BuildContext context, List<dynamic> members, {String? tontineId, WidgetRef? ref, bool isCreator = false}) {
+  Widget _buildMembersList(
+    BuildContext context,
+    List<dynamic> members, {
+    String? tontineId,
+    WidgetRef? ref,
+    bool isCreator = false,
+    Map<String, dynamic>? activeCycle,
+    Set<String> paidUserIds = const {},
+  }) {
     return Padding(
       padding: const EdgeInsets.symmetric(horizontal: 16),
       child: Column(
@@ -275,19 +305,55 @@ class TontineDetailScreen extends ConsumerWidget {
             style: Theme.of(context).textTheme.titleMedium,
           ),
           const SizedBox(height: 12),
-          ...members.map((member) => _buildMemberTile(context, member as Map<String, dynamic>, tontineId: tontineId, ref: ref, isCreator: isCreator)),
+          ...members.map((member) => _buildMemberTile(
+                context,
+                member as Map<String, dynamic>,
+                tontineId: tontineId,
+                ref: ref,
+                isCreator: isCreator,
+                activeCycle: activeCycle,
+                hasPaid: paidUserIds.contains(member['user_id']),
+              )),
         ],
       ),
     );
   }
 
-  Widget _buildMemberTile(BuildContext context, Map<String, dynamic> membership, {String? tontineId, WidgetRef? ref, bool isCreator = false}) {
+  Widget _buildMemberTile(
+    BuildContext context,
+    Map<String, dynamic> membership, {
+    String? tontineId,
+    WidgetRef? ref,
+    bool isCreator = false,
+    Map<String, dynamic>? activeCycle,
+    bool hasPaid = false,
+  }) {
     final user = membership['user'] as Map<String, dynamic>?;
     final name = user?['full_name'] ?? 'Inconnu';
     final position = membership['position'] ?? 0;
     final role = membership['role'] as String;
     final isActive = membership['is_active'] ?? true;
     final photoUrl = user?['profile_photo_url'] as String?;
+    final isBeneficiary = activeCycle != null && activeCycle['beneficiary']?['id'] == membership['user_id'];
+
+    String statusLabel;
+    Color statusColor;
+    if (!isActive) {
+      statusLabel = 'Désactivé';
+      statusColor = Colors.grey;
+    } else if (activeCycle == null) {
+      statusLabel = 'Membre actif';
+      statusColor = Colors.green;
+    } else if (isBeneficiary) {
+      statusLabel = 'Bénéficiaire de ce cycle';
+      statusColor = Colors.amber.shade800;
+    } else if (hasPaid) {
+      statusLabel = 'A cotisé ✓';
+      statusColor = Colors.green;
+    } else {
+      statusLabel = 'En attente de cotisation';
+      statusColor = Colors.orange;
+    }
 
     return Card(
       margin: const EdgeInsets.only(bottom: 8),
@@ -328,13 +394,8 @@ class TontineDetailScreen extends ConsumerWidget {
             ],
           ],
         ),
-        subtitle: Text(
-          isActive ? 'Membre actif' : 'Désactivé',
-          style: TextStyle(
-            color: isActive ? Colors.green : Colors.grey,
-          ),
-        ),
-        trailing: (tontineId != null && ref != null && role != 'ADMIN' && isCreator) 
+        subtitle: Text(statusLabel, style: TextStyle(color: statusColor)),
+        trailing: (tontineId != null && ref != null && role != 'ADMIN' && isCreator)
           ? IconButton(
               icon: const Icon(Icons.person_remove, color: Colors.red, size: 20),
               onPressed: () => _showRemoveMemberDialog(context, ref!, tontineId!, user?['id'], name),
@@ -477,10 +538,28 @@ class TontineDetailScreen extends ConsumerWidget {
     final isPending = status == 'PENDING';
     final userProfile = ref.read(userProfileProvider).value;
     final isCreator = tontine['creator_id'] == userProfile?['id'];
-    
+
     // Récupérer le cycle actif
     final activeCycle = (tontine['cycles'] as List?)?.firstWhere((c) => c['status'] == 'ACTIVE', orElse: () => null);
     final isBeneficiary = activeCycle != null && activeCycle['beneficiary']?['id'] == userProfile?['id'];
+
+    final transactions = (tontine['transactions'] as List? ?? []);
+    final memberCount = (tontine['members'] as List? ?? []).length;
+    final expectedContributors = (memberCount - 1).clamp(0, memberCount);
+    int contributorsPaid = 0;
+    bool currentUserPaid = false;
+    if (activeCycle != null) {
+      final successfulPayers = transactions
+          .where((tx) =>
+              tx['cycle_id'] == activeCycle['id'] &&
+              tx['type'] == 'CONTRIBUTION' &&
+              tx['status'] != 'FAILED')
+          .map((tx) => tx['user_id'])
+          .toSet();
+      contributorsPaid = successfulPayers.length;
+      currentUserPaid = successfulPayers.contains(userProfile?['id']);
+    }
+    final allContributorsPaid = contributorsPaid >= expectedContributors;
 
     return Container(
       padding: const EdgeInsets.all(16),
@@ -534,25 +613,70 @@ class TontineDetailScreen extends ConsumerWidget {
                             ),
                             child: const Text("Vous êtes le bénéficiaire 🎉", textAlign: TextAlign.center, style: TextStyle(color: Colors.green, fontWeight: FontWeight.bold))
                           )
-                        : ElevatedButton.icon(
-                            onPressed: () => _showPaymentDialog(context, tontine),
-                            icon: const Icon(Icons.payment),
-                            label: const Text('Payer ma cotisation'),
-                          )
+                        : currentUserPaid
+                            ? Container(
+                                padding: const EdgeInsets.all(12),
+                                decoration: BoxDecoration(
+                                  color: Colors.green.shade50,
+                                  borderRadius: BorderRadius.circular(8),
+                                  border: Border.all(color: Colors.green.shade200),
+                                ),
+                                child: const Text('Cotisation déjà versée ✓', textAlign: TextAlign.center, style: TextStyle(color: Colors.green, fontWeight: FontWeight.bold)),
+                              )
+                            : ElevatedButton.icon(
+                                onPressed: () => _showPaymentDialog(context, tontine),
+                                icon: const Icon(Icons.payment),
+                                label: const Text('Payer ma cotisation'),
+                              )
                       ),
               ),
             ],
           ),
           if (!isPending && isCreator && activeCycle != null) ...[
             const SizedBox(height: 12),
-            SizedBox(
-              width: double.infinity,
-              child: OutlinedButton.icon(
-                onPressed: () => _showPayoutDialog(context, tontine, activeCycle as Map<String, dynamic>),
-                icon: const Icon(Icons.account_balance_wallet),
-                label: const Text('Verser le pot au bénéficiaire'),
+            if (allContributorsPaid)
+              SizedBox(
+                width: double.infinity,
+                child: OutlinedButton.icon(
+                  onPressed: () => _showPayoutDialog(context, tontine, activeCycle as Map<String, dynamic>),
+                  icon: const Icon(Icons.account_balance_wallet),
+                  label: const Text('Verser le pot au bénéficiaire'),
+                ),
+              )
+            else
+              Container(
+                width: double.infinity,
+                padding: const EdgeInsets.all(12),
+                decoration: BoxDecoration(
+                  color: Colors.orange.shade50,
+                  borderRadius: BorderRadius.circular(8),
+                  border: Border.all(color: Colors.orange.shade200),
+                ),
+                child: Column(
+                  crossAxisAlignment: CrossAxisAlignment.start,
+                  children: [
+                    Text(
+                      'En attente des cotisations ($contributorsPaid/$expectedContributors membres)',
+                      style: TextStyle(color: Colors.orange.shade800, fontWeight: FontWeight.bold),
+                    ),
+                    const SizedBox(height: 8),
+                    ClipRRect(
+                      borderRadius: BorderRadius.circular(6),
+                      child: LinearProgressIndicator(
+                        value: expectedContributors == 0 ? 1.0 : contributorsPaid / expectedContributors,
+                        minHeight: 8,
+                        backgroundColor: Colors.orange.shade100,
+                        valueColor: AlwaysStoppedAnimation<Color>(Colors.orange.shade700),
+                      ),
+                    ),
+                    const SizedBox(height: 4),
+                    Text(
+                      'Le versement au bénéficiaire sera possible une fois que tous les membres auront cotisé.',
+                      style: TextStyle(color: Colors.orange.shade800, fontSize: 12),
+                    ),
+                  ],
+                ),
               ),
-            ),
           ],
         ],
       ),
@@ -560,36 +684,10 @@ class TontineDetailScreen extends ConsumerWidget {
   }
 
   void _showStartTontineDialog(BuildContext context, Map<String, dynamic> tontine) {
-    showDialog(
+    showModalBottomSheet(
       context: context,
-      builder: (dialogContext) => AlertDialog(
-        title: const Text('Démarrer la tontine'),
-        content: Text('Voulez-vous vraiment démarrer la tontine "${tontine['name']}" ? Cela créera le premier cycle.'),
-        actions: [
-          TextButton(onPressed: () => Navigator.pop(dialogContext), child: const Text('Annuler')),
-          Consumer(
-            builder: (context, ref, _) => ElevatedButton(
-              onPressed: () async {
-                try {
-                  await ref.read(apiServiceProvider).startTontine(tontine['id']);
-                  if (context.mounted) {
-                    Navigator.pop(dialogContext);
-                    ref.refresh(tontineDetailsProvider(tontine['id']));
-                    ScaffoldMessenger.of(context).showSnackBar(const SnackBar(content: Text('Tontine démarrée !')));
-                  }
-                } catch (e) {
-                  if (context.mounted) {
-                    ScaffoldMessenger.of(context).showSnackBar(
-                      SnackBar(content: Text(apiErrorMessage(e, fallback: 'Impossible de démarrer la tontine.'))),
-                    );
-                  }
-                }
-              },
-              child: const Text('Confirmer'),
-            ),
-          ),
-        ],
-      ),
+      isScrollControlled: true,
+      builder: (context) => PreStartCheckSheet(tontine: tontine),
     );
   }
 
@@ -788,6 +886,157 @@ class TontineDetailScreen extends ConsumerWidget {
   }
 }
 
+/// Bilan des membres (score de confiance) affiché à l'admin juste avant de
+/// démarrer la tontine, avec la possibilité de retirer un membre en qui il
+/// n'a pas confiance avant que la rotation ne commence.
+class PreStartCheckSheet extends ConsumerWidget {
+  final Map<String, dynamic> tontine;
+  const PreStartCheckSheet({super.key, required this.tontine});
+
+  Color _scoreColor(num score) {
+    if (score >= 80) return Colors.green;
+    if (score >= 60) return Colors.orange;
+    return Colors.red;
+  }
+
+  @override
+  Widget build(BuildContext context, WidgetRef ref) {
+    final members = (tontine['members'] as List? ?? []).cast<Map<String, dynamic>>();
+
+    return DraggableScrollableSheet(
+      initialChildSize: 0.7,
+      minChildSize: 0.4,
+      maxChildSize: 0.9,
+      expand: false,
+      builder: (context, scrollController) => Padding(
+        padding: const EdgeInsets.all(20),
+        child: Column(
+          crossAxisAlignment: CrossAxisAlignment.start,
+          children: [
+            Text('Vérifier les membres avant de démarrer', style: Theme.of(context).textTheme.titleLarge),
+            const SizedBox(height: 4),
+            Text(
+              'Consultez le score de confiance de chacun. Vous pouvez encore retirer un membre maintenant ; ce sera impossible une fois la rotation lancée.',
+              style: Theme.of(context).textTheme.bodySmall,
+            ),
+            const SizedBox(height: 12),
+            Expanded(
+              child: ListView.separated(
+                controller: scrollController,
+                itemCount: members.length,
+                separatorBuilder: (_, __) => const Divider(height: 1),
+                itemBuilder: (context, index) {
+                  final membership = members[index];
+                  final user = membership['user'] as Map<String, dynamic>?;
+                  final name = user?['full_name'] ?? 'Inconnu';
+                  final role = membership['role'] as String;
+                  final score = (user?['trust_score'] as num?) ?? 100;
+                  return ListTile(
+                    leading: CircleAvatar(
+                      backgroundColor: _scoreColor(score).withAlpha(26),
+                      child: Text('${score.toInt()}', style: TextStyle(color: _scoreColor(score), fontWeight: FontWeight.bold, fontSize: 12)),
+                    ),
+                    title: Text(name),
+                    subtitle: Text(role == 'ADMIN' ? 'Administrateur' : 'Score de confiance : ${score.toInt()}%'),
+                    trailing: role != 'ADMIN'
+                        ? IconButton(
+                            icon: const Icon(Icons.person_remove, color: Colors.red, size: 20),
+                            onPressed: () {
+                              Navigator.pop(context);
+                              _confirmRemoveBeforeStart(context, ref, tontine['id'], user?['id'], name);
+                            },
+                          )
+                        : null,
+                  );
+                },
+              ),
+            ),
+            const SizedBox(height: 12),
+            SizedBox(
+              width: double.infinity,
+              child: ElevatedButton.icon(
+                onPressed: () => _confirmStart(context, ref, tontine),
+                icon: const Icon(Icons.play_arrow),
+                label: const Text('Tout est en ordre, démarrer la tontine'),
+                style: ElevatedButton.styleFrom(backgroundColor: Colors.green, foregroundColor: Colors.white, padding: const EdgeInsets.symmetric(vertical: 14)),
+              ),
+            ),
+          ],
+        ),
+      ),
+    );
+  }
+
+  void _confirmRemoveBeforeStart(BuildContext context, WidgetRef ref, String tontineId, String? memberId, String name) {
+    if (memberId == null) return;
+    showDialog(
+      context: context,
+      builder: (dialogContext) => AlertDialog(
+        title: const Text('Retirer un membre'),
+        content: Text('Voulez-vous vraiment retirer $name de cette tontine avant de démarrer ?'),
+        actions: [
+          TextButton(onPressed: () => Navigator.pop(dialogContext), child: const Text('Annuler')),
+          ElevatedButton(
+            onPressed: () async {
+              try {
+                await ref.read(apiServiceProvider).removeMember(tontineId, memberId);
+                if (dialogContext.mounted) {
+                  Navigator.pop(dialogContext);
+                  ref.refresh(tontineDetailsProvider(tontineId));
+                  ScaffoldMessenger.of(context).showSnackBar(SnackBar(content: Text('$name a été retiré.')));
+                }
+              } catch (e) {
+                if (dialogContext.mounted) {
+                  Navigator.pop(dialogContext);
+                  ScaffoldMessenger.of(context).showSnackBar(
+                    SnackBar(content: Text(apiErrorMessage(e, fallback: 'Impossible de retirer ce membre.'))),
+                  );
+                }
+              }
+            },
+            style: ElevatedButton.styleFrom(backgroundColor: Colors.red),
+            child: const Text('Retirer'),
+          ),
+        ],
+      ),
+    );
+  }
+
+  void _confirmStart(BuildContext context, WidgetRef ref, Map<String, dynamic> tontine) {
+    showDialog(
+      context: context,
+      builder: (dialogContext) => AlertDialog(
+        title: const Text('Démarrer la tontine'),
+        content: Text('Voulez-vous vraiment démarrer la tontine "${tontine['name']}" ? Cela créera le premier cycle et l\'ordre des membres ne pourra plus être modifié.'),
+        actions: [
+          TextButton(onPressed: () => Navigator.pop(dialogContext), child: const Text('Annuler')),
+          ElevatedButton(
+            onPressed: () async {
+              try {
+                await ref.read(apiServiceProvider).startTontine(tontine['id']);
+                if (dialogContext.mounted) {
+                  Navigator.pop(dialogContext);
+                  if (context.mounted) Navigator.pop(context);
+                  ref.refresh(tontineDetailsProvider(tontine['id']));
+                  ScaffoldMessenger.of(context).showSnackBar(const SnackBar(content: Text('Tontine démarrée !')));
+                }
+              } catch (e) {
+                if (dialogContext.mounted) {
+                  Navigator.pop(dialogContext);
+                  ScaffoldMessenger.of(context).showSnackBar(
+                    SnackBar(content: Text(apiErrorMessage(e, fallback: 'Impossible de démarrer la tontine.'))),
+                  );
+                }
+              }
+            },
+            child: const Text('Confirmer'),
+          ),
+        ],
+      ),
+    );
+  }
+}
+
 class TontineSettingsSheet extends ConsumerWidget {
   final Map<String, dynamic> tontine;
   final bool isCreator;
@@ -846,18 +1095,27 @@ class TontineSettingsSheet extends ConsumerWidget {
                 },
               ),
             ),
-            ListTile(
-              leading: const Icon(Icons.edit),
-              title: const Text('Modifier les informations'),
-              onTap: () {
-                Navigator.pop(context);
-                showDialog(
-                  context: context,
-                  builder: (context) => EditTontineDialog(tontine: tontine),
-                );
-              },
-            ),
             if (isCreator) ...[
+              ListTile(
+                leading: const Icon(Icons.edit),
+                title: const Text('Modifier les informations'),
+                onTap: () {
+                  Navigator.pop(context);
+                  showDialog(
+                    context: context,
+                    builder: (context) => EditTontineDialog(tontine: tontine),
+                  );
+                },
+              ),
+              ListTile(
+                leading: const Icon(Icons.qr_code_2),
+                title: const Text('Régénérer le code d\'invitation'),
+                subtitle: const Text('Invalide immédiatement l\'ancien code/lien', style: TextStyle(fontSize: 12)),
+                onTap: () {
+                  Navigator.pop(context);
+                  _showRegenerateInviteDialog(context, ref, tontine);
+                },
+              ),
               ListTile(
                 leading: const Icon(Icons.person_remove, color: Colors.red),
                 title: const Text('Gérer les membres', style: TextStyle(color: Colors.red)),
@@ -880,9 +1138,97 @@ class TontineSettingsSheet extends ConsumerWidget {
                   }
                 },
               ),
+            ] else ...[
+              ListTile(
+                leading: const Icon(Icons.exit_to_app, color: Colors.red),
+                title: const Text('Quitter la tontine', style: TextStyle(color: Colors.red)),
+                onTap: () {
+                  Navigator.pop(context);
+                  _showLeaveTontineDialog(context, ref, tontine);
+                },
+              ),
             ],
           ],
         ),
+      ),
+    );
+  }
+
+  void _showRegenerateInviteDialog(BuildContext context, WidgetRef ref, Map<String, dynamic> tontine) {
+    showDialog(
+      context: context,
+      builder: (dialogContext) => AlertDialog(
+        title: const Text('Régénérer le code d\'invitation'),
+        content: const Text(
+          'L\'ancien code et QR code cesseront immédiatement de fonctionner. '
+          'Vous devrez repartager le nouveau code aux futurs membres.',
+        ),
+        actions: [
+          TextButton(onPressed: () => Navigator.pop(dialogContext), child: const Text('Annuler')),
+          ElevatedButton(
+            onPressed: () async {
+              try {
+                await ref.read(apiServiceProvider).regenerateInviteCode(tontine['id']);
+                if (dialogContext.mounted) {
+                  Navigator.pop(dialogContext);
+                  ref.refresh(tontineDetailsProvider(tontine['id']));
+                  ScaffoldMessenger.of(context).showSnackBar(
+                    const SnackBar(content: Text('Nouveau code d\'invitation généré.')),
+                  );
+                }
+              } catch (e) {
+                if (dialogContext.mounted) {
+                  Navigator.pop(dialogContext);
+                  ScaffoldMessenger.of(context).showSnackBar(
+                    SnackBar(content: Text(apiErrorMessage(e, fallback: 'Impossible de régénérer le code.'))),
+                  );
+                }
+              }
+            },
+            child: const Text('Régénérer'),
+          ),
+        ],
+      ),
+    );
+  }
+
+  void _showLeaveTontineDialog(BuildContext context, WidgetRef ref, Map<String, dynamic> tontine) {
+    showDialog(
+      context: context,
+      builder: (dialogContext) => AlertDialog(
+        title: const Text('Quitter la tontine'),
+        content: Text(
+          'Voulez-vous vraiment quitter "${tontine['name']}" ? '
+          'Si un cycle est en cours, vous devez déjà avoir cotisé et ne pas être le bénéficiaire actuel pour pouvoir partir.',
+        ),
+        actions: [
+          TextButton(onPressed: () => Navigator.pop(dialogContext), child: const Text('Annuler')),
+          ElevatedButton(
+            onPressed: () async {
+              try {
+                await ref.read(apiServiceProvider).leaveTontine(tontine['id']);
+                if (dialogContext.mounted) {
+                  Navigator.pop(dialogContext);
+                  ref.invalidate(userTontinesProvider);
+                  ref.invalidate(tontineListProvider);
+                  ScaffoldMessenger.of(context).showSnackBar(
+                    const SnackBar(content: Text('Vous avez quitté la tontine.')),
+                  );
+                  if (context.mounted) context.goNamed('home');
+                }
+              } catch (e) {
+                if (dialogContext.mounted) {
+                  Navigator.pop(dialogContext);
+                  ScaffoldMessenger.of(context).showSnackBar(
+                    SnackBar(content: Text(apiErrorMessage(e, fallback: 'Impossible de quitter cette tontine.'))),
+                  );
+                }
+              }
+            },
+            style: ElevatedButton.styleFrom(backgroundColor: Colors.red),
+            child: const Text('Quitter'),
+          ),
+        ],
       ),
     );
   }

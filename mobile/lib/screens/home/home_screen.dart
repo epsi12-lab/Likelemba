@@ -373,9 +373,21 @@ class _JoinTontineDialogState extends ConsumerState<JoinTontineDialog> {
         ),
         ElevatedButton(
           onPressed: _isLoading ? null : () async {
+            final code = _codeController.text.trim();
+            if (code.isEmpty) return;
             setState(() => _isLoading = true);
             try {
-              await ref.read(apiServiceProvider).joinTontine(_codeController.text);
+              // On récupère d'abord un aperçu de la tontine visée pour que
+              // l'utilisateur confirme en connaissance de cause (nom, montant)
+              // avant d'envoyer réellement la demande d'adhésion — évite de
+              // rejoindre le mauvais groupe sur une simple faute de frappe.
+              final preview = await ref.read(apiServiceProvider).previewTontineByCode(code);
+              if (mounted) {
+                final confirmed = await _showJoinConfirmation(context, preview);
+                if (confirmed != true) return;
+              }
+
+              await ref.read(apiServiceProvider).joinTontine(code);
               if (mounted) {
                 Navigator.pop(context);
                 ref.invalidate(userTontinesProvider);
@@ -397,6 +409,32 @@ class _JoinTontineDialogState extends ConsumerState<JoinTontineDialog> {
           child: _isLoading ? const SizedBox(width: 20, height: 20, child: CircularProgressIndicator(strokeWidth: 2)) : const Text('Rejoindre'),
         ),
       ],
+    );
+  }
+
+  Future<bool?> _showJoinConfirmation(BuildContext context, Map<String, dynamic> preview) {
+    final amount = formatMoney(preview['amount_per_member'], preview['currency'] as String?);
+    return showDialog<bool>(
+      context: context,
+      builder: (context) => AlertDialog(
+        title: const Text('Confirmer l\'adhésion'),
+        content: Column(
+          mainAxisSize: MainAxisSize.min,
+          crossAxisAlignment: CrossAxisAlignment.start,
+          children: [
+            Text('Vous allez rejoindre :', style: Theme.of(context).textTheme.bodyMedium),
+            const SizedBox(height: 8),
+            Text(preview['name'] as String? ?? 'Tontine', style: Theme.of(context).textTheme.titleMedium?.copyWith(fontWeight: FontWeight.bold)),
+            const SizedBox(height: 8),
+            Text('Cotisation : $amount (${preview['frequency']})'),
+            Text('Membres actuels : ${preview['member_count']}'),
+          ],
+        ),
+        actions: [
+          TextButton(onPressed: () => Navigator.pop(context, false), child: const Text('Annuler')),
+          ElevatedButton(onPressed: () => Navigator.pop(context, true), child: const Text('Confirmer')),
+        ],
+      ),
     );
   }
 }
