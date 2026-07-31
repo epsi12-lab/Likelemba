@@ -813,9 +813,16 @@ class _TransactionHistoryScreenState extends ConsumerState<TransactionHistoryScr
   }
 
   static String _txTitle(dynamic tx) {
-    return tx['type'] == 'CONTRIBUTION'
-        ? 'Cotisation - ${tx['cycle']?['tontine']?['name'] ?? 'Tontine'}'
-        : 'Versement Pot - ${tx['cycle']?['tontine']?['name'] ?? 'Tontine'}';
+    final tontineName = tx['cycle']?['tontine']?['name'] ?? 'Tontine';
+    switch (tx['type']) {
+      case 'CONTRIBUTION':
+        return 'Cotisation - $tontineName';
+      case 'FEE':
+        return 'Frais de service - $tontineName';
+      case 'PAYOUT':
+      default:
+        return 'Versement Pot - $tontineName';
+    }
   }
 
   List _filterBySearch(List transactions) {

@@ -143,14 +143,34 @@ Suivre le même pattern Strategy que les paiements (`IPaymentProvider`) :
    écouter les messages foreground/background, remplacer le
    `NotificationService` mort par l'écoute FCM réelle.
 
-#### C. Validation du numéro de téléphone (indépendant, pas de compte externe requis)
+#### C. Validation du numéro de téléphone ✅ (Fait)
 
-Le backend valide déjà correctement (`@IsPhoneNumber('CD')` sur
-`RegisterDto`). Côté mobile, `register_screen.dart` et les écrans
-similaires ne vérifient que `longueur >= 9`, sans validation de format —
-un numéro invalide n'est rejeté qu'au retour du serveur. À corriger avec un
-vrai validateur de format RDC côté client (retour immédiat à la saisie),
-indépendamment du choix SMS/WhatsApp ci-dessus.
+`mobile/lib/utils/phone_validator.dart` applique désormais un vrai format
+RDC (`+243` + 9 chiffres) côté client, sur les trois écrans concernés
+(connexion, inscription, demande de réinitialisation du PIN).
+
+#### D. Éléments d'UI déjà en place mais désactivés en attendant A/B
+
+Trouvés en auditant la cohérence des écrans : ces éléments d'interface
+existent déjà mais ne font rien tant que A (SMS/WhatsApp) ou un service de
+stockage de fichiers ne sont pas branchés. Pas de valeur à les construire
+avant, ils sont donc rattachés ici plutôt que traités isolément :
+
+- **Interrupteurs SMS/Push** (`NotificationSettingsDialog`, profil) : état
+  purement local, non persisté, se réinitialise à chaque ouverture.
+  Persister une vraie préférence n'a de sens qu'une fois qu'il existe un
+  canal réel à activer/désactiver.
+- **Écran "Notifications"** (cloche, accueil) : liste vide en dur. À
+  concevoir en même temps que A/B — soit comme flux d'évènements internes
+  (cotisation reçue, retard...), soit comme miroir des envois SMS/push
+  réels, selon ce qui sera décidé à ce moment-là.
+- **Upload de photo de profil réel** (`_pickAndUploadImage`, profil) :
+  actuellement, la photo choisie par l'utilisateur est ignorée et une URL
+  factice (`ui-avatars.com/...&name=User`) est enregistrée à la place —
+  l'app affiche "Photo mise à jour" sans avoir rien uploadé. Nécessite un
+  service de stockage de fichiers (S3, Cloudinary, ou équivalent) + un
+  endpoint backend multipart pour recevoir l'upload ; compte externe à
+  ouvrir, comme pour FlexPay/Africa's Talking/Firebase.
 
 ## 6. Gestion Avancée de l'Historique & Scalabilité ✅ (Terminée)
 Objectif : Gérer efficacement un grand nombre de tontines et l'archivage.

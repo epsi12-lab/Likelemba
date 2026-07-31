@@ -6,11 +6,12 @@ import { Cycle } from '../../common/entities/cycle.entity';
 import { Tontine } from '../../common/entities/tontine.entity';
 import { Membership } from '../../common/entities/membership.entity';
 import { Transaction } from '../../common/entities/transaction.entity';
+import { User } from '../../common/entities/user.entity';
 import { AuthModule } from '../auth/auth.module';
 
 @Module({
   imports: [
-    TypeOrmModule.forFeature([Cycle, Tontine, Membership, Transaction]),
+    TypeOrmModule.forFeature([Cycle, Tontine, Membership, Transaction, User]),
     forwardRef(() => AuthModule),
   ],
   controllers: [CyclesController],

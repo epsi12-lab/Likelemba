@@ -4,9 +4,13 @@ import { Repository } from 'typeorm';
 import { Cycle, CycleStatus } from '../../common/entities/cycle.entity';
 import { Tontine, TontineStatus, SelectionMethod } from '../../common/entities/tontine.entity';
 import { Membership, MembershipRole } from '../../common/entities/membership.entity';
-import { Transaction } from '../../common/entities/transaction.entity';
+import { Transaction, TransactionType, TransactionStatus } from '../../common/entities/transaction.entity';
+import { User } from '../../common/entities/user.entity';
 import { AuthService } from '../auth/auth.service';
 import { Cron, CronExpression } from '@nestjs/schedule';
+
+// Points retirés au score de confiance d'un membre par cotisation en retard
+const TRUST_SCORE_DELAY_PENALTY = 5;
 
 @Injectable()
 export class CyclesService implements OnModuleInit {
@@ -33,6 +37,8 @@ export class CyclesService implements OnModuleInit {
     private membershipRepository: Repository<Membership>,
     @InjectRepository(Transaction)
     private transactionRepository: Repository<Transaction>,
+    @InjectRepository(User)
+    private userRepository: Repository<User>,
     @Inject(forwardRef(() => AuthService))
     private authService: AuthService,
   ) {}
@@ -62,14 +68,48 @@ export class CyclesService implements OnModuleInit {
         cycle.status = CycleStatus.DELAYED;
         await this.cycleRepository.save(cycle);
         this.logger.warn(`Cycle ${cycle.id} marqué comme EN RETARD`);
-        
+
         // Notification de retard
         this.simulateNotification(
           cycle.beneficiary_id,
           'Retard de paiement',
           `Le cycle de votre tontine ${cycle.tontine.name} est en retard.`,
         );
+
+        await this.penalizeLateContributors(cycle);
       }
+    }
+  }
+
+  /**
+   * Réduit le score de confiance des membres qui n'ont pas encore cotisé
+   * pour ce cycle (le bénéficiaire du cycle en cours n'est jamais pénalisé,
+   * il ne cotise pas à son propre tour).
+   */
+  private async penalizeLateContributors(cycle: Cycle) {
+    const members = await this.membershipRepository.find({ where: { tontine_id: cycle.tontine_id } });
+    const successfulContributions = await this.transactionRepository.find({
+      where: { cycle_id: cycle.id, type: TransactionType.CONTRIBUTION, status: TransactionStatus.SUCCESS },
+    });
+    const paidUserIds = new Set(successfulContributions.map((t) => t.user_id));
+
+    const lateMembers = members.filter(
+      (m) => m.user_id !== cycle.beneficiary_id && !paidUserIds.has(m.user_id),
+    );
+
+    for (const member of lateMembers) {
+      await this.userRepository
+        .createQueryBuilder()
+        .update(User)
+        .set({ trust_score: () => `GREATEST(trust_score - ${TRUST_SCORE_DELAY_PENALTY}, 0)` })
+        .where('id = :id', { id: member.user_id })
+        .execute();
+    }
+
+    if (lateMembers.length > 0) {
+      this.logger.warn(
+        `Score de confiance réduit de ${TRUST_SCORE_DELAY_PENALTY} pour ${lateMembers.length} membre(s) en retard sur le cycle ${cycle.id}`,
+      );
     }
   }
 

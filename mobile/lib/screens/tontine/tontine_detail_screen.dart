@@ -425,7 +425,7 @@ class TontineDetailScreen extends ConsumerWidget {
                           children: [
                             _buildTransactionTile(
                               context,
-                              type: tx['type'] == 'CONTRIBUTION' ? 'Cotisation' : 'Pot reçu',
+                              type: _txTypeLabel(tx['type'] as String?),
                               amount: amount,
                               date: dateStr,
                               isIncoming: isCredit,
@@ -441,6 +441,18 @@ class TontineDetailScreen extends ConsumerWidget {
         ],
       ),
     );
+  }
+
+  String _txTypeLabel(String? type) {
+    switch (type) {
+      case 'CONTRIBUTION':
+        return 'Cotisation';
+      case 'FEE':
+        return 'Frais de service';
+      case 'PAYOUT':
+      default:
+        return 'Pot reçu';
+    }
   }
 
   Widget _buildTransactionTile(

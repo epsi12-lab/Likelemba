@@ -185,7 +185,18 @@ export class TontinesService { private readonly logger = new Logger(TontinesServ
     });
 
     (tontine as any).cycles = cycles;
-    
+
+    // Historique des transactions du groupe (toutes les cotisations/versements/
+    // frais de tous les membres, pour la transparence sur la fiche tontine)
+    const cycleIds = cycles.map((c) => c.id);
+    const transactions = cycleIds.length > 0
+      ? await this.transactionRepository.find({
+          where: { cycle_id: In(cycleIds) },
+          order: { created_at: 'DESC' },
+        })
+      : [];
+    (tontine as any).transactions = transactions;
+
     return tontine;
   }
 
