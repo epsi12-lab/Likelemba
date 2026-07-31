@@ -23,7 +23,10 @@
 - [x] Écrans de gestion des tontines (Liste, Détail, Création).
 - [x] Écran de profil utilisateur avec score de confiance.
 - [x] Consommation de l'API backend (services Dio).
-- [x] Système de notifications SMS/Push (Simulation).
+- [x] Système de notifications SMS/Push (Simulation) — *note : `NotificationService`
+      (mobile) n'est en réalité jamais appelé nulle part dans l'app ; c'est un
+      squelette de simulation, pas du câblage fonctionnel. Voir section 5ter
+      pour la vraie implémentation.*
 
 ## 4. Monétisation et Sécurité ✅ (Terminée)
 - [x] Implémentation du seuil de gratuité (< 5 membres).
@@ -33,7 +36,8 @@
 ## 5. Tests et Déploiement ⚪
 - [x] Tests Alpha (cycles fictifs avec MockProvider).
 - [ ] Intégration agrégateur réel (FlexPay/PayDunya) — voir procédure détaillée ci-dessous.
-- [ ] Déploiement Cloud (Render/Railway).
+- [x] Déploiement Cloud (Render) — en production.
+- [ ] Notifications réelles (SMS/WhatsApp + Push) — voir procédure détaillée ci-dessous, compte à créer.
 - [ ] Lancement Beta et MVP.
 
 ### 5bis. Procédure d'intégration d'un agrégateur réel (FlexPay/PayDunya)
@@ -70,6 +74,83 @@ logique métier (frais, rotation de cycle, etc.) n'a besoin d'être modifiée.
    retard ou dupliqué.
 7. **Repasser `NODE_ENV=production`** avec `PAYMENT_PROVIDER=flexpay` sur le
    déploiement réel une fois la sandbox validée.
+
+### 5ter. Procédure d'intégration des notifications réelles (SMS / WhatsApp / Push)
+
+État actuel : aucun envoi réel n'existe nulle part.
+- Le backend génère un vrai OTP (`AuthService.requestResetPin`,
+  `backend/src/modules/auth/auth.service.ts`) mais se contente de le logger
+  (`this.logger.log(...)`), avec un repère `// TODO: brancher un vrai envoi
+  SMS` déjà en place.
+- Les rappels de cotisation et alertes de retard
+  (`CyclesService.checkDelayedCycles` / `sendPaymentReminders`,
+  `backend/src/modules/cycles/cycles.service.ts`, déclenchés par un cron
+  quotidien) passent par `simulateNotification()`, qui logue aussi sans
+  jamais rien envoyer.
+- Côté mobile, `NotificationService`
+  (`mobile/lib/services/notifications/notification_service.dart`) est du
+  code mort : ses méthodes (`sendSMS`, `sendPushNotification`,
+  `sendContributionReminder`, `sendPaymentConfirmation`,
+  `sendPayoutNotification`) ne sont appelées par aucun écran. Elles donnent
+  toutefois une bonne base fonctionnelle de ce qu'il faut couvrir.
+- Aucun mécanisme de push n'existe (pas de `firebase_messaging` dans
+  `pubspec.yaml`, pas de colonne pour stocker un token d'appareil).
+
+Décision prise : explorer **WhatsApp Business Platform** (catégorie
+"Authentication" pour l'OTP, forte pénétration en RDC) plutôt que du SMS
+classique, via un prestataire (Twilio ou 360dialog pressentis) plutôt que
+l'API Cloud Meta en direct. Compte encore à créer.
+
+#### A. Notifications transactionnelles (SMS et/ou WhatsApp)
+
+Suivre le même pattern Strategy que les paiements (`IPaymentProvider`) :
+
+1. **Créer l'interface** `backend/src/common/interfaces/notification-provider.interface.ts`
+   avec `sendOtp(phoneNumber, code)`, `sendContributionReminder(...)`,
+   `sendPaymentConfirmation(...)`, `sendPayoutNotification(...)` — reprendre
+   la signature des méthodes déjà écrites dans le `NotificationService`
+   mobile (mort) comme spécification de départ.
+2. **Créer un `NotificationsModule` backend** (n'existe pas encore) qui
+   centralise ces envois, avec un `MockNotificationProvider` (logs, déjà le
+   comportement actuel) comme implémentation de référence pour les tests.
+3. **Une fois le compte choisi ouvert** (Twilio/360dialog pour WhatsApp, ou
+   Africa's Talking pour du SMS pur) : créer le provider concret
+   correspondant, l'enregistrer via un `NOTIFICATION_PROVIDER=mock|whatsapp|sms`
+   dans `.env`, même mécanique de factory que `payments.module.ts`.
+4. **Point d'attention WhatsApp spécifique** : les messages business-initiés
+   (OTP, rappels, confirmations) exigent des **templates pré-approuvés par
+   Meta** — à soumettre via Meta Business Manager avant tout envoi en
+   production ; l'approbation peut prendre plusieurs jours. Prévoir ce délai
+   avant la date de lancement visée.
+5. **Brancher aux points d'intégration existants** :
+   `AuthService.requestResetPin` (remplacer le simple log par un vrai
+   envoi), `CyclesService.simulateNotification` (idem), et ajouter l'appel
+   après succès de `PaymentsService.initiateContribution` /
+   `initiatePayout` (actuellement aucune confirmation n'est envoyée à la
+   fin d'un paiement réussi — trou fonctionnel à combler en même temps).
+
+#### B. Notifications push (Firebase Cloud Messaging)
+
+1. Créer un projet Firebase, ajouter `firebase_messaging` à
+   `mobile/pubspec.yaml`, configurer `google-services.json` (Android) /
+   `GoogleService-Info.plist` (iOS).
+2. Ajouter une colonne `fcm_token: string | null` sur `User`
+   (`backend/src/common/entities/user.entity.ts`) + un endpoint
+   `PATCH /users/me/fcm-token` pour l'enregistrer après connexion.
+3. Backend : ajouter le SDK Admin Firebase, appeler l'envoi push aux mêmes
+   points d'intégration que les notifications transactionnelles (A.5).
+4. Mobile : demander la permission de notification au premier lancement,
+   écouter les messages foreground/background, remplacer le
+   `NotificationService` mort par l'écoute FCM réelle.
+
+#### C. Validation du numéro de téléphone (indépendant, pas de compte externe requis)
+
+Le backend valide déjà correctement (`@IsPhoneNumber('CD')` sur
+`RegisterDto`). Côté mobile, `register_screen.dart` et les écrans
+similaires ne vérifient que `longueur >= 9`, sans validation de format —
+un numéro invalide n'est rejeté qu'au retour du serveur. À corriger avec un
+vrai validateur de format RDC côté client (retour immédiat à la saisie),
+indépendamment du choix SMS/WhatsApp ci-dessus.
 
 ## 6. Gestion Avancée de l'Historique & Scalabilité ✅ (Terminée)
 Objectif : Gérer efficacement un grand nombre de tontines et l'archivage.
