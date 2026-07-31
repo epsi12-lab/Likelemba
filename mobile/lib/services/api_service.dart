@@ -68,6 +68,17 @@ class ApiService {
       'full_name': fullName,
       'pin': pin,
     });
+
+    // Comme pour login() : le compte est actif dès l'inscription, on garde
+    // le token tout de suite (pas d'étape de vérification OTP fonctionnelle
+    // pour l'instant, voir ROADMAP.md section 5ter).
+    if (response.data['access_token'] != null) {
+      await _storage.write(
+        key: 'jwt_token',
+        value: response.data['access_token'],
+      );
+    }
+
     return response.data;
   }
 

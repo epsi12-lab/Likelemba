@@ -80,7 +80,7 @@ class _RegisterScreenState extends ConsumerState<RegisterScreen> {
           );
       
       if (mounted) {
-        context.goNamed('otp', extra: _phoneController.text);
+        context.goNamed('home');
       }
     } catch (e) {
       if (mounted) {

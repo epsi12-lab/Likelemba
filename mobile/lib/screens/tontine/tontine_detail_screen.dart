@@ -473,50 +473,66 @@ class TontineDetailScreen extends ConsumerWidget {
           ),
         ],
       ),
-      child: Row(
+      child: Column(
+        mainAxisSize: MainAxisSize.min,
         children: [
-          Expanded(
-            child: OutlinedButton.icon(
-              onPressed: () {
-                showModalBottomSheet(
-                  context: context,
-                  isScrollControlled: true,
-                  builder: (context) => CycleDetailsSheet(tontine: tontine),
-                );
-              },
-              icon: const Icon(Icons.info_outline),
-              label: const Text('Détails'),
+          Row(
+            children: [
+              Expanded(
+                child: OutlinedButton.icon(
+                  onPressed: () {
+                    showModalBottomSheet(
+                      context: context,
+                      isScrollControlled: true,
+                      builder: (context) => CycleDetailsSheet(tontine: tontine),
+                    );
+                  },
+                  icon: const Icon(Icons.info_outline),
+                  label: const Text('Détails'),
+                ),
+              ),
+              const SizedBox(width: 12),
+              Expanded(
+                flex: 2,
+                child: isPending
+                    ? (isCreator
+                        ? ElevatedButton.icon(
+                            onPressed: () => _showStartTontineDialog(context, tontine),
+                            icon: const Icon(Icons.play_arrow),
+                            label: const Text('Démarrer la tontine'),
+                            style: ElevatedButton.styleFrom(backgroundColor: Colors.green, foregroundColor: Colors.white),
+                          )
+                        : const Center(child: Text('En attente du démarrage', style: TextStyle(fontStyle: FontStyle.italic))))
+                    : (isBeneficiary
+                        ? Container(
+                            padding: const EdgeInsets.all(12),
+                            decoration: BoxDecoration(
+                              color: Colors.green.shade50,
+                              borderRadius: BorderRadius.circular(8),
+                              border: Border.all(color: Colors.green.shade200),
+                            ),
+                            child: const Text("Vous êtes le bénéficiaire 🎉", textAlign: TextAlign.center, style: TextStyle(color: Colors.green, fontWeight: FontWeight.bold))
+                          )
+                        : ElevatedButton.icon(
+                            onPressed: () => _showPaymentDialog(context, tontine),
+                            icon: const Icon(Icons.payment),
+                            label: const Text('Payer ma cotisation'),
+                          )
+                      ),
+              ),
+            ],
+          ),
+          if (!isPending && isCreator && activeCycle != null) ...[
+            const SizedBox(height: 12),
+            SizedBox(
+              width: double.infinity,
+              child: OutlinedButton.icon(
+                onPressed: () => _showPayoutDialog(context, tontine, activeCycle as Map<String, dynamic>),
+                icon: const Icon(Icons.account_balance_wallet),
+                label: const Text('Verser le pot au bénéficiaire'),
+              ),
             ),
-          ),
-          const SizedBox(width: 12),
-          Expanded(
-            flex: 2,
-            child: isPending
-                ? (isCreator
-                    ? ElevatedButton.icon(
-                        onPressed: () => _showStartTontineDialog(context, tontine),
-                        icon: const Icon(Icons.play_arrow),
-                        label: const Text('Démarrer la tontine'),
-                        style: ElevatedButton.styleFrom(backgroundColor: Colors.green, foregroundColor: Colors.white),
-                      )
-                    : const Center(child: Text('En attente du démarrage', style: TextStyle(fontStyle: FontStyle.italic))))
-                : (isBeneficiary 
-                    ? Container(
-                        padding: const EdgeInsets.all(12),
-                        decoration: BoxDecoration(
-                          color: Colors.green.shade50,
-                          borderRadius: BorderRadius.circular(8),
-                          border: Border.all(color: Colors.green.shade200),
-                        ),
-                        child: const Text("Vous êtes le bénéficiaire 🎉", textAlign: TextAlign.center, style: TextStyle(color: Colors.green, fontWeight: FontWeight.bold))
-                      )
-                    : ElevatedButton.icon(
-                        onPressed: () => _showPaymentDialog(context, tontine),
-                        icon: const Icon(Icons.payment),
-                        label: const Text('Payer ma cotisation'),
-                      )
-                  ),
-          ),
+          ],
         ],
       ),
     );
@@ -653,6 +669,89 @@ class TontineDetailScreen extends ConsumerWidget {
                     ScaffoldMessenger.of(context).showSnackBar(
                       SnackBar(
                         content: Text(apiErrorMessage(e, fallback: 'Erreur lors du paiement.')),
+                        backgroundColor: Colors.red,
+                      ),
+                    );
+                  }
+                }
+              },
+              child: const Text('Confirmer'),
+            ),
+          ),
+        ],
+      ),
+    );
+  }
+
+  void _showPayoutDialog(BuildContext context, Map<String, dynamic> tontine, Map<String, dynamic> activeCycle) {
+    final beneficiaryName = activeCycle['beneficiary']?['full_name'] ?? 'le bénéficiaire';
+    final TextEditingController pinController = TextEditingController();
+
+    showDialog(
+      context: context,
+      builder: (context) => AlertDialog(
+        title: const Text('Verser le pot'),
+        content: Column(
+          mainAxisSize: MainAxisSize.min,
+          children: [
+            Text('Vous allez verser le pot de "${tontine['name']}" à $beneficiaryName.'),
+            const SizedBox(height: 8),
+            const Text(
+              'Le montant exact (cotisations validées moins les frais) est calculé automatiquement par le serveur.',
+              style: TextStyle(fontSize: 12, color: Colors.grey),
+            ),
+            const SizedBox(height: 16),
+            TextField(
+              controller: pinController,
+              obscureText: true,
+              keyboardType: TextInputType.number,
+              maxLength: 6,
+              decoration: const InputDecoration(
+                labelText: 'Entrez votre PIN pour valider',
+                border: OutlineInputBorder(),
+                counterText: '',
+              ),
+            ),
+          ],
+        ),
+        actions: [
+          TextButton(
+            onPressed: () => Navigator.pop(context),
+            child: const Text('Annuler'),
+          ),
+          Consumer(
+            builder: (context, ref, _) => ElevatedButton(
+              onPressed: () async {
+                final pin = pinController.text;
+                if (pin.length < 4) {
+                  ScaffoldMessenger.of(context).showSnackBar(
+                    const SnackBar(content: Text('Veuillez entrer un code PIN valide')),
+                  );
+                  return;
+                }
+
+                try {
+                  final result = await ref.read(apiServiceProvider).initiatePayout(
+                        cycleId: activeCycle['id'],
+                        pin: pin,
+                      );
+
+                  if (context.mounted) {
+                    Navigator.pop(context);
+                    ScaffoldMessenger.of(context).showSnackBar(
+                      SnackBar(
+                        content: Text(result['message'] ?? 'Versement initié avec succès !'),
+                        backgroundColor: Colors.green,
+                      ),
+                    );
+
+                    ref.refresh(tontineDetailsProvider(tontine['id']));
+                  }
+                } catch (e) {
+                  if (context.mounted) {
+                    ScaffoldMessenger.of(context).showSnackBar(
+                      SnackBar(
+                        content: Text(apiErrorMessage(e, fallback: 'Erreur lors du versement.')),
                         backgroundColor: Colors.red,
                       ),
                     );
