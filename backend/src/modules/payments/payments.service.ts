@@ -165,17 +165,28 @@ export class PaymentsService {
     const memberCount = await this.membershipRepository.count({
       where: { tontine_id: cycle.tontine_id },
     });
+    // Le bénéficiaire du cycle ne cotise pas à son propre tour (cf. UI mobile) :
+    // seuls les autres membres doivent avoir payé avant de pouvoir verser le pot.
+    const expectedContributors = Math.max(memberCount - 1, 0);
 
     // Montant réellement collecté : somme des cotisations SUCCESS de ce cycle,
     // jamais un montant fourni par le client.
-    const { sum } = await this.transactionRepository
+    const { sum, count } = await this.transactionRepository
       .createQueryBuilder('t')
       .select('SUM(t.amount)', 'sum')
+      .addSelect('COUNT(t.id)', 'count')
       .where('t.cycle_id = :cycleId', { cycleId })
       .andWhere('t.type = :type', { type: TransactionType.CONTRIBUTION })
       .andWhere('t.status = :status', { status: TransactionStatus.SUCCESS })
       .getRawOne();
     const totalAmount = Number(sum) || 0;
+    const contributorsCount = Number(count) || 0;
+
+    if (contributorsCount < expectedContributors) {
+      throw new BadRequestException(
+        `Toutes les cotisations n'ont pas encore été validées (${contributorsCount}/${expectedContributors} membres). Versement impossible tant que tout le monde n'a pas payé.`,
+      );
+    }
 
     if (totalAmount <= 0) {
       throw new BadRequestException('Aucune cotisation validée pour ce cycle, versement impossible');
