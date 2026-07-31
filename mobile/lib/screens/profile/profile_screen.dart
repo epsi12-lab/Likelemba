@@ -7,6 +7,7 @@ import '../../services/api_service.dart';
 import '../../services/pdf_service.dart';
 import '../../providers/user_provider.dart';
 import '../../utils/api_error.dart';
+import '../../utils/currency.dart';
 
 class ProfileScreen extends ConsumerWidget {
   const ProfileScreen({super.key});
@@ -509,9 +510,9 @@ class CGUDialogContent extends StatelessWidget {
             ),
             const SizedBox(height: 8),
             InkWell(
-              onTap: () => _launchURL('https://likelemba.cd/legal/cgu.html'),
+              onTap: () => _launchURL('https://likelemba-7au3.onrender.com/legal/cgu.html'),
               child: const Text(
-                'https://likelemba.cd/legal/cgu.html',
+                'likelemba-7au3.onrender.com/legal/cgu.html',
                 style: TextStyle(
                   color: Colors.blue,
                   decoration: TextDecoration.underline,
@@ -574,7 +575,7 @@ class AboutDialogContent extends StatelessWidget {
             const Divider(),
             const SizedBox(height: 10),
             TextButton.icon(
-              onPressed: () => _launchURL('https://likelemba.cd'),
+              onPressed: () => _launchURL('https://likelemba-7au3.onrender.com'),
               icon: const Icon(Icons.language),
               label: const Text('Visiter notre site web'),
             ),
@@ -942,10 +943,7 @@ class _TransactionHistoryScreenState extends ConsumerState<TransactionHistoryScr
                   separatorBuilder: (context, index) => const Divider(height: 1),
                   itemBuilder: (context, index) {
                     final tx = transactions[index];
-                    final amount = double.tryParse(tx['amount'].toString()) ?? 0.0;
                     final isCredit = tx['type'] == 'PAYOUT';
-                    final currency = tx['currency'] ?? 'USD';
-                    final currencySymbol = currency == 'CDF' ? ' CDF' : '\$';
 
                     return ListTile(
                       leading: Icon(
@@ -955,7 +953,7 @@ class _TransactionHistoryScreenState extends ConsumerState<TransactionHistoryScr
                       title: Text(_txTitle(tx)),
                       subtitle: Text(tx['created_at'].toString().split('T')[0]),
                       trailing: Text(
-                        '${isCredit ? "+" : "-"}${amount.toStringAsFixed(2)}$currencySymbol',
+                        formatSignedMoney(tx['amount'], tx['currency'] as String?, isCredit: isCredit),
                         style: TextStyle(
                           fontWeight: FontWeight.bold,
                           color: isCredit ? Colors.green : Colors.red,

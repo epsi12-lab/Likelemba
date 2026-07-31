@@ -33,18 +33,13 @@ class _LoginScreenState extends ConsumerState<LoginScreen> {
     setState(() => _isLoading = true);
 
     try {
-      final response = await ref.read(apiServiceProvider).login(
+      await ref.read(apiServiceProvider).login(
             phoneNumber: _phoneController.text,
             pin: _pinController.text,
           );
-      
+
       if (mounted) {
-        // Si l'utilisateur a besoin de vérifier son OTP
-        if (response['requires_otp'] == true) {
-           context.goNamed('otp', extra: _phoneController.text);
-        } else {
-           context.goNamed('home');
-        }
+        context.goNamed('home');
       }
     } catch (e) {
       if (mounted) {

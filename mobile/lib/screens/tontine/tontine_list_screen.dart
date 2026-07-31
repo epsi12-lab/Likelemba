@@ -2,6 +2,7 @@ import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
 import '../../providers/tontine_provider.dart';
+import '../../utils/currency.dart';
 
 class TontineListScreen extends ConsumerStatefulWidget {
   const TontineListScreen({super.key});
@@ -215,7 +216,7 @@ class _TontineListTab extends ConsumerWidget {
                     context,
                     icon: tontine['currency'] == 'CDF' ? Icons.money : Icons.attach_money,
                     label: 'Cotisation',
-                    value: '${tontine['currency'] == 'CDF' ? '' : '\$'}${tontine['amount_per_member']}${tontine['currency'] == 'CDF' ? ' CDF' : ''}',
+                    value: formatMoney(tontine['amount_per_member'], tontine['currency'] as String?),
                   ),
                   _buildInfoItem(
                     context,
