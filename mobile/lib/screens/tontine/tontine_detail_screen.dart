@@ -1363,8 +1363,11 @@ class CycleDetailsSheet extends StatelessWidget {
     
     final totalExpected = double.tryParse(tontine['amount_per_member'].toString()) ?? 0.0;
     final memberCount = (tontine['members'] as List? ?? []).length;
-    final fullPot = totalExpected * memberCount;
-    
+    // Le bénéficiaire ne cotise pas pour son propre tour : le pot attendu
+    // est la somme des cotisations des AUTRES membres uniquement.
+    final contributingMembers = (memberCount - 1).clamp(0, memberCount);
+    final fullPot = totalExpected * contributingMembers;
+
     // Calcul simplifié du collecté basé sur les transactions de ce cycle
     double collected = 0;
     if (currentCycle != null && tontine['transactions'] != null) {
@@ -1376,8 +1379,12 @@ class CycleDetailsSheet extends StatelessWidget {
     }
 
     // Frais Likelemba : 2% au-delà de 4 membres (même seuil que le backend,
-    // PaymentsService.FREE_MEMBER_THRESHOLD)
+    // PaymentsService.FREE_MEMBER_THRESHOLD) — le seuil se base sur le
+    // nombre TOTAL de membres de la tontine (bénéficiaire inclus), mais le
+    // pourcentage s'applique lui sur le pot réellement collecté (sans le
+    // bénéficiaire), exactement comme calculé côté serveur.
     final likelembaFee = memberCount > 4 ? fullPot * 0.02 : 0.0;
+    final netAmount = fullPot - likelembaFee;
 
     return DraggableScrollableSheet(
       initialChildSize: 0.6,
@@ -1404,9 +1411,16 @@ class CycleDetailsSheet extends StatelessWidget {
               style: Theme.of(context).textTheme.titleMedium,
             ),
             const SizedBox(height: 12),
-            _buildFinancialRow('Total attendu', formatMoney(fullPot, currency)),
+            _buildFinancialRow('Total attendu (hors bénéficiaire)', formatMoney(fullPot, currency)),
             _buildFinancialRow('Total collecté', formatMoney(collected, currency)),
             _buildFinancialRow('Frais Likelemba', formatMoney(likelembaFee, currency)),
+            const Divider(height: 8),
+            _buildFinancialRow('Montant net à recevoir', formatMoney(netAmount, currency)),
+            const SizedBox(height: 4),
+            Text(
+              'Hors frais éventuels de l\'opérateur mobile money, calculés au moment du versement.',
+              style: TextStyle(fontSize: 11, color: Colors.grey.shade600, fontStyle: FontStyle.italic),
+            ),
             const Divider(height: 32),
             const Text(
               'Note: Le pot sera versé automatiquement une fois que tous les membres auront cotisé.',

@@ -179,7 +179,11 @@ describe('Likelemba Alpha Simulation (e2e)', () => {
   });
 
   it('5. Simulation des cotisations (Contributions)', async () => {
+    // User Two (index 1) est le bénéficiaire du premier cycle (cf. test 6) :
+    // il ne cotise jamais pour son propre tour, seuls les 5 autres membres
+    // paient.
     for (let i = 0; i < tokens.length; i++) {
+      if (i === 1) continue;
       const response = await request(app.getHttpServer())
         .post('/payments/contribute')
         .set('Authorization', `Bearer ${tokens[i]}`)
@@ -222,12 +226,13 @@ describe('Likelemba Alpha Simulation (e2e)', () => {
   it('6. Vérification et Versement du pot (Payout) avec commission de 2%', async () => {
     // En ordre FIXE, l'administrateur (User One, position 1) passe toujours
     // en dernier pour la crédibilité du groupe : le premier cycle désigne
-    // donc User Two (premier non-admin par position). Le montant total, le
-    // nombre de membres et le numéro de destination sont désormais recalculés
-    // côté serveur à partir de l'état réel en base (6 membres, 6 cotisations
-    // de 100$ confirmées SUCCESS) — le client ne fournit plus que le PIN.
-    const expectedCommission = 12; // 600 * 0.02
-    const expectedNet = 600 - 12 - 2; // - commission Likelemba - aggregator_fee (2$ par défaut dans le mock)
+    // donc User Two (premier non-admin par position), qui ne cotise pas
+    // pour son propre tour (5 cotisations de 100$ des autres membres, pas
+    // 6). Le montant total, le nombre de membres et le numéro de destination
+    // sont désormais recalculés côté serveur à partir de l'état réel en base
+    // — le client ne fournit plus que le PIN.
+    const expectedCommission = 10; // 500 * 0.02 (pot = 5 cotisations, le bénéficiaire ne paie pas)
+    const expectedNet = 500 - 10 - 2; // - commission Likelemba - aggregator_fee (2$ par défaut dans le mock)
 
     // D'abord, un membre non-admin ne doit pas pouvoir déclencher le versement
     await request(app.getHttpServer())
