@@ -252,6 +252,25 @@ class ApiService {
     return response.data;
   }
 
+  /// Aperçu d'une tontine à partir de son code, pour confirmation avant
+  /// adhésion (nom, montant, fréquence, nombre de membres)
+  Future<Map<String, dynamic>> previewTontineByCode(String inviteCode) async {
+    final response = await _dio.get('/tontines/preview/$inviteCode');
+    return response.data;
+  }
+
+  /// Régénérer le code/lien d'invitation (admin uniquement) : invalide
+  /// immédiatement l'ancien code
+  Future<Map<String, dynamic>> regenerateInviteCode(String tontineId) async {
+    final response = await _dio.post('/tontines/$tontineId/regenerate-invite');
+    return response.data;
+  }
+
+  /// Quitter une tontine de son propre chef (membres non-admin uniquement)
+  Future<void> leaveTontine(String tontineId) async {
+    await _dio.post('/tontines/$tontineId/leave');
+  }
+
   /// Démarrer une tontine (admin uniquement)
   Future<Map<String, dynamic>> startTontine(String id) async {
     final response = await _dio.post('/tontines/$id/start');

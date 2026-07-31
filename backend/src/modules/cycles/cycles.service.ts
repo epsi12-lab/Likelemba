@@ -138,23 +138,16 @@ export class CyclesService implements OnModuleInit {
       throw new ForbiddenException("Seul l'administrateur de la tontine peut la démarrer");
     }
 
-    // Vérifier s'il y a au moins 2 membres
-    const memberCount = await this.membershipRepository.count({
+    const memberships = await this.membershipRepository.find({
       where: { tontine_id: tontineId },
+      order: { position: 'ASC' },
     });
 
-    if (memberCount < 2) {
+    if (memberships.length < 2) {
       throw new BadRequestException('Une tontine doit avoir au moins 2 membres pour pouvoir être démarrée.');
     }
 
-    // Trouver le membre en position 1 pour le premier cycle
-    const beneficiaryMembership = await this.membershipRepository.findOne({
-      where: { tontine_id: tontineId, position: 1 },
-    });
-
-    if (!beneficiaryMembership) {
-      throw new NotFoundException('No member found for the first position');
-    }
+    const beneficiaryMembership = this.pickNextBeneficiary(memberships, tontine.selection_method);
 
     const startDate = new Date();
     const endDate = this.calculateEndDate(startDate, tontine.frequency);
@@ -200,10 +193,7 @@ export class CyclesService implements OnModuleInit {
       return null;
     }
 
-    const nextMembership =
-      tontine.selection_method === SelectionMethod.RANDOM
-        ? remaining[Math.floor(Math.random() * remaining.length)]
-        : remaining[0];
+    const nextMembership = this.pickNextBeneficiary(remaining, tontine.selection_method);
 
     const startDate = new Date();
     const endDate = this.calculateEndDate(startDate, tontine.frequency);
@@ -217,6 +207,21 @@ export class CyclesService implements OnModuleInit {
     });
 
     return this.cycleRepository.save(cycle);
+  }
+
+  /**
+   * Désigne le prochain bénéficiaire parmi les membres restants.
+   * En ordre FIXE, l'administrateur passe toujours en dernier (crédibilité :
+   * celui qui gère le groupe ne doit pas apparaître comme se servant en
+   * premier) ; il n'est choisi que s'il ne reste plus aucun autre membre.
+   */
+  private pickNextBeneficiary(candidates: Membership[], selectionMethod: SelectionMethod): Membership {
+    if (selectionMethod === SelectionMethod.RANDOM) {
+      return candidates[Math.floor(Math.random() * candidates.length)];
+    }
+    const nonAdmin = candidates.filter((m) => m.role !== MembershipRole.ADMIN);
+    const pool = nonAdmin.length > 0 ? nonAdmin : candidates;
+    return pool[0];
   }
 
   async deleteByTontine(tontineId: string): Promise<void> {

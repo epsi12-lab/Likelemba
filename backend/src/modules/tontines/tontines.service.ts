@@ -3,9 +3,14 @@ import { InjectRepository } from '@nestjs/typeorm';
 import { Repository, In } from 'typeorm';
 import { Tontine, TontineStatus } from '../../common/entities/tontine.entity';
 import { Membership, MembershipRole } from '../../common/entities/membership.entity';
-import { Cycle } from '../../common/entities/cycle.entity';
-import { Transaction, TransactionStatus } from '../../common/entities/transaction.entity';
+import { Cycle, CycleStatus } from '../../common/entities/cycle.entity';
+import { Transaction, TransactionStatus, TransactionType } from '../../common/entities/transaction.entity';
 import { CreateTontineDto } from './dto/create-tontine.dto';
+
+// Durée de validité d'un code/lien d'invitation avant qu'il ne faille le
+// régénérer (sécurité : un lien partagé il y a des mois ne doit pas rester
+// utilisable indéfiniment).
+const INVITE_CODE_TTL_DAYS = 7;
 
 @Injectable()
 export class TontinesService { private readonly logger = new Logger(TontinesService.name);
@@ -21,11 +26,12 @@ export class TontinesService { private readonly logger = new Logger(TontinesServ
   ) {}
 
   async create(createTontineDto: CreateTontineDto, creatorId: string): Promise<Tontine> {
-    const invite_code = this.generateInviteCode();
+    const invite_code = await this.generateUniqueInviteCode();
     const tontine = this.tontineRepository.create({
       ...createTontineDto,
       creator_id: creatorId,
       invite_code,
+      invite_code_expires_at: this.computeInviteExpiry(),
     });
 
     const savedTontine = await this.tontineRepository.save(tontine);
@@ -53,6 +59,71 @@ export class TontinesService { private readonly logger = new Logger(TontinesServ
     return `LIK-${code}`;
   }
 
+  // Regénère tant que le code tombe sur une collision en base (très rare vu
+  // l'espace de 36^4 combinaisons, mais un code d'invitation doit être unique
+  // sans exception : deux tontines ne peuvent jamais partager le même code).
+  private async generateUniqueInviteCode(): Promise<string> {
+    for (let attempt = 0; attempt < 10; attempt++) {
+      const code = this.generateInviteCode();
+      const existing = await this.tontineRepository.findOne({ where: { invite_code: code } });
+      if (!existing) return code;
+    }
+    throw new BadRequestException("Impossible de générer un code d'invitation unique, réessayez.");
+  }
+
+  private computeInviteExpiry(): Date {
+    const expiry = new Date();
+    expiry.setDate(expiry.getDate() + INVITE_CODE_TTL_DAYS);
+    return expiry;
+  }
+
+  /**
+   * Aperçu minimal d'une tontine à partir de son code d'invitation, pour que
+   * l'utilisateur puisse confirmer en connaissance de cause avant de
+   * rejoindre (nom, montant, fréquence) sans exposer les données sensibles
+   * (membres, transactions) à un non-membre.
+   */
+  async previewByCode(inviteCode: string): Promise<Partial<Tontine> & { member_count: number }> {
+    const tontine = await this.tontineRepository.findOne({ where: { invite_code: inviteCode } });
+    if (!tontine) {
+      throw new NotFoundException('Tontine non trouvée avec ce code');
+    }
+    if (tontine.invite_code_expires_at && new Date(tontine.invite_code_expires_at) < new Date()) {
+      throw new BadRequestException("Ce code d'invitation a expiré. Demandez-en un nouveau à l'administrateur du groupe.");
+    }
+    const member_count = await this.membershipRepository.count({ where: { tontine_id: tontine.id } });
+    return {
+      id: tontine.id,
+      name: tontine.name,
+      amount_per_member: tontine.amount_per_member,
+      currency: tontine.currency,
+      frequency: tontine.frequency,
+      status: tontine.status,
+      member_count,
+    };
+  }
+
+  /**
+   * Régénère le code d'invitation (et sa date d'expiration) d'une tontine.
+   * L'ancien code/QR/lien partagé devient immédiatement invalide.
+   */
+  async regenerateInviteCode(tontineId: string, requesterId: string): Promise<Tontine> {
+    const tontine = await this.tontineRepository.findOne({ where: { id: tontineId } });
+    if (!tontine) {
+      throw new NotFoundException('Tontine not found');
+    }
+    const adminMembership = await this.membershipRepository.findOne({
+      where: { tontine_id: tontineId, user_id: requesterId, role: MembershipRole.ADMIN },
+    });
+    if (!adminMembership) {
+      throw new ForbiddenException("Seul l'administrateur peut régénérer le code d'invitation");
+    }
+
+    tontine.invite_code = await this.generateUniqueInviteCode();
+    tontine.invite_code_expires_at = this.computeInviteExpiry();
+    return this.tontineRepository.save(tontine);
+  }
+
   async join(inviteCode: string, userId: string): Promise<Membership> {
     // Trouver la tontine par son code d'invitation ou son ID
     const tontine = await this.tontineRepository.findOne({
@@ -61,6 +132,9 @@ export class TontinesService { private readonly logger = new Logger(TontinesServ
 
     if (!tontine) {
       throw new NotFoundException('Tontine non trouvée avec ce code');
+    }
+    if (tontine.invite_code_expires_at && new Date(tontine.invite_code_expires_at) < new Date()) {
+      throw new BadRequestException("Ce code d'invitation a expiré. Demandez-en un nouveau à l'administrateur du groupe.");
     }
 
     const tontineId = tontine.id;
@@ -75,16 +149,21 @@ export class TontinesService { private readonly logger = new Logger(TontinesServ
     });
     if (existing) return existing;
 
-    // Compter les membres actuels pour définir la position
-    const count = await this.membershipRepository.count({
-      where: { tontine_id: tontineId },
-    });
+    // Position suivante = MAX(position)+1 plutôt qu'un simple COUNT : si un
+    // membre a été retiré entre-temps, un COUNT peut retomber sur une
+    // position déjà attribuée à un membre restant (numéro en doublon).
+    const maxPositionRow = await this.membershipRepository
+      .createQueryBuilder('m')
+      .select('MAX(m.position)', 'max')
+      .where('m.tontine_id = :tontineId', { tontineId })
+      .getRawOne();
+    const nextPosition = (Number(maxPositionRow?.max) || 0) + 1;
 
     const membership = this.membershipRepository.create({
       tontine_id: tontineId,
       user_id: userId,
       role: MembershipRole.MEMBER,
-      position: count + 1,
+      position: nextPosition,
     });
 
     return this.membershipRepository.save(membership);
@@ -263,6 +342,66 @@ export class TontinesService { private readonly logger = new Logger(TontinesServ
         await this.tontineRepository.save(tontine);
       }
     }
+  }
+
+  /**
+   * Permet à un membre (non-admin) de quitter une tontine de son propre
+   * chef. Autorisé avant le démarrage (PENDING), ou en cours de rotation à
+   * condition de ne rien devoir sur le cycle en cours (déjà cotisé, et pas
+   * bénéficiaire du cycle actif) — jamais en pleine dette envers le groupe.
+   */
+  async leave(tontineId: string, userId: string): Promise<void> {
+    const tontine = await this.tontineRepository.findOne({ where: { id: tontineId } });
+    if (!tontine) {
+      throw new NotFoundException('Tontine not found');
+    }
+
+    const membership = await this.membershipRepository.findOne({
+      where: { tontine_id: tontineId, user_id: userId },
+    });
+    if (!membership) {
+      throw new NotFoundException("Vous n'êtes pas membre de cette tontine");
+    }
+    if (membership.role === MembershipRole.ADMIN) {
+      throw new BadRequestException(
+        "L'administrateur ne peut pas quitter sa propre tontine. Clôturez-la si besoin.",
+      );
+    }
+
+    if (tontine.status === TontineStatus.ACTIVE) {
+      const activeCycle = await this.cycleRepository.findOne({
+        where: { tontine_id: tontineId, status: CycleStatus.ACTIVE },
+      });
+      if (activeCycle) {
+        if (activeCycle.beneficiary_id === userId) {
+          throw new BadRequestException(
+            'Impossible de quitter pendant que vous êtes le bénéficiaire du cycle en cours.',
+          );
+        }
+        const paid = await this.transactionRepository.findOne({
+          where: {
+            cycle_id: activeCycle.id,
+            user_id: userId,
+            type: TransactionType.CONTRIBUTION,
+            status: TransactionStatus.SUCCESS,
+          },
+        });
+        if (!paid) {
+          throw new BadRequestException(
+            'Vous devez avoir cotisé pour le cycle en cours avant de pouvoir quitter la tontine.',
+          );
+        }
+      }
+
+      const remaining = await this.membershipRepository.count({ where: { tontine_id: tontineId } });
+      if (remaining - 1 < 2) {
+        throw new BadRequestException(
+          'Impossible de quitter : il ne resterait plus assez de membres pour continuer la tontine.',
+        );
+      }
+    }
+
+    await this.membershipRepository.remove(membership);
   }
 
   async delete(id: string, userId: string): Promise<void> {

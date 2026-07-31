@@ -128,6 +128,14 @@ Suivre le même pattern Strategy que les paiements (`IPaymentProvider`) :
    après succès de `PaymentsService.initiateContribution` /
    `initiatePayout` (actuellement aucune confirmation n'est envoyée à la
    fin d'un paiement réussi — trou fonctionnel à combler en même temps).
+6. **Nouveau point manquant, trouvé lors de l'audit des écrans** :
+   `CyclesService.createInitialCycle` (démarrage d'une tontine) n'appelle
+   `simulateNotification` pour personne — contrairement aux rappels J-1/Jour
+   J et au retard, même le log de simulation est absent pour "la tontine
+   vient de démarrer, c'est votre tour dans X temps". À ajouter en même
+   temps que le reste (un appel à `simulateNotification` pour chaque membre
+   avec le nom du bénéficiaire du premier cycle suffit en attendant le vrai
+   canal SMS/WhatsApp/Push).
 
 #### B. Notifications push (Firebase Cloud Messaging)
 
@@ -151,6 +159,20 @@ similaires ne vérifient que `longueur >= 9`, sans validation de format —
 un numéro invalide n'est rejeté qu'au retour du serveur. À corriger avec un
 vrai validateur de format RDC côté client (retour immédiat à la saisie),
 indépendamment du choix SMS/WhatsApp ci-dessus.
+
+#### E. Lien d'invitation cliquable (deep link)
+
+Aujourd'hui, "le lien" partagé (`TontineSettingsSheet` → Partager) n'est
+qu'une URL de téléchargement générique (`/download`) ; seul le **code**
+(`LIK-XXXX`) sert réellement à rejoindre une tontine, saisi à la main ou
+via QR code. Un vrai lien cliquable qui ouvrirait l'app directement sur la
+confirmation d'adhésion demande de l'App/Universal Links (déclaration
+`assetlinks.json` sur le domaine Render + entitlements iOS, intent filters
+Android) — infrastructure à part entière qu'il faut tester sur de vrais
+appareils, pas seulement une histoire de compte externe. À traiter comme un
+chantier dédié une fois le reste stabilisé ; en attendant, le code +
+l'écran de confirmation d'adhésion (aperçu du nom/montant avant de
+rejoindre, ajouté suite à cet audit) couvrent le besoin de sécurité/clarté.
 
 ## 6. Gestion Avancée de l'Historique & Scalabilité ✅ (Terminée)
 Objectif : Gérer efficacement un grand nombre de tontines et l'archivage.

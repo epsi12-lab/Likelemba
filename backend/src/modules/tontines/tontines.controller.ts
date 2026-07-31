@@ -22,6 +22,21 @@ export class TontinesController {
     return this.tontinesService.join(body.inviteCode, req.user.userId);
   }
 
+  @Get('preview/:code')
+  previewByCode(@Param('code') code: string) {
+    return this.tontinesService.previewByCode(code);
+  }
+
+  @Post(':id/regenerate-invite')
+  regenerateInvite(@Param('id') id: string, @Request() req: any) {
+    return this.tontinesService.regenerateInviteCode(id, req.user.userId);
+  }
+
+  @Post(':id/leave')
+  leave(@Param('id') id: string, @Request() req: any) {
+    return this.tontinesService.leave(id, req.user.userId);
+  }
+
   @Post(':id/start')
   async start(@Param('id') id: string, @Request() req: any) {
     return this.cyclesService.createInitialCycle(id, req.user.userId);
