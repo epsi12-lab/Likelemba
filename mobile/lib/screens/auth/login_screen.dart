@@ -4,6 +4,7 @@ import 'package:go_router/go_router.dart';
 import 'package:flutter_svg/flutter_svg.dart';
 import '../../services/api_service.dart';
 import '../../utils/api_error.dart';
+import '../../utils/phone_validator.dart';
 
 class LoginScreen extends ConsumerStatefulWidget {
   const LoginScreen({super.key});
@@ -100,15 +101,7 @@ class _LoginScreenState extends ConsumerState<LoginScreen> {
                     hintText: '+243 XXX XXX XXX',
                     prefixIcon: Icon(Icons.phone),
                   ),
-                  validator: (value) {
-                    if (value == null || value.isEmpty) {
-                      return 'Veuillez entrer votre numéro';
-                    }
-                    if (value.length < 9) {
-                      return 'Numéro invalide';
-                    }
-                    return null;
-                  },
+                  validator: validateCongoPhone,
                 ),
                 
                 const SizedBox(height: 16),

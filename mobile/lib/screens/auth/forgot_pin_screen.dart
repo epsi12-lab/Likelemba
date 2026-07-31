@@ -3,6 +3,7 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
 import '../../services/api_service.dart';
 import '../../utils/api_error.dart';
+import '../../utils/phone_validator.dart';
 
 class ForgotPinScreen extends ConsumerStatefulWidget {
   const ForgotPinScreen({super.key});
@@ -79,12 +80,7 @@ class _ForgotPinScreenState extends ConsumerState<ForgotPinScreen> {
                   prefixIcon: Icon(Icons.phone),
                   hintText: '+243 XXX XXX XXX',
                 ),
-                validator: (value) {
-                  if (value == null || value.isEmpty) {
-                    return 'Veuillez entrer votre numéro';
-                  }
-                  return null;
-                },
+                validator: validateCongoPhone,
               ),
               const SizedBox(height: 24),
               ElevatedButton(
