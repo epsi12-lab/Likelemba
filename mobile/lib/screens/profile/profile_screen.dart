@@ -148,12 +148,14 @@ class ProfileScreen extends ConsumerWidget {
         final fakeUrl = "https://ui-avatars.com/api/?name=User&background=random"; 
         
         await ref.read(apiServiceProvider).updateProfile(profilePhotoUrl: fakeUrl);
-        ref.refresh(userProfileProvider);
-        
+        ref.invalidate(userProfileProvider);
+
+        if (!context.mounted) return;
         ScaffoldMessenger.of(context).showSnackBar(
           const SnackBar(content: Text('Photo de profil mise à jour')),
         );
       } catch (e) {
+        if (!context.mounted) return;
         ScaffoldMessenger.of(context).showSnackBar(
           SnackBar(content: Text(apiErrorMessage(e, fallback: 'Erreur lors de l\'envoi de la photo.'))),
         );
@@ -637,15 +639,16 @@ class _EditProfileDialogState extends ConsumerState<EditProfileDialog> {
               await ref.read(apiServiceProvider).updateProfile(
                 fullName: _nameController.text,
               );
-              if (mounted) {
+              if (context.mounted) {
+                final messenger = ScaffoldMessenger.of(context);
                 Navigator.pop(context);
-                ref.refresh(userProfileProvider);
-                ScaffoldMessenger.of(context).showSnackBar(
+                ref.invalidate(userProfileProvider);
+                messenger.showSnackBar(
                   const SnackBar(content: Text('Profil mis à jour !')),
                 );
               }
             } catch (e) {
-              if (mounted) {
+              if (context.mounted) {
                 ScaffoldMessenger.of(context).showSnackBar(
                   SnackBar(content: Text(apiErrorMessage(e, fallback: 'Impossible de mettre à jour le profil.'))),
                 );
@@ -732,14 +735,15 @@ class _ChangePinDialogState extends ConsumerState<ChangePinDialog> {
                 currentPin: _currentPinController.text,
                 newPin: _newPinController.text,
               );
-              if (mounted) {
+              if (context.mounted) {
+                final messenger = ScaffoldMessenger.of(context);
                 Navigator.pop(context);
-                ScaffoldMessenger.of(context).showSnackBar(
+                messenger.showSnackBar(
                   const SnackBar(content: Text('PIN mis à jour avec succès')),
                 );
               }
             } catch (e) {
-              if (mounted) {
+              if (context.mounted) {
                 ScaffoldMessenger.of(context).showSnackBar(
                   SnackBar(content: Text(apiErrorMessage(e, fallback: 'Impossible de mettre à jour le PIN.'))),
                 );

@@ -134,7 +134,7 @@ class TontineDetailScreen extends ConsumerWidget {
               Text('Erreur: $error'),
               const SizedBox(height: 16),
               ElevatedButton(
-                onPressed: () => ref.refresh(tontineDetailsProvider(tontineId)),
+                onPressed: () => ref.invalidate(tontineDetailsProvider(tontineId)),
                 child: const Text('Réessayer'),
               ),
             ],
@@ -398,7 +398,7 @@ class TontineDetailScreen extends ConsumerWidget {
         trailing: (tontineId != null && ref != null && role != 'ADMIN' && isCreator)
           ? IconButton(
               icon: const Icon(Icons.person_remove, color: Colors.red, size: 20),
-              onPressed: () => _showRemoveMemberDialog(context, ref!, tontineId!, user?['id'], name),
+              onPressed: () => _showRemoveMemberDialog(context, ref, tontineId, user?['id'], name),
             )
           : Icon(
               isActive ? Icons.check_circle : Icons.pause_circle_filled,
@@ -424,7 +424,7 @@ class TontineDetailScreen extends ConsumerWidget {
                 await ref.read(apiServiceProvider).removeMember(tontineId, memberId);
                 if (context.mounted) {
                   Navigator.pop(context);
-                  ref.refresh(tontineDetailsProvider(tontineId));
+                  ref.invalidate(tontineDetailsProvider(tontineId));
                   ScaffoldMessenger.of(context).showSnackBar(
                     SnackBar(content: Text('$name a été retiré.')),
                   );
@@ -781,7 +781,7 @@ class TontineDetailScreen extends ConsumerWidget {
                     }
 
                     // Rafraîchir les détails pour voir la transaction apparaître
-                    ref.refresh(tontineDetailsProvider(tontine['id']));
+                    ref.invalidate(tontineDetailsProvider(tontine['id']));
                   }
                 } catch (e) {
                   if (context.mounted) {
@@ -864,7 +864,7 @@ class TontineDetailScreen extends ConsumerWidget {
                       ),
                     );
 
-                    ref.refresh(tontineDetailsProvider(tontine['id']));
+                    ref.invalidate(tontineDetailsProvider(tontine['id']));
                   }
                 } catch (e) {
                   if (context.mounted) {
@@ -982,7 +982,7 @@ class PreStartCheckSheet extends ConsumerWidget {
                 await ref.read(apiServiceProvider).removeMember(tontineId, memberId);
                 if (dialogContext.mounted) {
                   Navigator.pop(dialogContext);
-                  ref.refresh(tontineDetailsProvider(tontineId));
+                  ref.invalidate(tontineDetailsProvider(tontineId));
                   ScaffoldMessenger.of(context).showSnackBar(SnackBar(content: Text('$name a été retiré.')));
                 }
               } catch (e) {
@@ -1017,7 +1017,7 @@ class PreStartCheckSheet extends ConsumerWidget {
                 if (dialogContext.mounted) {
                   Navigator.pop(dialogContext);
                   if (context.mounted) Navigator.pop(context);
-                  ref.refresh(tontineDetailsProvider(tontine['id']));
+                  ref.invalidate(tontineDetailsProvider(tontine['id']));
                   ScaffoldMessenger.of(context).showSnackBar(const SnackBar(content: Text('Tontine démarrée !')));
                 }
               } catch (e) {
@@ -1171,7 +1171,7 @@ class TontineSettingsSheet extends ConsumerWidget {
                 await ref.read(apiServiceProvider).regenerateInviteCode(tontine['id']);
                 if (dialogContext.mounted) {
                   Navigator.pop(dialogContext);
-                  ref.refresh(tontineDetailsProvider(tontine['id']));
+                  ref.invalidate(tontineDetailsProvider(tontine['id']));
                   ScaffoldMessenger.of(context).showSnackBar(
                     const SnackBar(content: Text('Nouveau code d\'invitation généré.')),
                   );
@@ -1320,13 +1320,14 @@ class _EditTontineDialogState extends ConsumerState<EditTontineDialog> {
                 'name': _nameController.text,
                 'description': _descriptionController.text,
               });
-              if (mounted) {
+              if (context.mounted) {
+                final messenger = ScaffoldMessenger.of(context);
                 Navigator.pop(context);
-                ref.refresh(tontineDetailsProvider(widget.tontine['id']));
-                ScaffoldMessenger.of(context).showSnackBar(const SnackBar(content: Text('Tontine mise à jour')));
+                ref.invalidate(tontineDetailsProvider(widget.tontine['id']));
+                messenger.showSnackBar(const SnackBar(content: Text('Tontine mise à jour')));
               }
             } catch (e) {
-              if (mounted) {
+              if (context.mounted) {
                 ScaffoldMessenger.of(context).showSnackBar(
                   SnackBar(content: Text(apiErrorMessage(e, fallback: 'Impossible de mettre à jour la tontine.'))),
                 );

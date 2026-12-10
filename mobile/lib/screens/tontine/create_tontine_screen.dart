@@ -216,7 +216,7 @@ class _CreateTontineScreenState extends ConsumerState<CreateTontineScreen> {
                   Expanded(
                     flex: 1,
                     child: DropdownButtonFormField<String>(
-                      value: _currency,
+                      initialValue: _currency,
                       decoration: const InputDecoration(
                         labelText: 'Devise',
                       ),

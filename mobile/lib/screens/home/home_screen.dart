@@ -37,8 +37,8 @@ class HomeScreen extends ConsumerWidget {
       ),
       body: RefreshIndicator(
         onRefresh: () async {
-          ref.refresh(userProfileProvider);
-          ref.refresh(userTontinesProvider);
+          ref.invalidate(userProfileProvider);
+          ref.invalidate(userTontinesProvider);
         },
         child: SingleChildScrollView(
           physics: const AlwaysScrollableScrollPhysics(),
@@ -382,13 +382,13 @@ class _JoinTontineDialogState extends ConsumerState<JoinTontineDialog> {
               // avant d'envoyer réellement la demande d'adhésion — évite de
               // rejoindre le mauvais groupe sur une simple faute de frappe.
               final preview = await ref.read(apiServiceProvider).previewTontineByCode(code);
-              if (mounted) {
+              if (context.mounted) {
                 final confirmed = await _showJoinConfirmation(context, preview);
                 if (confirmed != true) return;
               }
 
               await ref.read(apiServiceProvider).joinTontine(code);
-              if (mounted) {
+              if (context.mounted) {
                 Navigator.pop(context);
                 ref.invalidate(userTontinesProvider);
                 ref.invalidate(tontineListProvider);
@@ -397,7 +397,7 @@ class _JoinTontineDialogState extends ConsumerState<JoinTontineDialog> {
                 );
               }
             } catch (e) {
-              if (mounted) {
+              if (context.mounted) {
                 ScaffoldMessenger.of(context).showSnackBar(
                   SnackBar(content: Text(apiErrorMessage(e, fallback: 'Impossible de rejoindre cette tontine.'))),
                 );
