@@ -1,7 +1,8 @@
 # Base de données : mise en place sur Supabase
 
 État au 10 décembre 2026. L'ancienne base Render a été supprimée ; la base
-PostgreSQL est désormais hébergée chez Supabase, en attendant le choix de
+PostgreSQL de production est désormais hébergée chez Supabase (projet
+`likelemba-prod`, Paris), l'API restant sur Render, en attendant le choix de
 l'hébergement définitif.
 
 Likelemba n'utilise que le PostgreSQL de Supabase (ni Supabase Auth, ni son
@@ -30,6 +31,7 @@ qu'un groupe hors famille utilise l'app.
 2. Créer le projet `likelemba-prod` :
    - région **West EU (Paris), `eu-west-3`**. Choisir une région précise et non la région générale « Europe », qui peut inclure Londres ou Zurich, hors UE. La région ne peut plus être changée ensuite ([régions Supabase](https://supabase.com/docs/guides/platform/regions)) ;
    - mot de passe de base généré aléatoirement, stocké dans un gestionnaire de mots de passe, jamais dans le dépôt.
+   - section Data access : décocher « Enable Data API » et « Grant API access to new tables automatically », cocher « Enable RLS on new tables automatically ». L'API Likelemba se connecte directement à PostgreSQL ; laisser la Data API active exposerait les tables (dont `users`) par une seconde porte d'entrée.
 3. Créer de la même façon `likelemba-recette`.
 4. Dans Database Settings, section SSL Configuration, activer « Enforce SSL on incoming connections » et télécharger le certificat CA ([documentation](https://supabase.com/docs/guides/platform/ssl-enforcement)).
 
@@ -47,6 +49,24 @@ postgresql://postgres.<PROJECT-REF>:<MOT_DE_PASSE>@<HÔTE-DU-POOLER>:5432/postgr
 ```
 
 Ne pas ajouter `sslmode` dans l'URL : le TLS est réglé par `DATABASE_SSL_CA`.
+
+Remplacer `[YOUR-PASSWORD]`, crochets compris, par le mot de passe. Celui-ci
+doit être composé uniquement de lettres et de chiffres : un caractère comme
+`/`, `@`, `#`, `?` ou `%` casse l'URL et l'API s'arrête au démarrage avec
+`TypeError: Invalid URL` (incident du 10/12/2026). À défaut, encoder ces
+caractères (`/` devient `%2F`, `@` devient `%40`, `#` devient `%23`,
+`?` devient `%3F`, `%` devient `%25`).
+
+Pour vérifier une URI sans l'envoyer nulle part : dans un onglet vide du
+navigateur, console (F12), `new URL("<l'URI>")` doit renvoyer un objet et non
+une erreur.
+
+| Erreur au démarrage | Cause |
+| --- | --- |
+| `TypeError: Invalid URL` | URI mal formée (crochets, caractère spécial, espace, guillemets) |
+| `getaddrinfo ENOTFOUND` | Nom de serveur inexistant (ex. ancienne base Render supprimée) |
+| `ETIMEDOUT` / `ECONNREFUSED` | Serveur injoignable (ex. connexion directe IPv6 depuis un hébergeur IPv4) |
+| `password authentication failed` | Mot de passe incorrect |
 
 ## 4. Variables d'environnement de l'API
 
@@ -102,4 +122,4 @@ avant le test en famille.
 ## 7. Questions ouvertes
 
 - Hébergement définitif de l'API et de la base (UE, coût, sauvegardes, supervision) : à décider avant le lancement public.
-- Le service web Render qui héberge l'API est-il toujours actif ?
+- Ajouter `TRUST_PROXY=1` sur Render dès que la version 0.1.0 est en production.
