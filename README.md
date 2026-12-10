@@ -135,7 +135,7 @@ Vous pouvez consulter la version complète des [CGU ici](./docs/cgu/cgu_v1.md).
 
 ## 🤝 Contribution
 
-Ce projet est actuellement en développement actif. Les contributions seront ouvertes après le lancement du MVP.
+Le mode opératoire (branches `main` / `develop`, commits, revues, versions, releases et hotfix) est décrit dans [CONTRIBUTING.md](./CONTRIBUTING.md). Les failles de sécurité se signalent en privé selon [SECURITY.md](./SECURITY.md). Les évolutions sont consignées dans [CHANGELOG.md](./CHANGELOG.md).
 
 ## 📞 Contact
 
