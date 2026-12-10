@@ -1,9 +1,26 @@
-import { Injectable, NotFoundException, ForbiddenException, Inject, forwardRef, Logger, OnModuleInit, BadRequestException } from '@nestjs/common';
+import { randomInt } from 'crypto';
+import {
+  Injectable,
+  NotFoundException,
+  ForbiddenException,
+  Inject,
+  forwardRef,
+  Logger,
+  OnModuleInit,
+  BadRequestException,
+} from '@nestjs/common';
 import { InjectRepository } from '@nestjs/typeorm';
 import { Repository } from 'typeorm';
 import { Cycle, CycleStatus } from '../../common/entities/cycle.entity';
-import { Tontine, TontineStatus, SelectionMethod } from '../../common/entities/tontine.entity';
-import { Membership, MembershipRole } from '../../common/entities/membership.entity';
+import {
+  Tontine,
+  TontineStatus,
+  SelectionMethod,
+} from '../../common/entities/tontine.entity';
+import {
+  Membership,
+  MembershipRole,
+} from '../../common/entities/membership.entity';
 import { Transaction } from '../../common/entities/transaction.entity';
 import { AuthService } from '../auth/auth.service';
 import { Cron, CronExpression } from '@nestjs/schedule';
@@ -15,9 +32,14 @@ export class CyclesService implements OnModuleInit {
   async onModuleInit() {
     try {
       // Migration automatique des anciens statuts 'OPEN' vers 'ACTIVE'
-      const result = await this.cycleRepository.update({ status: CycleStatus.OPEN } as any, { status: CycleStatus.ACTIVE });
+      const result = await this.cycleRepository.update(
+        { status: CycleStatus.OPEN } as any,
+        { status: CycleStatus.ACTIVE },
+      );
       if (result.affected && result.affected > 0) {
-        this.logger.log(`Migration: ${result.affected} cycles 'OPEN' mis à jour en 'ACTIVE'`);
+        this.logger.log(
+          `Migration: ${result.affected} cycles 'OPEN' mis à jour en 'ACTIVE'`,
+        );
       }
     } catch (e) {
       this.logger.error('Erreur lors de la migration des cycles OPEN', e);
@@ -46,7 +68,7 @@ export class CyclesService implements OnModuleInit {
 
   async checkDelayedCycles() {
     const now = new Date();
-    
+
     // Trouver les cycles ouverts dont la date de fin est passée
     const delayedCycles = await this.cycleRepository.find({
       where: {
@@ -62,7 +84,7 @@ export class CyclesService implements OnModuleInit {
         cycle.status = CycleStatus.DELAYED;
         await this.cycleRepository.save(cycle);
         this.logger.warn(`Cycle ${cycle.id} marqué comme EN RETARD`);
-        
+
         // Notification de retard
         this.simulateNotification(
           cycle.beneficiary_id,
@@ -76,7 +98,7 @@ export class CyclesService implements OnModuleInit {
   async sendPaymentReminders() {
     const tomorrow = new Date();
     tomorrow.setDate(tomorrow.getDate() + 1);
-    
+
     const today = new Date();
 
     const activeCycles = await this.cycleRepository.find({
@@ -86,10 +108,12 @@ export class CyclesService implements OnModuleInit {
 
     for (const cycle of activeCycles) {
       const endDate = new Date(cycle.end_date);
-      
+
       // Rappel J-1
       if (this.isSameDay(endDate, tomorrow)) {
-        const members = await this.membershipRepository.find({ where: { tontine_id: cycle.tontine_id } });
+        const members = await this.membershipRepository.find({
+          where: { tontine_id: cycle.tontine_id },
+        });
         for (const member of members) {
           this.simulateNotification(
             member.user_id,
@@ -98,14 +122,16 @@ export class CyclesService implements OnModuleInit {
           );
         }
       }
-      
+
       // Rappel Jour J
       if (this.isSameDay(endDate, today)) {
-        const members = await this.membershipRepository.find({ where: { tontine_id: cycle.tontine_id } });
+        const members = await this.membershipRepository.find({
+          where: { tontine_id: cycle.tontine_id },
+        });
         for (const member of members) {
           this.simulateNotification(
             member.user_id,
-            'C\'est le Jour J !',
+            "C'est le Jour J !",
             `Aujourd'hui est le jour limite pour votre cotisation dans ${cycle.tontine.name}.`,
           );
         }
@@ -114,9 +140,11 @@ export class CyclesService implements OnModuleInit {
   }
 
   private isSameDay(d1: Date, d2: Date): boolean {
-    return d1.getFullYear() === d2.getFullYear() &&
-           d1.getMonth() === d2.getMonth() &&
-           d1.getDate() === d2.getDate();
+    return (
+      d1.getFullYear() === d2.getFullYear() &&
+      d1.getMonth() === d2.getMonth() &&
+      d1.getDate() === d2.getDate()
+    );
   }
 
   private simulateNotification(userId: string, title: string, body: string) {
@@ -124,18 +152,29 @@ export class CyclesService implements OnModuleInit {
     this.logger.log(`[NOTIFICATION pour ${userId}] ${title}: ${body}`);
   }
 
-  async createInitialCycle(tontineId: string, requesterId: string): Promise<Cycle> {
-    const tontine = await this.tontineRepository.findOne({ where: { id: tontineId } });
+  async createInitialCycle(
+    tontineId: string,
+    requesterId: string,
+  ): Promise<Cycle> {
+    const tontine = await this.tontineRepository.findOne({
+      where: { id: tontineId },
+    });
     if (!tontine) {
       throw new NotFoundException('Tontine not found');
     }
 
     // Seul l'admin de la tontine peut la démarrer
     const adminMembership = await this.membershipRepository.findOne({
-      where: { tontine_id: tontineId, user_id: requesterId, role: MembershipRole.ADMIN },
+      where: {
+        tontine_id: tontineId,
+        user_id: requesterId,
+        role: MembershipRole.ADMIN,
+      },
     });
     if (!adminMembership) {
-      throw new ForbiddenException("Seul l'administrateur de la tontine peut la démarrer");
+      throw new ForbiddenException(
+        "Seul l'administrateur de la tontine peut la démarrer",
+      );
     }
 
     const memberships = await this.membershipRepository.find({
@@ -144,10 +183,15 @@ export class CyclesService implements OnModuleInit {
     });
 
     if (memberships.length < 2) {
-      throw new BadRequestException('Une tontine doit avoir au moins 2 membres pour pouvoir être démarrée.');
+      throw new BadRequestException(
+        'Une tontine doit avoir au moins 2 membres pour pouvoir être démarrée.',
+      );
     }
 
-    const beneficiaryMembership = this.pickNextBeneficiary(memberships, tontine.selection_method);
+    const beneficiaryMembership = this.pickNextBeneficiary(
+      memberships,
+      tontine.selection_method,
+    );
 
     const startDate = new Date();
     const endDate = this.calculateEndDate(startDate, tontine.frequency);
@@ -173,7 +217,9 @@ export class CyclesService implements OnModuleInit {
    * Appelé après qu'un versement (payout) a été confirmé.
    */
   async advanceCycle(tontineId: string): Promise<Cycle | null> {
-    const tontine = await this.tontineRepository.findOne({ where: { id: tontineId } });
+    const tontine = await this.tontineRepository.findOne({
+      where: { id: tontineId },
+    });
     if (!tontine) {
       throw new NotFoundException('Tontine not found');
     }
@@ -183,9 +229,13 @@ export class CyclesService implements OnModuleInit {
       order: { position: 'ASC' },
     });
 
-    const pastCycles = await this.cycleRepository.find({ where: { tontine_id: tontineId } });
+    const pastCycles = await this.cycleRepository.find({
+      where: { tontine_id: tontineId },
+    });
     const usedBeneficiaryIds = new Set(pastCycles.map((c) => c.beneficiary_id));
-    const remaining = memberships.filter((m) => !usedBeneficiaryIds.has(m.user_id));
+    const remaining = memberships.filter(
+      (m) => !usedBeneficiaryIds.has(m.user_id),
+    );
 
     if (remaining.length === 0) {
       tontine.status = TontineStatus.COMPLETED;
@@ -193,7 +243,10 @@ export class CyclesService implements OnModuleInit {
       return null;
     }
 
-    const nextMembership = this.pickNextBeneficiary(remaining, tontine.selection_method);
+    const nextMembership = this.pickNextBeneficiary(
+      remaining,
+      tontine.selection_method,
+    );
 
     const startDate = new Date();
     const endDate = this.calculateEndDate(startDate, tontine.frequency);
@@ -215,9 +268,14 @@ export class CyclesService implements OnModuleInit {
    * celui qui gère le groupe ne doit pas apparaître comme se servant en
    * premier) ; il n'est choisi que s'il ne reste plus aucun autre membre.
    */
-  private pickNextBeneficiary(candidates: Membership[], selectionMethod: SelectionMethod): Membership {
+  private pickNextBeneficiary(
+    candidates: Membership[],
+    selectionMethod: SelectionMethod,
+  ): Membership {
     if (selectionMethod === SelectionMethod.RANDOM) {
-      return candidates[Math.floor(Math.random() * candidates.length)];
+      // Tirage au sort : générateur cryptographique, pour qu'aucun membre ne
+      // puisse prédire ni influencer l'ordre de passage.
+      return candidates[randomInt(candidates.length)];
     }
     const nonAdmin = candidates.filter((m) => m.role !== MembershipRole.ADMIN);
     const pool = nonAdmin.length > 0 ? nonAdmin : candidates;
@@ -228,8 +286,8 @@ export class CyclesService implements OnModuleInit {
     const cycles = await this.cycleRepository.find({
       where: { tontine_id: tontineId },
     });
-    
-    // Si on veut aussi supprimer les transactions ici, 
+
+    // Si on veut aussi supprimer les transactions ici,
     // il faudrait injecter TransactionRepository ou utiliser QueryRunner.
     // Pour l'instant on garde la logique dans TontinesService pour la simplicité du fix.
     if (cycles.length > 0) {
@@ -246,10 +304,10 @@ export class CyclesService implements OnModuleInit {
     } else if (frequency === 'MONTHLY') {
       endDate.setMonth(endDate.getMonth() + 1);
     }
-    
+
     // Définir l'heure limite à 18h00
     endDate.setHours(18, 0, 0, 0);
-    
+
     return endDate;
   }
 

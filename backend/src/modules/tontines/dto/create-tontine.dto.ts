@@ -1,5 +1,9 @@
 import { IsString, IsNumber, IsEnum, IsOptional, Min } from 'class-validator';
-import { Frequency, SelectionMethod, Currency } from '../../../common/entities/tontine.entity';
+import {
+  Frequency,
+  SelectionMethod,
+  Currency,
+} from '../../../common/entities/tontine.entity';
 
 export class CreateTontineDto {
   @IsString()

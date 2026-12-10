@@ -55,7 +55,14 @@ export class AuthService {
     const { phone_number, pin } = loginDto;
     const user = await this.userRepository.findOne({
       where: { phone_number },
-      select: ['id', 'phone_number', 'full_name', 'pin_hash', 'pin_attempts', 'lock_until'],
+      select: [
+        'id',
+        'phone_number',
+        'full_name',
+        'pin_hash',
+        'pin_attempts',
+        'lock_until',
+      ],
     });
 
     if (!user) {
@@ -64,7 +71,9 @@ export class AuthService {
 
     // Vérifier si le compte est verrouillé
     if (user.lock_until && user.lock_until > new Date()) {
-      throw new UnauthorizedException(`Compte temporairement bloqué jusqu'à ${user.lock_until.toLocaleTimeString()}`);
+      throw new UnauthorizedException(
+        `Compte temporairement bloqué jusqu'à ${user.lock_until.toLocaleTimeString()}`,
+      );
     }
 
     const isPinValid = await bcrypt.compare(pin, user.pin_hash);
@@ -85,10 +94,14 @@ export class AuthService {
         user.lock_until = lockUntil;
         user.pin_attempts = 0;
         await this.userRepository.save(user);
-        throw new UnauthorizedException(`PIN incorrect. Compte bloqué pour ${lockDuration} minutes.`);
+        throw new UnauthorizedException(
+          `PIN incorrect. Compte bloqué pour ${lockDuration} minutes.`,
+        );
       } else {
         await this.userRepository.save(user);
-        throw new UnauthorizedException(`PIN incorrect. Tentatives restantes : ${3 - user.pin_attempts}`);
+        throw new UnauthorizedException(
+          `PIN incorrect. Tentatives restantes : ${3 - user.pin_attempts}`,
+        );
       }
     }
   }
@@ -105,7 +118,9 @@ export class AuthService {
 
     // Vérifier si le compte est verrouillé
     if (user.lock_until && user.lock_until > new Date()) {
-      throw new UnauthorizedException(`Compte temporairement bloqué jusqu'à ${user.lock_until.toLocaleTimeString()}`);
+      throw new UnauthorizedException(
+        `Compte temporairement bloqué jusqu'à ${user.lock_until.toLocaleTimeString()}`,
+      );
     }
 
     const isValid = await bcrypt.compare(pin, user.pin_hash);
@@ -126,10 +141,14 @@ export class AuthService {
         user.lock_until = lockUntil;
         user.pin_attempts = 0; // Réinitialiser pour le prochain cycle après déblocage
         await this.userRepository.save(user);
-        throw new UnauthorizedException(`PIN incorrect. Compte bloqué pour ${lockDuration} minutes après 3 tentatives.`);
+        throw new UnauthorizedException(
+          `PIN incorrect. Compte bloqué pour ${lockDuration} minutes après 3 tentatives.`,
+        );
       } else {
         await this.userRepository.save(user);
-        throw new UnauthorizedException(`PIN incorrect. Tentatives restantes : ${3 - user.pin_attempts}`);
+        throw new UnauthorizedException(
+          `PIN incorrect. Tentatives restantes : ${3 - user.pin_attempts}`,
+        );
       }
     }
   }
@@ -150,7 +169,9 @@ export class AuthService {
     }
 
     if (!newPin || newPin.length < 4 || newPin.length > 6) {
-      throw new BadRequestException('Le nouveau PIN doit contenir entre 4 et 6 caractères');
+      throw new BadRequestException(
+        'Le nouveau PIN doit contenir entre 4 et 6 caractères',
+      );
     }
 
     const salt = await bcrypt.genSalt();
@@ -173,11 +194,14 @@ export class AuthService {
   }
 
   async requestResetPin(phoneNumber: string) {
-    const user = await this.userRepository.findOne({ where: { phone_number: phoneNumber } });
+    const user = await this.userRepository.findOne({
+      where: { phone_number: phoneNumber },
+    });
 
     // Ne jamais révéler si ce numéro est enregistré ou non (évite l'énumération
     // de comptes) : le message est identique dans les deux cas.
-    const genericMessage = 'Si ce numéro est enregistré, un code de vérification a été envoyé';
+    const genericMessage =
+      'Si ce numéro est enregistré, un code de vérification a été envoyé';
 
     if (!user) {
       return { message: genericMessage };
@@ -186,13 +210,17 @@ export class AuthService {
     const otp = randomInt(100000, 1000000).toString();
     const salt = await bcrypt.genSalt();
     user.reset_otp_hash = await bcrypt.hash(otp, salt);
-    user.reset_otp_expires_at = new Date(Date.now() + OTP_TTL_MINUTES * 60 * 1000);
+    user.reset_otp_expires_at = new Date(
+      Date.now() + OTP_TTL_MINUTES * 60 * 1000,
+    );
     await this.userRepository.save(user);
 
     // TODO: brancher un vrai envoi SMS (Orange/Airtel/M-Pesa ou agrégateur)
     // lors de l'intégration paiement réelle. En attendant, le code n'est
     // visible que dans les logs serveur.
-    this.logger.log(`OTP de réinitialisation pour ${phoneNumber}: ${otp} (valide ${OTP_TTL_MINUTES} min)`);
+    this.logger.log(
+      `OTP de réinitialisation pour ${phoneNumber}: ${otp} (valide ${OTP_TTL_MINUTES} min)`,
+    );
 
     // Uniquement en environnement de test : permet aux tests e2e de
     // dérouler le flux sans passerelle SMS réelle. Jamais en production.
@@ -206,7 +234,13 @@ export class AuthService {
   private async checkResetOtp(phoneNumber: string, otp: string): Promise<User> {
     const user = await this.userRepository.findOne({
       where: { phone_number: phoneNumber },
-      select: ['id', 'phone_number', 'full_name', 'reset_otp_hash', 'reset_otp_expires_at'],
+      select: [
+        'id',
+        'phone_number',
+        'full_name',
+        'reset_otp_hash',
+        'reset_otp_expires_at',
+      ],
     });
 
     if (
@@ -215,12 +249,16 @@ export class AuthService {
       !user.reset_otp_expires_at ||
       user.reset_otp_expires_at < new Date()
     ) {
-      throw new UnauthorizedException('Code de vérification invalide ou expiré');
+      throw new UnauthorizedException(
+        'Code de vérification invalide ou expiré',
+      );
     }
 
     const isValid = await bcrypt.compare(otp, user.reset_otp_hash);
     if (!isValid) {
-      throw new UnauthorizedException('Code de vérification invalide ou expiré');
+      throw new UnauthorizedException(
+        'Code de vérification invalide ou expiré',
+      );
     }
 
     return user;
@@ -235,7 +273,9 @@ export class AuthService {
     const user = await this.checkResetOtp(phoneNumber, otp);
 
     if (!newPin || newPin.length < 4 || newPin.length > 6) {
-      throw new BadRequestException('Le nouveau PIN doit contenir entre 4 et 6 caractères');
+      throw new BadRequestException(
+        'Le nouveau PIN doit contenir entre 4 et 6 caractères',
+      );
     }
 
     const salt = await bcrypt.genSalt();

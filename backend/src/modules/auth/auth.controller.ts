@@ -27,7 +27,10 @@ export class AuthController {
   @Throttle(AUTH_THROTTLE)
   @Post('verify-otp')
   @HttpCode(HttpStatus.OK)
-  verifyOtp(@Body('phone_number') phoneNumber: string, @Body('otp') otp: string) {
+  verifyOtp(
+    @Body('phone_number') phoneNumber: string,
+    @Body('otp') otp: string,
+  ) {
     return this.authService.verifyOtp(phoneNumber, otp);
   }
 

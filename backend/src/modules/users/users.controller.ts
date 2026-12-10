@@ -1,4 +1,11 @@
-import { Controller, Get, Patch, Body, UseGuards, Request } from '@nestjs/common';
+import {
+  Controller,
+  Get,
+  Patch,
+  Body,
+  UseGuards,
+  Request,
+} from '@nestjs/common';
 import { AuthGuard } from '@nestjs/passport';
 import { UsersService } from './users.service';
 import { AuthService } from '../auth/auth.service';
@@ -18,7 +25,10 @@ export class UsersController {
 
   @UseGuards(AuthGuard('jwt'))
   @Patch('me')
-  async updateMe(@Request() req: any, @Body() updateData: { full_name?: string; profile_photo_url?: string }) {
+  async updateMe(
+    @Request() req: any,
+    @Body() updateData: { full_name?: string; profile_photo_url?: string },
+  ) {
     return this.usersService.updateProfile(req.user.userId, updateData);
   }
 
@@ -28,6 +38,10 @@ export class UsersController {
     @Request() req: any,
     @Body() body: { current_pin: string; new_pin: string },
   ) {
-    return this.authService.changePin(req.user.userId, body.current_pin, body.new_pin);
+    return this.authService.changePin(
+      req.user.userId,
+      body.current_pin,
+      body.new_pin,
+    );
   }
 }

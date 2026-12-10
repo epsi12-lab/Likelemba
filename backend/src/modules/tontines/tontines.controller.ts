@@ -1,4 +1,15 @@
-import { Controller, Post, Get, Patch, Delete, Body, UseGuards, Request, Param, Query } from '@nestjs/common';
+import {
+  Controller,
+  Post,
+  Get,
+  Patch,
+  Delete,
+  Body,
+  UseGuards,
+  Request,
+  Param,
+  Query,
+} from '@nestjs/common';
 import { AuthGuard } from '@nestjs/passport';
 import { TontinesService } from './tontines.service';
 import { CreateTontineDto } from './dto/create-tontine.dto';
@@ -54,7 +65,9 @@ export class TontinesController {
     return this.tontinesService.findAll(req.user.userId, {
       page: page ? parseInt(page, 10) : undefined,
       limit: limit ? parseInt(limit, 10) : undefined,
-      status: status ? status.split(',').map((s) => s.trim().toUpperCase()) : undefined,
+      status: status
+        ? status.split(',').map((s) => s.trim().toUpperCase())
+        : undefined,
       search: search?.trim() || undefined,
       year: year ? parseInt(year, 10) : undefined,
     });
@@ -66,7 +79,11 @@ export class TontinesController {
   }
 
   @Patch(':id')
-  update(@Param('id') id: string, @Body() updateData: Partial<CreateTontineDto>, @Request() req: any) {
+  update(
+    @Param('id') id: string,
+    @Body() updateData: Partial<CreateTontineDto>,
+    @Request() req: any,
+  ) {
     return this.tontinesService.update(id, req.user.userId, updateData);
   }
 
@@ -76,7 +93,11 @@ export class TontinesController {
   }
 
   @Delete(':id/members/:memberId')
-  removeMember(@Param('id') id: string, @Param('memberId') memberId: string, @Request() req: any) {
+  removeMember(
+    @Param('id') id: string,
+    @Param('memberId') memberId: string,
+    @Request() req: any,
+  ) {
     return this.tontinesService.removeMember(id, req.user.userId, memberId);
   }
 }

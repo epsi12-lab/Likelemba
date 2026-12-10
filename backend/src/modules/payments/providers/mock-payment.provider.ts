@@ -56,7 +56,11 @@ export class MockPaymentProvider implements IPaymentProvider {
       message: isSuccess
         ? `[MOCK] Cotisation de ${params.amount}${symbol} initiée avec succès`
         : `[MOCK] Échec simulé de la cotisation`,
-      estimated_fee: this.estimateFee(params.amount, 'CONTRIBUTION', params.currency),
+      estimated_fee: this.estimateFee(
+        params.amount,
+        'CONTRIBUTION',
+        params.currency,
+      ),
     };
 
     this.logger.log(
@@ -79,7 +83,8 @@ export class MockPaymentProvider implements IPaymentProvider {
     likelembaFee: number;
     aggregatorFee: number;
   }): Promise<PaymentInitResult> {
-    const netAmount = params.amount - params.likelembaFee - params.aggregatorFee;
+    const netAmount =
+      params.amount - params.likelembaFee - params.aggregatorFee;
     const symbol = params.currency === Currency.CDF ? 'CDF' : '$';
 
     this.logger.log(
@@ -119,7 +124,7 @@ export class MockPaymentProvider implements IPaymentProvider {
   /**
    * Simule le traitement d'un webhook de confirmation
    */
-  async handleWebhook(payload: any): Promise<WebhookResult> {
+  handleWebhook(payload: any): Promise<WebhookResult> {
     this.logger.log(`[MOCK] Webhook reçu: ${JSON.stringify(payload)}`);
 
     // Extrait les informations du payload simulé
@@ -142,18 +147,23 @@ export class MockPaymentProvider implements IPaymentProvider {
       `[MOCK] Webhook traité: Transaction ${transactionId} (${amount}${currency === Currency.CDF ? 'CDF' : '$'}) - Status: ${status}`,
     );
 
-    return result;
+    return Promise.resolve(result);
   }
 
   /**
    * Estime les frais de l'agrégateur pour un montant donné
    */
-  estimateFee(amount: number, type: 'CONTRIBUTION' | 'PAYOUT', currency: Currency = Currency.USD): number {
+  estimateFee(
+    amount: number,
+    type: 'CONTRIBUTION' | 'PAYOUT',
+    currency: Currency = Currency.USD,
+  ): number {
     // Pendant les tests E2E, on utilise un frais fixe pour la prévisibilité
     if (process.env.NODE_ENV === 'test') {
       return currency === Currency.CDF ? this.fixedFeeCDF : this.fixedFee;
     }
-    const rate = type === 'CONTRIBUTION' ? this.collectFeeRate : this.payoutFeeRate;
+    const rate =
+      type === 'CONTRIBUTION' ? this.collectFeeRate : this.payoutFeeRate;
     const fee = Math.round(amount * rate * 100) / 100; // Arrondi à 2 décimales
     return fee;
   }

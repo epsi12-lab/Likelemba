@@ -18,11 +18,17 @@ import { JwtStrategy } from './jwt.strategy';
       useFactory: (configService: ConfigService) => {
         const secret = configService.get<string>('JWT_SECRET');
         if (!secret) {
-          throw new Error('JWT_SECRET must be defined in the environment configuration');
+          throw new Error(
+            'JWT_SECRET must be defined in the environment configuration',
+          );
         }
         return {
           secret,
-          signOptions: { expiresIn: '7d' },
+          signOptions: {
+            // Durée de vie configurable par environnement (constat C11).
+            expiresIn: (configService.get<string>('JWT_EXPIRATION') ??
+              '7d') as any,
+          },
         };
       },
     }),

@@ -1,12 +1,30 @@
-import { Injectable, Inject, Logger, NotFoundException, BadRequestException, ForbiddenException } from '@nestjs/common';
+import {
+  Injectable,
+  Inject,
+  Logger,
+  NotFoundException,
+  BadRequestException,
+  ForbiddenException,
+} from '@nestjs/common';
 import { InjectRepository } from '@nestjs/typeorm';
 import { Repository } from 'typeorm';
-import { Transaction, TransactionStatus, TransactionType } from '../../common/entities/transaction.entity';
+import {
+  Transaction,
+  TransactionStatus,
+  TransactionType,
+} from '../../common/entities/transaction.entity';
 import { Cycle, CycleStatus } from '../../common/entities/cycle.entity';
 import { Currency } from '../../common/entities/tontine.entity';
-import { Membership, MembershipRole } from '../../common/entities/membership.entity';
+import {
+  Membership,
+  MembershipRole,
+} from '../../common/entities/membership.entity';
 import { CyclesService } from '../cycles/cycles.service';
-import type { IPaymentProvider, PaymentInitResult, WebhookResult } from '../../common/interfaces/payment-provider.interface';
+import type {
+  IPaymentProvider,
+  PaymentInitResult,
+  WebhookResult,
+} from '../../common/interfaces/payment-provider.interface';
 
 // Constantes de monétisation
 const LIKELEMBA_FEE_RATE = 0.02; // 2% de commission Likelemba
@@ -49,7 +67,9 @@ export class PaymentsService {
 
     if (!cycle.tontine) {
       // Cas rare : cycle orphelin ou relation non chargée
-       throw new NotFoundException(`Tontine introuvable pour le cycle ${cycleId}`);
+      throw new NotFoundException(
+        `Tontine introuvable pour le cycle ${cycleId}`,
+      );
     }
 
     // L'appelant doit être membre de la tontine concernée par ce cycle
@@ -66,7 +86,9 @@ export class PaymentsService {
     // membres, jamais une auto-cotisation qui gonflerait artificiellement
     // le pot qu'il reçoit lui-même.
     if (cycle.beneficiary_id === userId) {
-      throw new BadRequestException('Le bénéficiaire du cycle ne cotise pas pour son propre tour');
+      throw new BadRequestException(
+        'Le bénéficiaire du cycle ne cotise pas pour son propre tour',
+      );
     }
 
     // Le montant doit correspondre exactement à la cotisation attendue
@@ -85,7 +107,10 @@ export class PaymentsService {
         type: TransactionType.CONTRIBUTION,
       },
     });
-    if (existingContribution && existingContribution.status !== TransactionStatus.FAILED) {
+    if (
+      existingContribution &&
+      existingContribution.status !== TransactionStatus.FAILED
+    ) {
       throw new BadRequestException('Vous avez déjà cotisé pour ce cycle');
     }
 
@@ -95,7 +120,10 @@ export class PaymentsService {
     const reference = `LIKELEMBA-CONTRIB-${cycleId}-${userId}-${Date.now()}`;
 
     // Estime les frais de l'agrégateur
-    const aggregatorFee = this.paymentProvider.estimateFee(amount, 'CONTRIBUTION');
+    const aggregatorFee = this.paymentProvider.estimateFee(
+      amount,
+      'CONTRIBUTION',
+    );
 
     // Crée la transaction en base avec statut PENDING
     const transaction = this.transactionRepository.create({
@@ -159,16 +187,24 @@ export class PaymentsService {
 
     // Seul l'admin de la tontine peut déclencher le versement
     const adminMembership = await this.membershipRepository.findOne({
-      where: { tontine_id: cycle.tontine_id, user_id: requesterId, role: MembershipRole.ADMIN },
+      where: {
+        tontine_id: cycle.tontine_id,
+        user_id: requesterId,
+        role: MembershipRole.ADMIN,
+      },
     });
     if (!adminMembership) {
-      throw new ForbiddenException("Seul l'administrateur de la tontine peut déclencher le versement");
+      throw new ForbiddenException(
+        "Seul l'administrateur de la tontine peut déclencher le versement",
+      );
     }
 
     const beneficiaryId = cycle.beneficiary_id;
     const phoneNumber = cycle.beneficiary?.phone_number;
     if (!phoneNumber) {
-      throw new NotFoundException('Numéro de téléphone du bénéficiaire introuvable');
+      throw new NotFoundException(
+        'Numéro de téléphone du bénéficiaire introuvable',
+      );
     }
 
     const memberCount = await this.membershipRepository.count({
@@ -198,16 +234,22 @@ export class PaymentsService {
     }
 
     if (totalAmount <= 0) {
-      throw new BadRequestException('Aucune cotisation validée pour ce cycle, versement impossible');
+      throw new BadRequestException(
+        'Aucune cotisation validée pour ce cycle, versement impossible',
+      );
     }
 
     // Calcule les frais Likelemba (2% si > 4 membres, sinon gratuit)
-    const likelembaFee = memberCount > FREE_MEMBER_THRESHOLD
-      ? Math.round(totalAmount * LIKELEMBA_FEE_RATE * 100) / 100
-      : 0;
+    const likelembaFee =
+      memberCount > FREE_MEMBER_THRESHOLD
+        ? Math.round(totalAmount * LIKELEMBA_FEE_RATE * 100) / 100
+        : 0;
 
     // Estime les frais de l'agrégateur
-    const aggregatorFee = this.paymentProvider.estimateFee(totalAmount, 'PAYOUT');
+    const aggregatorFee = this.paymentProvider.estimateFee(
+      totalAmount,
+      'PAYOUT',
+    );
 
     // Montant net à verser
     const netAmount = totalAmount - likelembaFee - aggregatorFee;
@@ -281,9 +323,12 @@ export class PaymentsService {
   /**
    * Traite un webhook de confirmation de paiement
    */
-  async handleWebhook(payload: any): Promise<{ success: boolean; message: string }> {
+  async handleWebhook(
+    payload: any,
+  ): Promise<{ success: boolean; message: string }> {
     try {
-      const result: WebhookResult = await this.paymentProvider.handleWebhook(payload);
+      const result: WebhookResult =
+        await this.paymentProvider.handleWebhook(payload);
 
       // Recherche la transaction par référence provider
       const transaction = await this.transactionRepository.findOne({
@@ -291,16 +336,19 @@ export class PaymentsService {
       });
 
       if (!transaction) {
-        this.logger.warn(`Transaction non trouvée pour ref: ${result.provider_ref}`);
+        this.logger.warn(
+          `Transaction non trouvée pour ref: ${result.provider_ref}`,
+        );
         return { success: false, message: 'Transaction not found' };
       }
 
       // Met à jour le statut de la transaction
-      transaction.status = result.status === 'SUCCESS'
-        ? TransactionStatus.SUCCESS
-        : result.status === 'FAILED'
-          ? TransactionStatus.FAILED
-          : TransactionStatus.PENDING;
+      transaction.status =
+        result.status === 'SUCCESS'
+          ? TransactionStatus.SUCCESS
+          : result.status === 'FAILED'
+            ? TransactionStatus.FAILED
+            : TransactionStatus.PENDING;
 
       await this.transactionRepository.save(transaction);
 
@@ -308,19 +356,32 @@ export class PaymentsService {
         `Webhook traité: Transaction ${transaction.id} - Nouveau statut: ${transaction.status}`,
       );
 
-      return { success: true, message: `Transaction updated to ${transaction.status}` };
+      return {
+        success: true,
+        message: `Transaction updated to ${transaction.status}`,
+      };
     } catch (error) {
       this.logger.error(`Erreur webhook: ${error.message}`, error.stack);
-      return { success: false, message: 'Erreur lors du traitement du webhook' };
+      return {
+        success: false,
+        message: 'Erreur lors du traitement du webhook',
+      };
     }
   }
 
   async getUserTransactions(
     userId: string,
     options: { page?: number; limit?: number; year?: number } = {},
-  ): Promise<{ data: Transaction[]; total: number; page: number; limit: number; totalPages: number }> {
+  ): Promise<{
+    data: Transaction[];
+    total: number;
+    page: number;
+    limit: number;
+    totalPages: number;
+  }> {
     const page = options.page && options.page > 0 ? options.page : 1;
-    const limit = options.limit && options.limit > 0 ? Math.min(options.limit, 100) : 100;
+    const limit =
+      options.limit && options.limit > 0 ? Math.min(options.limit, 100) : 100;
 
     const qb = this.transactionRepository
       .createQueryBuilder('t')
@@ -329,15 +390,26 @@ export class PaymentsService {
       .where('t.user_id = :userId', { userId });
 
     if (options.year) {
-      qb.andWhere('EXTRACT(YEAR FROM t.created_at) = :year', { year: options.year });
+      qb.andWhere('EXTRACT(YEAR FROM t.created_at) = :year', {
+        year: options.year,
+      });
     }
 
     qb.orderBy('t.created_at', 'DESC');
 
     const total = await qb.getCount();
-    const data = await qb.skip((page - 1) * limit).take(limit).getMany();
+    const data = await qb
+      .skip((page - 1) * limit)
+      .take(limit)
+      .getMany();
 
-    return { data, total, page, limit, totalPages: Math.max(1, Math.ceil(total / limit)) };
+    return {
+      data,
+      total,
+      page,
+      limit,
+      totalPages: Math.max(1, Math.ceil(total / limit)),
+    };
   }
 
   /**
@@ -354,9 +426,10 @@ export class PaymentsService {
     netAmount: number;
   } {
     const aggregatorFee = this.paymentProvider.estimateFee(amount, type);
-    const likelembaFee = type === 'PAYOUT' && memberCount > FREE_MEMBER_THRESHOLD
-      ? Math.round(amount * LIKELEMBA_FEE_RATE * 100) / 100
-      : 0;
+    const likelembaFee =
+      type === 'PAYOUT' && memberCount > FREE_MEMBER_THRESHOLD
+        ? Math.round(amount * LIKELEMBA_FEE_RATE * 100) / 100
+        : 0;
     const totalFees = aggregatorFee + likelembaFee;
     const netAmount = amount - totalFees;
 
