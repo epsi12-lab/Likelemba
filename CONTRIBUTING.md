@@ -60,8 +60,10 @@ Portées usuelles : `auth`, `tontines`, `cycles`, `payments`, `users`, `mobile`,
 La CI (`.github/workflows/ci.yml`) vérifie : lint, compilation, tests unitaires
 avec couverture, migrations sur base vierge, tests de bout en bout sur
 PostgreSQL, audit des dépendances, détection de secrets. CodeQL analyse la
-sécurité du code. Le job mobile est non bloquant tant qu'il n'a pas été vert
-une première fois ; il deviendra bloquant ensuite.
+sécurité du code. Le job mobile (`flutter analyze`, `flutter test`) est
+bloquant ; il utilise la version de Flutter figée dans `ci.yml` (3.38.9), qui
+doit rester celle des postes de développement. Monter de version (Flutter,
+Gradle, plugin Android) se fait dans une PR dédiée.
 
 ## 4. Versions
 
@@ -156,8 +158,8 @@ bloquerait toute fusion. La relecture reste obligatoire dans les faits
 (relecture par Claude, validation par le fondateur), et le nombre passera à 1
 dès qu'une deuxième personne rejoindra le projet.
 
-Quand le job mobile de la CI sera vert, ajouter `Mobile (analyse, tests)` aux
-vérifications exigées et retirer son `continue-on-error`.
+Le job mobile est vert depuis le 11/12/2026 : ajouter `Mobile (analyse, tests)`
+aux vérifications exigées des deux rulesets.
 
 Autres réglages :
 

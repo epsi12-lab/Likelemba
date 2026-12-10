@@ -24,6 +24,7 @@ Catégories : Ajouté, Modifié, Obsolète, Retiré, Corrigé, Sécurité.
 
 ### Modifié
 
+- CI : version de Flutter figée (3.38.9) et job mobile désormais bloquant.
 - **Rupture** : un nouveau PIN (inscription, changement, réinitialisation) doit contenir exactement 6 chiffres, sans chiffres identiques ni suite. Les PIN à 4 chiffres existants restent acceptés à la connexion.
 - **Rupture** : `PATCH /users/update-pin` renvoie un nouveau jeton ; les autres sessions sont déconnectées.
 - **Rupture** : une tontine ne se rejoint plus que par son code d'invitation, et seulement avant son démarrage.
@@ -41,6 +42,7 @@ Catégories : Ajouté, Modifié, Obsolète, Retiré, Corrigé, Sécurité.
 
 ### Corrigé
 
+- Application mobile : 30 remarques de `flutter analyze` corrigées (résultats ignorés, contexte utilisé après un appel asynchrone, API dépréciées) ; test par défaut cassé remplacé par 17 tests unitaires.
 - Limitation de débit par client derrière le proxy de l'hébergeur (`TRUST_PROXY`).
 - Erreurs de lint bloquantes ; formatage Prettier appliqué au back-end.
 - Test de bout en bout par défaut qui visait une route inexistante.
