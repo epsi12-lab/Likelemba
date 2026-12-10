@@ -20,6 +20,7 @@ import {
   TransactionType,
 } from '../../common/entities/transaction.entity';
 import { CreateTontineDto } from './dto/create-tontine.dto';
+import { UpdateTontineDto } from './dto/tontine-actions.dto';
 
 // Durée de validité d'un code/lien d'invitation avant qu'il ne faille le
 // régénérer (sécurité : un lien partagé il y a des mois ne doit pas rester
@@ -169,12 +170,10 @@ export class TontinesService {
   }
 
   async join(inviteCode: string, userId: string): Promise<Membership> {
-    // Trouver la tontine par son code d'invitation ou son ID
+    // Uniquement par code d'invitation : accepter aussi l'identifiant
+    // interne de la tontine contournait le code et son expiration (C10).
     const tontine = await this.tontineRepository.findOne({
-      where: [
-        { invite_code: inviteCode },
-        { id: inviteCode && inviteCode.length === 36 ? inviteCode : undefined },
-      ],
+      where: { invite_code: inviteCode },
     });
 
     if (!tontine) {
@@ -190,20 +189,21 @@ export class TontinesService {
     }
 
     const tontineId = tontine.id;
-    const existingCycles = await this.cycleRepository.find({
-      where: { tontine_id: tontineId },
-    });
-    if (existingCycles.some((c) => c.status === CycleStatus.PAID)) {
-      throw new BadRequestException(
-        'Impossible de rejoindre une tontine ayant déjà validé un cycle.',
-      );
-    }
 
-    // Vérifier si déjà membre
-    const existing = await this.membershipRepository.findOne({
+    // Vérifier si déjà membre (avant le contrôle de statut : rejoindre deux
+    // fois reste sans effet, même une fois la tontine démarrée).
+    const alreadyMember = await this.membershipRepository.findOne({
       where: { tontine_id: tontineId, user_id: userId },
     });
-    if (existing) return existing;
+    if (alreadyMember) return alreadyMember;
+
+    // Une fois la rotation démarrée, le nombre de cotisants attendus et
+    // l'ordre de passage sont fixés : plus personne ne peut rejoindre (C10).
+    if (tontine.status !== TontineStatus.PENDING) {
+      throw new BadRequestException(
+        "Cette tontine a déjà démarré : il n'est plus possible de la rejoindre.",
+      );
+    }
 
     // Position suivante = MAX(position)+1 plutôt qu'un simple COUNT : si un
     // membre a été retiré entre-temps, un COUNT peut retomber sur une
@@ -356,7 +356,7 @@ export class TontinesService {
   async update(
     id: string,
     userId: string,
-    updateData: Partial<CreateTontineDto>,
+    updateData: UpdateTontineDto,
   ): Promise<Tontine> {
     const tontine = await this.findOne(id, userId);
 

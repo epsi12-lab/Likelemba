@@ -1,8 +1,7 @@
 import { NestFactory } from '@nestjs/core';
 import { NestExpressApplication } from '@nestjs/platform-express';
-import { ValidationPipe } from '@nestjs/common';
-import helmet from 'helmet';
 import { AppModule } from './app.module';
+import { configureApp } from './app.setup';
 import { DocumentBuilder, SwaggerModule } from '@nestjs/swagger';
 
 async function bootstrap() {
@@ -21,21 +20,7 @@ async function bootstrap() {
   // l'hébergeur arrête ou redéploie le service.
   app.enableShutdownHooks();
 
-  app.use(helmet());
-
-  // L'authentification se fait par Bearer token (pas de cookie de session),
-  // donc aucun risque à refléter l'origine de la requête : nécessaire pour
-  // que le portail web (Flutter Web, servi depuis une origine potentiellement
-  // différente de l'API en dev) puisse appeler le backend.
-  app.enableCors();
-
-  app.useGlobalPipes(
-    new ValidationPipe({
-      whitelist: true,
-      forbidNonWhitelisted: true,
-      transform: true,
-    }),
-  );
+  configureApp(app);
 
   const config = new DocumentBuilder()
     .setTitle('Likelemba API')

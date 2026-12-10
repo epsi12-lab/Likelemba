@@ -2,6 +2,7 @@ import { Injectable, NotFoundException } from '@nestjs/common';
 import { InjectRepository } from '@nestjs/typeorm';
 import { Repository } from 'typeorm';
 import { User } from '../../common/entities/user.entity';
+import { UpdateProfileDto } from './dto/update-profile.dto';
 
 @Injectable()
 export class UsersService {
@@ -18,10 +19,7 @@ export class UsersService {
     return user;
   }
 
-  async updateProfile(
-    id: string,
-    updateData: { full_name?: string; profile_photo_url?: string },
-  ): Promise<User> {
+  async updateProfile(id: string, updateData: UpdateProfileDto): Promise<User> {
     const user = await this.findOne(id);
     if (updateData.full_name) user.full_name = updateData.full_name;
     if (updateData.profile_photo_url)

@@ -8,6 +8,7 @@ import '../../services/pdf_service.dart';
 import '../../providers/user_provider.dart';
 import '../../utils/api_error.dart';
 import '../../utils/currency.dart';
+import '../../utils/pin_validator.dart';
 
 class ProfileScreen extends ConsumerWidget {
   const ProfileScreen({super.key});
@@ -689,7 +690,7 @@ class _ChangePinDialogState extends ConsumerState<ChangePinDialog> {
             TextField(
               controller: _newPinController,
               obscureText: true,
-              decoration: const InputDecoration(labelText: 'Nouveau PIN'),
+              decoration: const InputDecoration(labelText: 'Nouveau PIN (6 chiffres)'),
               keyboardType: TextInputType.number,
               maxLength: 6,
             ),
@@ -717,9 +718,10 @@ class _ChangePinDialogState extends ConsumerState<ChangePinDialog> {
               return;
             }
 
-            if (_newPinController.text.length < 4) {
+            final pinError = validateNewPin(_newPinController.text);
+            if (pinError != null) {
               ScaffoldMessenger.of(context).showSnackBar(
-                const SnackBar(content: Text('Le nouveau PIN doit contenir au moins 4 chiffres')),
+                SnackBar(content: Text(pinError)),
               );
               return;
             }

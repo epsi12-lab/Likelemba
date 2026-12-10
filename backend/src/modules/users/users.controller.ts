@@ -1,47 +1,35 @@
-import {
-  Controller,
-  Get,
-  Patch,
-  Body,
-  UseGuards,
-  Request,
-} from '@nestjs/common';
+import { Body, Controller, Get, Patch, UseGuards } from '@nestjs/common';
 import { AuthGuard } from '@nestjs/passport';
 import { UsersService } from './users.service';
 import { AuthService } from '../auth/auth.service';
+import { ChangePinDto } from '../auth/dto/auth.dto';
+import { UpdateProfileDto } from './dto/update-profile.dto';
+import {
+  type AuthUser,
+  CurrentUser,
+} from '../../common/decorators/current-user.decorator';
 
 @Controller('users')
+@UseGuards(AuthGuard('jwt'))
 export class UsersController {
   constructor(
-    private usersService: UsersService,
-    private authService: AuthService,
+    private readonly usersService: UsersService,
+    private readonly authService: AuthService,
   ) {}
 
-  @UseGuards(AuthGuard('jwt'))
   @Get('me')
-  async getMe(@Request() req: any) {
-    return this.usersService.findOne(req.user.userId);
+  getMe(@CurrentUser() user: AuthUser) {
+    return this.usersService.findOne(user.userId);
   }
 
-  @UseGuards(AuthGuard('jwt'))
   @Patch('me')
-  async updateMe(
-    @Request() req: any,
-    @Body() updateData: { full_name?: string; profile_photo_url?: string },
-  ) {
-    return this.usersService.updateProfile(req.user.userId, updateData);
+  updateMe(@CurrentUser() user: AuthUser, @Body() dto: UpdateProfileDto) {
+    return this.usersService.updateProfile(user.userId, dto);
   }
 
-  @UseGuards(AuthGuard('jwt'))
+  /** Renvoie un nouveau jeton : les autres sessions sont déconnectées. */
   @Patch('update-pin')
-  async updatePin(
-    @Request() req: any,
-    @Body() body: { current_pin: string; new_pin: string },
-  ) {
-    return this.authService.changePin(
-      req.user.userId,
-      body.current_pin,
-      body.new_pin,
-    );
+  updatePin(@CurrentUser() user: AuthUser, @Body() dto: ChangePinDto) {
+    return this.authService.changePin(user.userId, dto);
   }
 }

@@ -6,13 +6,17 @@ import {
   Delete,
   Body,
   UseGuards,
-  Request,
   Param,
   Query,
 } from '@nestjs/common';
 import { AuthGuard } from '@nestjs/passport';
+import {
+  type AuthUser,
+  CurrentUser,
+} from '../../common/decorators/current-user.decorator';
 import { TontinesService } from './tontines.service';
 import { CreateTontineDto } from './dto/create-tontine.dto';
+import { JoinTontineDto, UpdateTontineDto } from './dto/tontine-actions.dto';
 import { CyclesService } from '../cycles/cycles.service';
 
 @Controller('tontines')
@@ -24,13 +28,16 @@ export class TontinesController {
   ) {}
 
   @Post()
-  create(@Body() createTontineDto: CreateTontineDto, @Request() req: any) {
-    return this.tontinesService.create(createTontineDto, req.user.userId);
+  create(
+    @Body() createTontineDto: CreateTontineDto,
+    @CurrentUser() user: AuthUser,
+  ) {
+    return this.tontinesService.create(createTontineDto, user.userId);
   }
 
   @Post('join')
-  join(@Body() body: { inviteCode: string }, @Request() req: any) {
-    return this.tontinesService.join(body.inviteCode, req.user.userId);
+  join(@Body() body: JoinTontineDto, @CurrentUser() user: AuthUser) {
+    return this.tontinesService.join(body.inviteCode, user.userId);
   }
 
   @Get('preview/:code')
@@ -39,30 +46,30 @@ export class TontinesController {
   }
 
   @Post(':id/regenerate-invite')
-  regenerateInvite(@Param('id') id: string, @Request() req: any) {
-    return this.tontinesService.regenerateInviteCode(id, req.user.userId);
+  regenerateInvite(@Param('id') id: string, @CurrentUser() user: AuthUser) {
+    return this.tontinesService.regenerateInviteCode(id, user.userId);
   }
 
   @Post(':id/leave')
-  leave(@Param('id') id: string, @Request() req: any) {
-    return this.tontinesService.leave(id, req.user.userId);
+  leave(@Param('id') id: string, @CurrentUser() user: AuthUser) {
+    return this.tontinesService.leave(id, user.userId);
   }
 
   @Post(':id/start')
-  async start(@Param('id') id: string, @Request() req: any) {
-    return this.cyclesService.createInitialCycle(id, req.user.userId);
+  async start(@Param('id') id: string, @CurrentUser() user: AuthUser) {
+    return this.cyclesService.createInitialCycle(id, user.userId);
   }
 
   @Get()
   findAll(
-    @Request() req: any,
+    @CurrentUser() user: AuthUser,
     @Query('page') page?: string,
     @Query('limit') limit?: string,
     @Query('status') status?: string,
     @Query('search') search?: string,
     @Query('year') year?: string,
   ) {
-    return this.tontinesService.findAll(req.user.userId, {
+    return this.tontinesService.findAll(user.userId, {
       page: page ? parseInt(page, 10) : undefined,
       limit: limit ? parseInt(limit, 10) : undefined,
       status: status
@@ -74,30 +81,30 @@ export class TontinesController {
   }
 
   @Get(':id')
-  findOne(@Param('id') id: string, @Request() req: any) {
-    return this.tontinesService.findOne(id, req.user.userId);
+  findOne(@Param('id') id: string, @CurrentUser() user: AuthUser) {
+    return this.tontinesService.findOne(id, user.userId);
   }
 
   @Patch(':id')
   update(
     @Param('id') id: string,
-    @Body() updateData: Partial<CreateTontineDto>,
-    @Request() req: any,
+    @Body() updateData: UpdateTontineDto,
+    @CurrentUser() user: AuthUser,
   ) {
-    return this.tontinesService.update(id, req.user.userId, updateData);
+    return this.tontinesService.update(id, user.userId, updateData);
   }
 
   @Delete(':id')
-  delete(@Param('id') id: string, @Request() req: any) {
-    return this.tontinesService.delete(id, req.user.userId);
+  delete(@Param('id') id: string, @CurrentUser() user: AuthUser) {
+    return this.tontinesService.delete(id, user.userId);
   }
 
   @Delete(':id/members/:memberId')
   removeMember(
     @Param('id') id: string,
     @Param('memberId') memberId: string,
-    @Request() req: any,
+    @CurrentUser() user: AuthUser,
   ) {
-    return this.tontinesService.removeMember(id, req.user.userId, memberId);
+    return this.tontinesService.removeMember(id, user.userId, memberId);
   }
 }

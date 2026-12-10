@@ -1,13 +1,25 @@
-import { IsString, IsPhoneNumber, Length } from 'class-validator';
+import {
+  IsPhoneNumber,
+  IsString,
+  Length,
+  Matches,
+  MaxLength,
+} from 'class-validator';
+import { Transform } from 'class-transformer';
+import { NEW_PIN_MESSAGE, NEW_PIN_REGEX } from '../pin-policy';
 
 export class RegisterDto {
   @IsPhoneNumber('CD')
   phone_number: string;
 
+  @Transform(({ value }: { value: unknown }) =>
+    typeof value === 'string' ? value.trim() : value,
+  )
   @IsString()
+  @Length(2, 80)
   full_name: string;
 
-  @IsString()
-  @Length(4, 6)
+  @Matches(NEW_PIN_REGEX, { message: NEW_PIN_MESSAGE })
+  @MaxLength(6)
   pin: string;
 }
