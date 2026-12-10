@@ -65,9 +65,6 @@ jobs:
   mobile:
     name: Mobile (analyse, tests)
     runs-on: ubuntu-latest
-    # Non bloquant tant que le premier passage vert n'a pas été constaté :
-    # repasser à false dès que ce job réussit (voir CONTRIBUTING.md).
-    continue-on-error: true
     defaults:
       run:
         working-directory: mobile
@@ -75,6 +72,10 @@ jobs:
       - uses: actions/checkout@v4
       - uses: subosito/flutter-action@v2
         with:
+          # Même version que les postes de développement, pour que la CI
+          # analyse exactement le code tel qu'il est compilé en local.
+          # Toute montée de version passe par une PR dédiée (voir CONTRIBUTING.md).
+          flutter-version: 3.38.9
           channel: stable
           cache: true
       - run: flutter pub get
