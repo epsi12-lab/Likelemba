@@ -38,5 +38,6 @@ Catégories : Ajouté, Modifié, Obsolète, Retiré, Corrigé, Sécurité.
 
 ### Sécurité
 
+- Tirage au sort des bénéficiaires et codes d'invitation générés avec un aléa cryptographique (`crypto.randomInt`) au lieu de `Math.random` (alerte CodeQL).
 - Dépendances mises à jour : de 34 vulnérabilités en production (dont 2 critiques) à 3 de gravité moyenne.
 - `backend_logs.txt` et `.idea/` retirés du suivi Git.

@@ -1,3 +1,4 @@
+import { randomInt } from 'crypto';
 import {
   Injectable,
   NotFoundException,
@@ -272,7 +273,9 @@ export class CyclesService implements OnModuleInit {
     selectionMethod: SelectionMethod,
   ): Membership {
     if (selectionMethod === SelectionMethod.RANDOM) {
-      return candidates[Math.floor(Math.random() * candidates.length)];
+      // Tirage au sort : générateur cryptographique, pour qu'aucun membre ne
+      // puisse prédire ni influencer l'ordre de passage.
+      return candidates[randomInt(candidates.length)];
     }
     const nonAdmin = candidates.filter((m) => m.role !== MembershipRole.ADMIN);
     const pool = nonAdmin.length > 0 ? nonAdmin : candidates;
