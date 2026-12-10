@@ -11,6 +11,7 @@ Catégories : Ajouté, Modifié, Obsolète, Retiré, Corrigé, Sécurité.
 ### Ajouté
 
 - Mode opératoire du dépôt (`CONTRIBUTING.md`) : branches, commits, revues, versions, releases et hotfix.
+- Protection des branches `develop` et `main` par rulesets GitHub, documentée dans `CONTRIBUTING.md`.
 - Politique de sécurité (`SECURITY.md`) et signalement privé des failles.
 - Intégration continue GitHub Actions : lint, compilation, tests unitaires et de bout en bout sur PostgreSQL, migrations sur base vierge, audit des dépendances, détection de secrets.
 - Analyse CodeQL et mises à jour Dependabot vers `develop`.
