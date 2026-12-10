@@ -10,6 +10,9 @@ Catégories : Ajouté, Modifié, Obsolète, Retiré, Corrigé, Sécurité.
 
 ### Ajouté
 
+- Vérification du numéro de téléphone par code à l'inscription (`POST /auth/verify-phone`, `POST /auth/resend-verification`), activable par `PHONE_VERIFICATION=required`.
+- Module de notifications avec interface de prestataire (`NOTIFICATION_PROVIDER`), prêt pour un envoi SMS ou WhatsApp réel.
+- Indicateur `must_change_pin` à la connexion pour les comptes qui ont encore un PIN à 4 chiffres.
 - Mode opératoire du dépôt (`CONTRIBUTING.md`) : branches, commits, revues, versions, releases et hotfix.
 - Protection des branches `develop` et `main` par rulesets GitHub, documentée dans `CONTRIBUTING.md`.
 - Politique de sécurité (`SECURITY.md`) et signalement privé des failles.
@@ -21,6 +24,11 @@ Catégories : Ajouté, Modifié, Obsolète, Retiré, Corrigé, Sécurité.
 
 ### Modifié
 
+- **Rupture** : un nouveau PIN (inscription, changement, réinitialisation) doit contenir exactement 6 chiffres, sans chiffres identiques ni suite. Les PIN à 4 chiffres existants restent acceptés à la connexion.
+- **Rupture** : `PATCH /users/update-pin` renvoie un nouveau jeton ; les autres sessions sont déconnectées.
+- **Rupture** : une tontine ne se rejoint plus que par son code d'invitation, et seulement avant son démarrage.
+- **Rupture** : les requêtes contenant des champs inconnus sont refusées (400) sur toutes les routes ; les corps de requête sont validés par des DTO.
+- Les tests de bout en bout utilisent exactement la configuration de production (`configureApp`).
 - Configuration de base de données unique pour l'application et le CLI de migration.
 - Durée de vie des jetons lue depuis `JWT_EXPIRATION` (7 jours par défaut, comme avant).
 - Node.js 22 requis ; suppression du correctif de compatibilité Node 18.
@@ -39,6 +47,12 @@ Catégories : Ajouté, Modifié, Obsolète, Retiré, Corrigé, Sécurité.
 
 ### Sécurité
 
+- Le code de réinitialisation n'est plus écrit dans les journaux ; les numéros y sont masqués (constat C3).
+- Blocage progressif après des échecs de PIN : 15 min, 1 h, puis 24 h ; le compteur ne repart plus à zéro au déblocage (C4).
+- Codes à usage unique limités à 5 essais et 60 s minimum entre deux envois au même numéro (C4).
+- Révocation des jetons au changement ou à la réinitialisation du PIN (`token_version`, C11).
+- Même message et même temps de réponse pour un numéro inconnu et un PIN faux (anti-énumération).
+- Les colonnes internes de sécurité (tentatives, blocage, codes, version de jeton) ne sont plus renvoyées par l'API (C15 en partie).
 - Tirage au sort des bénéficiaires et codes d'invitation générés avec un aléa cryptographique (`crypto.randomInt`) au lieu de `Math.random` (alerte CodeQL).
 - Dépendances mises à jour : de 34 vulnérabilités en production (dont 2 critiques) à 3 de gravité moyenne.
 - `backend_logs.txt` et `.idea/` retirés du suivi Git.

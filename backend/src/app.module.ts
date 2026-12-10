@@ -15,6 +15,7 @@ import { UsersModule } from './modules/users/users.module';
 import { TontinesModule } from './modules/tontines/tontines.module';
 import { CyclesModule } from './modules/cycles/cycles.module';
 import { PaymentsModule } from './modules/payments/payments.module';
+import { NotificationsModule } from './modules/notifications/notifications.module';
 
 @Module({
   imports: [
@@ -34,6 +35,7 @@ import { PaymentsModule } from './modules/payments/payments.module';
     ServeStaticModule.forRoot({
       rootPath: join(__dirname, '..', 'public'),
     }),
+    NotificationsModule,
     AuthModule,
     UsersModule,
     TontinesModule,

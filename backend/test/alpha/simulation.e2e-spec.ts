@@ -2,6 +2,7 @@ import { Test, TestingModule } from '@nestjs/testing';
 import { INestApplication } from '@nestjs/common';
 import { DataSource } from 'typeorm';
 import * as supertest from 'supertest';
+import { configureApp } from '../../src/app.setup';
 import { AppModule } from '../../src/app.module';
 
 const request = (supertest as any).default || supertest;
@@ -15,12 +16,12 @@ describe('Likelemba Alpha Simulation (e2e)', () => {
   let cycleId: string;
 
   const users = [
-    { phone_number: '243810000001', full_name: 'User One', pin: '1234' },
-    { phone_number: '243810000002', full_name: 'User Two', pin: '1234' },
-    { phone_number: '243810000003', full_name: 'User Three', pin: '1234' },
-    { phone_number: '243810000004', full_name: 'User Four', pin: '1234' },
-    { phone_number: '243810000005', full_name: 'User Five', pin: '1234' },
-    { phone_number: '243810000006', full_name: 'User Six', pin: '1234' },
+    { phone_number: '243810000001', full_name: 'User One', pin: '482915' },
+    { phone_number: '243810000002', full_name: 'User Two', pin: '482915' },
+    { phone_number: '243810000003', full_name: 'User Three', pin: '482915' },
+    { phone_number: '243810000004', full_name: 'User Four', pin: '482915' },
+    { phone_number: '243810000005', full_name: 'User Five', pin: '482915' },
+    { phone_number: '243810000006', full_name: 'User Six', pin: '482915' },
   ];
 
   beforeAll(async () => {
@@ -29,6 +30,7 @@ describe('Likelemba Alpha Simulation (e2e)', () => {
     }).compile();
 
     app = moduleFixture.createNestApplication();
+    configureApp(app);
     await app.init();
 
     // Repart d'une base propre à chaque exécution : évite que des données
@@ -182,7 +184,7 @@ describe('Likelemba Alpha Simulation (e2e)', () => {
           cycleId,
           amount: 100,
           phoneNumber: users[i].phone_number,
-          pin: '1234',
+          pin: '482915',
         })
         .expect(201);
 
@@ -229,7 +231,7 @@ describe('Likelemba Alpha Simulation (e2e)', () => {
     await request(app.getHttpServer())
       .post('/payments/payout')
       .set('Authorization', `Bearer ${tokens[1]}`)
-      .send({ cycleId, pin: '1234' })
+      .send({ cycleId, pin: '482915' })
       .expect(403);
 
     const response = await request(app.getHttpServer())
@@ -237,7 +239,7 @@ describe('Likelemba Alpha Simulation (e2e)', () => {
       .set('Authorization', `Bearer ${tokens[0]}`)
       .send({
         cycleId,
-        pin: '1234',
+        pin: '482915',
       })
       .expect(201);
 
@@ -272,7 +274,7 @@ describe('Likelemba Alpha Simulation (e2e)', () => {
     await request(app.getHttpServer())
       .post('/payments/payout')
       .set('Authorization', `Bearer ${tokens[0]}`)
-      .send({ cycleId, pin: '1234' })
+      .send({ cycleId, pin: '482915' })
       .expect(400);
   });
 
@@ -312,7 +314,7 @@ describe('Likelemba Alpha Simulation (e2e)', () => {
     const outsider = {
       phone_number: '243899999999',
       full_name: 'Outsider',
-      pin: '1234',
+      pin: '482915',
     };
     let response = await request(app.getHttpServer())
       .post('/auth/register')
@@ -361,13 +363,19 @@ describe('Likelemba Alpha Simulation (e2e)', () => {
     expect(parseFloat(response.body.amount_per_member)).toBe(100);
   });
 
-  it('12. Un champ hors liste blanche (ex: creator_id) est ignoré, pas de mass assignment', async () => {
-    const response = await request(app.getHttpServer())
+  it('12. Un champ hors liste blanche (ex: creator_id) est refusé, pas de mass assignment', async () => {
+    // La validation globale (forbidNonWhitelisted) rejette toute propriété
+    // inconnue du DTO, comme en production.
+    await request(app.getHttpServer())
       .patch(`/tontines/${tontineId}`)
       .set('Authorization', `Bearer ${tokens[0]}`)
       .send({ name: 'Sans changement de propriétaire', creator_id: userIds[1] })
-      .expect(200);
+      .expect(400);
 
+    const response = await request(app.getHttpServer())
+      .get(`/tontines/${tontineId}`)
+      .set('Authorization', `Bearer ${tokens[0]}`)
+      .expect(200);
     expect(response.body.creator_id).toBe(userIds[0]);
   });
 
@@ -381,7 +389,7 @@ describe('Likelemba Alpha Simulation (e2e)', () => {
       .send({
         phone_number: victim.phone_number,
         otp: '123456',
-        new_pin: '0000',
+        new_pin: '907153',
       })
       .expect(401);
 
@@ -399,7 +407,7 @@ describe('Likelemba Alpha Simulation (e2e)', () => {
       .send({
         phone_number: victim.phone_number,
         otp: '000000',
-        new_pin: '5678',
+        new_pin: '590284',
       })
       .expect(401);
 
@@ -409,13 +417,13 @@ describe('Likelemba Alpha Simulation (e2e)', () => {
       .send({
         phone_number: victim.phone_number,
         otp: realOtp,
-        new_pin: '5678',
+        new_pin: '590284',
       })
       .expect(200);
 
     await request(app.getHttpServer())
       .post('/auth/login')
-      .send({ phone_number: victim.phone_number, pin: '5678' })
+      .send({ phone_number: victim.phone_number, pin: '590284' })
       .expect(200);
 
     // Le code est à usage unique : le rejouer échoue désormais
@@ -424,7 +432,7 @@ describe('Likelemba Alpha Simulation (e2e)', () => {
       .send({
         phone_number: victim.phone_number,
         otp: realOtp,
-        new_pin: '1111',
+        new_pin: '736104',
       })
       .expect(401);
   });
@@ -441,5 +449,41 @@ describe('Likelemba Alpha Simulation (e2e)', () => {
       .expect(200);
 
     expect(knownResponse.body.message).toBe(unknownResponse.body.message);
+  });
+
+  it('15. Après une réinitialisation du PIN, les anciens jetons sont révoqués', async () => {
+    // tokens[0] a été émis avant la réinitialisation du test 13
+    await request(app.getHttpServer())
+      .get('/users/me')
+      .set('Authorization', `Bearer ${tokens[0]}`)
+      .expect(401);
+  });
+
+  it('16. Les données internes de sécurité ne sont jamais renvoyées', async () => {
+    const response = await request(app.getHttpServer())
+      .get('/users/me')
+      .set('Authorization', `Bearer ${tokens[1]}`)
+      .expect(200);
+    for (const field of [
+      'pin_hash',
+      'pin_attempts',
+      'lock_until',
+      'otp_hash',
+      'otp_attempts',
+      'token_version',
+    ]) {
+      expect(response.body).not.toHaveProperty(field);
+    }
+  });
+
+  it('17. Un PIN à 4 chiffres est refusé pour un nouveau compte', async () => {
+    await request(app.getHttpServer())
+      .post('/auth/register')
+      .send({
+        phone_number: '243810000077',
+        full_name: 'Nouveau Compte',
+        pin: '4829',
+      })
+      .expect(400);
   });
 });

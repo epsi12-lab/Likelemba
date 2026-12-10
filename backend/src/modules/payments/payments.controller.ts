@@ -8,7 +8,6 @@ import {
   HttpCode,
   HttpStatus,
   UseGuards,
-  Request,
   UnauthorizedException,
 } from '@nestjs/common';
 import { ConfigService } from '@nestjs/config';
@@ -16,6 +15,11 @@ import { timingSafeEqual } from 'crypto';
 import { PaymentsService } from './payments.service';
 import { JwtAuthGuard } from '../auth/jwt-auth.guard';
 import { AuthService } from '../auth/auth.service';
+import { ContributeDto, PayoutDto } from './dto/payments.dto';
+import {
+  type AuthUser,
+  CurrentUser,
+} from '../../common/decorators/current-user.decorator';
 
 @Controller('payments')
 export class PaymentsController {
@@ -32,26 +36,20 @@ export class PaymentsController {
   @UseGuards(JwtAuthGuard)
   @Post('contribute')
   async initiateContribution(
-    @Request() req: any,
-    @Body()
-    body: {
-      cycleId: string;
-      amount: number;
-      phoneNumber: string;
-      pin: string;
-    },
+    @CurrentUser() user: AuthUser,
+    @Body() body: ContributeDto,
   ) {
     const { cycleId, amount, phoneNumber, pin } = body;
 
     // Validation du PIN pour cette action sensible
-    const isPinValid = await this.authService.validatePin(req.user.userId, pin);
+    const isPinValid = await this.authService.validatePin(user.userId, pin);
     if (!isPinValid) {
       throw new UnauthorizedException('PIN invalide');
     }
 
     const result = await this.paymentsService.initiateContribution(
       cycleId,
-      req.user.userId,
+      user.userId,
       amount,
       phoneNumber,
     );
@@ -75,25 +73,18 @@ export class PaymentsController {
    */
   @UseGuards(JwtAuthGuard)
   @Post('payout')
-  async initiatePayout(
-    @Request() req: any,
-    @Body()
-    body: {
-      cycleId: string;
-      pin: string;
-    },
-  ) {
+  async initiatePayout(@CurrentUser() user: AuthUser, @Body() body: PayoutDto) {
     const { cycleId, pin } = body;
 
     // Validation du PIN pour cette action sensible
-    const isPinValid = await this.authService.validatePin(req.user.userId, pin);
+    const isPinValid = await this.authService.validatePin(user.userId, pin);
     if (!isPinValid) {
       throw new UnauthorizedException('PIN invalide');
     }
 
     const result = await this.paymentsService.initiatePayout(
       cycleId,
-      req.user.userId,
+      user.userId,
     );
 
     return {
@@ -190,12 +181,12 @@ export class PaymentsController {
   @UseGuards(JwtAuthGuard)
   @Get('my-transactions')
   async getMyTransactions(
-    @Request() req: any,
+    @CurrentUser() user: AuthUser,
     @Query('page') page?: string,
     @Query('limit') limit?: string,
     @Query('year') year?: string,
   ) {
-    return this.paymentsService.getUserTransactions(req.user.userId, {
+    return this.paymentsService.getUserTransactions(user.userId, {
       page: page ? parseInt(page, 10) : undefined,
       limit: limit ? parseInt(limit, 10) : undefined,
       year: year ? parseInt(year, 10) : undefined,

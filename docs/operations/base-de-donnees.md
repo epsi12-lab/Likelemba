@@ -80,6 +80,8 @@ une erreur.
 | `TRUST_PROXY` | `1` derrière Render ou tout hébergeur avec un proxy en façade |
 | `JWT_SECRET` | secret aléatoire propre à l'environnement |
 | `JWT_EXPIRATION` | `7d` pour l'instant |
+| `PHONE_VERIFICATION` | `disabled` tant qu'aucun prestataire SMS ou WhatsApp n'est branché, puis `required` |
+| `NOTIFICATION_PROVIDER` | `mock` |
 | `PAYMENT_PROVIDER` | `mock` |
 | `PAYMENT_WEBHOOK_SECRET` | secret aléatoire propre à l'environnement |
 
