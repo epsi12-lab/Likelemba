@@ -53,7 +53,7 @@ Portées usuelles : `auth`, `tontines`, `cycles`, `payments`, `users`, `mobile`,
 1. Ouvrir la PR vers `develop` (vers `main` seulement pour une release ou un hotfix).
 2. Remplir le modèle de PR, lier le ticket.
 3. Attendre une CI verte. Aucune exception, même pour une ligne.
-4. Revue : au moins une relecture approuvée. Tant que l'équipe compte une seule personne, la relecture est faite par Claude dans la PR, puis validée par le fondateur.
+4. Revue : tant que l'équipe compte une seule personne, la relecture est faite par Claude dans la PR, puis validée par le fondateur (voir section 9 pour le réglage GitHub). Dès qu'une deuxième personne rejoint le projet, une approbation devient obligatoire.
 5. Fusion vers `develop` en « Squash and merge » : un commit conventionnel par PR, avec le titre de la PR.
 6. Fusion d'une release ou d'un hotfix vers `main` en « Create a merge commit », pour garder l'historique.
 
@@ -134,14 +134,34 @@ Procédure de mise en place de la base : [docs/operations/base-de-donnees.md](do
 
 ## 9. Configurer GitHub (une fois, par l'administrateur du dépôt)
 
-Dans Settings, Branches, ajouter une règle pour `main` et une pour `develop` :
+Réglages appliqués le 10 décembre 2026 sous forme de rulesets
+(Settings, Rules, Rulesets, New branch ruleset), un pour `develop` et un pour `main` :
 
-- Require a pull request before merging, avec 1 approbation ;
-- Require status checks to pass : `Back-end (lint, build, tests, audit)`, `Détection de secrets`, `Analyse JavaScript / TypeScript` ;
-- Require branches to be up to date before merging ;
-- Do not allow bypassing the above settings ;
-- Block force pushes et interdire la suppression.
+| Règle | `develop` | `main` |
+| --- | --- | --- |
+| Enforcement status | Active | Active |
+| Bypass list | vide | vide |
+| Restrict deletions | oui | oui |
+| Require a pull request before merging | oui, 0 approbation | oui, 0 approbation |
+| Dismiss stale pull request approvals when new commits are pushed | oui | oui |
+| Résolution obligatoire des conversations | oui | oui |
+| Allowed merge methods | Squash | Merge |
+| Require status checks to pass before merging | oui, branche à jour exigée | oui, branche à jour exigée |
+| Vérifications exigées | `Back-end (lint, build, tests, audit)`, `Détection de secrets`, `Analyse JavaScript / TypeScript` | idem |
+| Block force pushes | oui | oui |
 
-Dans Settings, General : définir `develop` comme branche par défaut, activer
-« Automatically delete head branches ». Dans Settings, Code security : activer
-Dependabot alerts, Secret scanning et Private vulnerability reporting.
+Pourquoi 0 approbation : GitHub interdit à l'auteur d'une pull request de
+l'approuver lui-même. Tant que le fondateur est seul, exiger une approbation
+bloquerait toute fusion. La relecture reste obligatoire dans les faits
+(relecture par Claude, validation par le fondateur), et le nombre passera à 1
+dès qu'une deuxième personne rejoindra le projet.
+
+Quand le job mobile de la CI sera vert, ajouter `Mobile (analyse, tests)` aux
+vérifications exigées et retirer son `continue-on-error`.
+
+Autres réglages :
+
+- Settings, General : branche par défaut `develop` ; seuls « Allow squash merging » et « Allow merge commits » sont autorisés ; « Automatically delete head branches » activé.
+- Settings, Advanced Security : Dependabot alerts, Secret Protection (avec push protection si proposée) et Private vulnerability reporting activés.
+
+Vérification : un `git push` direct sur `develop` ou `main` doit être refusé par GitHub.
