@@ -8,7 +8,9 @@ export class JwtStrategy extends PassportStrategy(Strategy) {
   constructor(configService: ConfigService) {
     const secret = configService.get<string>('JWT_SECRET');
     if (!secret) {
-      throw new Error('JWT_SECRET must be defined in the environment configuration');
+      throw new Error(
+        'JWT_SECRET must be defined in the environment configuration',
+      );
     }
 
     super({
@@ -18,7 +20,7 @@ export class JwtStrategy extends PassportStrategy(Strategy) {
     });
   }
 
-  async validate(payload: any) {
+  validate(payload: any) {
     return { userId: payload.sub, phone: payload.phone };
   }
 }

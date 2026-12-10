@@ -56,5 +56,9 @@ export interface IPaymentProvider {
   /**
    * Estimer les frais de l'agrégateur pour un montant donné
    */
-  estimateFee(amount: number, type: 'CONTRIBUTION' | 'PAYOUT', currency?: Currency): number;
+  estimateFee(
+    amount: number,
+    type: 'CONTRIBUTION' | 'PAYOUT',
+    currency?: Currency,
+  ): number;
 }

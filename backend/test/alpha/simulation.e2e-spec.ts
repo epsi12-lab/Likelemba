@@ -3,32 +3,13 @@ import { INestApplication } from '@nestjs/common';
 import { DataSource } from 'typeorm';
 import * as supertest from 'supertest';
 import { AppModule } from '../../src/app.module';
-import { TransactionStatus } from '../../src/common/entities/transaction.entity';
-
-// Polyfill pour Node.js 18 car NestJS 11 attend crypto globalement
-if (typeof global.crypto === 'undefined' || !global.crypto.randomUUID) {
-  // eslint-disable-next-line @typescript-eslint/no-var-requires
-  const crypto = require('crypto');
-  if (typeof global.crypto === 'undefined') {
-    Object.defineProperty(global, 'crypto', {
-      value: {
-        getRandomValues: (arr: any) => crypto.randomBytes(arr.length),
-        randomUUID: () => crypto.randomUUID(),
-      },
-      writable: true,
-      configurable: true,
-    });
-  } else {
-    (global.crypto as any).randomUUID = () => crypto.randomUUID();
-  }
-}
 
 const request = (supertest as any).default || supertest;
 
 describe('Likelemba Alpha Simulation (e2e)', () => {
   let app: INestApplication;
-  let tokens: string[] = [];
-  let userIds: string[] = [];
+  const tokens: string[] = [];
+  const userIds: string[] = [];
   let tontineId: string;
   let inviteCode: string;
   let cycleId: string;
@@ -54,7 +35,9 @@ describe('Likelemba Alpha Simulation (e2e)', () => {
     // laissées par un run précédent (PIN changé par le test 13, cycles PAID,
     // etc.) ne fassent échouer cette exécution de façon non déterministe.
     const dataSource = app.get(DataSource);
-    await dataSource.query('TRUNCATE TABLE transactions, cycles, memberships, tontines, users RESTART IDENTITY CASCADE');
+    await dataSource.query(
+      'TRUNCATE TABLE transactions, cycles, memberships, tontines, users RESTART IDENTITY CASCADE',
+    );
   });
 
   afterAll(async () => {
@@ -91,7 +74,7 @@ describe('Likelemba Alpha Simulation (e2e)', () => {
     }
   });
 
-  it('2. Création d\'une tontine par l\'Admin (User One)', async () => {
+  it("2. Création d'une tontine par l'Admin (User One)", async () => {
     const response = await request(app.getHttpServer())
       .post('/tontines')
       .set('Authorization', `Bearer ${tokens[0]}`)
@@ -111,7 +94,7 @@ describe('Likelemba Alpha Simulation (e2e)', () => {
     expect(response.body.currency).toBe('USD');
   });
 
-  it('2b. Création d\'une tontine en CDF par l\'Admin', async () => {
+  it("2b. Création d'une tontine en CDF par l'Admin", async () => {
     const response = await request(app.getHttpServer())
       .post('/tontines')
       .set('Authorization', `Bearer ${tokens[0]}`)
@@ -127,7 +110,7 @@ describe('Likelemba Alpha Simulation (e2e)', () => {
     expect(response.body.currency).toBe('CDF');
   });
 
-  it('3. Les autres membres rejoignent la tontine via le code d\'invitation', async () => {
+  it("3. Les autres membres rejoignent la tontine via le code d'invitation", async () => {
     for (let i = 1; i < tokens.length; i++) {
       await request(app.getHttpServer())
         .post('/tontines/join')
@@ -146,9 +129,9 @@ describe('Likelemba Alpha Simulation (e2e)', () => {
     expect(response.body.total).toBeGreaterThanOrEqual(2); // au moins la tontine USD + la CDF
     expect(response.body.page).toBe(1);
 
-    const tontine = (response.body.data as Array<{ id: string; member_count: number }>).find(
-      (t) => t.id === tontineId,
-    );
+    const tontine = (
+      response.body.data as Array<{ id: string; member_count: number }>
+    ).find((t) => t.id === tontineId);
     expect(tontine?.member_count).toBe(6);
   });
 
@@ -158,14 +141,22 @@ describe('Likelemba Alpha Simulation (e2e)', () => {
       .query({ status: 'PENDING' })
       .set('Authorization', `Bearer ${tokens[0]}`)
       .expect(200);
-    expect((byStatus.body.data as Array<{ status: string }>).every((t) => t.status === 'PENDING')).toBe(true);
+    expect(
+      (byStatus.body.data as Array<{ status: string }>).every(
+        (t) => t.status === 'PENDING',
+      ),
+    ).toBe(true);
 
     const bySearch = await request(app.getHttpServer())
       .get('/tontines')
       .query({ search: 'CDF' })
       .set('Authorization', `Bearer ${tokens[0]}`)
       .expect(200);
-    expect((bySearch.body.data as Array<{ name: string }>).every((t) => t.name.includes('CDF'))).toBe(true);
+    expect(
+      (bySearch.body.data as Array<{ name: string }>).every((t) =>
+        t.name.includes('CDF'),
+      ),
+    ).toBe(true);
   });
 
   it('4. Lancement de la tontine et création du premier cycle', async () => {
@@ -196,7 +187,7 @@ describe('Likelemba Alpha Simulation (e2e)', () => {
         .expect(201);
 
       expect(response.body.success).toBe(true);
-      
+
       // Simuler le Webhook de succès pour chaque transaction
       await request(app.getHttpServer())
         .post('/payments/webhook')
@@ -251,17 +242,23 @@ describe('Likelemba Alpha Simulation (e2e)', () => {
       .expect(201);
 
     expect(response.body.success).toBe(true);
-    expect(parseFloat(response.body.transaction.fee_amount)).toBe(expectedCommission);
+    expect(parseFloat(response.body.transaction.fee_amount)).toBe(
+      expectedCommission,
+    );
     expect(parseFloat(response.body.transaction.amount)).toBe(expectedNet);
   });
 
-  it('6a. Le cycle suivant est créé automatiquement pour le prochain non-admin dans l\'ordre (admin en dernier)', async () => {
+  it("6a. Le cycle suivant est créé automatiquement pour le prochain non-admin dans l'ordre (admin en dernier)", async () => {
     const response = await request(app.getHttpServer())
       .get(`/tontines/${tontineId}`)
       .set('Authorization', `Bearer ${tokens[0]}`)
       .expect(200);
 
-    const cycles = response.body.cycles as Array<{ id: string; status: string; beneficiary_id: string }>;
+    const cycles = response.body.cycles as Array<{
+      id: string;
+      status: string;
+      beneficiary_id: string;
+    }>;
     const paidCycle = cycles.find((c) => c.id === cycleId);
     const nextCycle = cycles.find((c) => c.id !== cycleId);
 
@@ -271,7 +268,7 @@ describe('Likelemba Alpha Simulation (e2e)', () => {
     expect(nextCycle?.beneficiary_id).toBe(userIds[2]); // User Three, position 3 (Two vient d'être servi, One/admin passe en dernier)
   });
 
-  it("6b. Un versement déjà effectué ne peut pas être rejoué sur le même cycle", async () => {
+  it('6b. Un versement déjà effectué ne peut pas être rejoué sur le même cycle', async () => {
     await request(app.getHttpServer())
       .post('/payments/payout')
       .set('Authorization', `Bearer ${tokens[0]}`)
@@ -312,9 +309,11 @@ describe('Likelemba Alpha Simulation (e2e)', () => {
   });
 
   it("9. Un utilisateur externe ne peut pas consulter une tontine dont il n'est pas membre", async () => {
-    const outsider = { phone_number: '243899999999', full_name: 'Outsider', pin: '1234' };
-    let outsiderToken: string;
-
+    const outsider = {
+      phone_number: '243899999999',
+      full_name: 'Outsider',
+      pin: '1234',
+    };
     let response = await request(app.getHttpServer())
       .post('/auth/register')
       .send(outsider);
@@ -324,7 +323,7 @@ describe('Likelemba Alpha Simulation (e2e)', () => {
         pin: outsider.pin,
       });
     }
-    outsiderToken = response.body.access_token;
+    const outsiderToken: string = response.body.access_token;
 
     await request(app.getHttpServer())
       .get(`/tontines/${tontineId}`)
@@ -362,7 +361,7 @@ describe('Likelemba Alpha Simulation (e2e)', () => {
     expect(parseFloat(response.body.amount_per_member)).toBe(100);
   });
 
-  it("12. Un champ hors liste blanche (ex: creator_id) est ignoré, pas de mass assignment", async () => {
+  it('12. Un champ hors liste blanche (ex: creator_id) est ignoré, pas de mass assignment', async () => {
     const response = await request(app.getHttpServer())
       .patch(`/tontines/${tontineId}`)
       .set('Authorization', `Bearer ${tokens[0]}`)
@@ -379,7 +378,11 @@ describe('Likelemba Alpha Simulation (e2e)', () => {
     // code magique '123456' : il doit avoir demandé un vrai OTP au préalable.
     await request(app.getHttpServer())
       .post('/auth/reset-pin')
-      .send({ phone_number: victim.phone_number, otp: '123456', new_pin: '0000' })
+      .send({
+        phone_number: victim.phone_number,
+        otp: '123456',
+        new_pin: '0000',
+      })
       .expect(401);
 
     const requestResponse = await request(app.getHttpServer())
@@ -393,13 +396,21 @@ describe('Likelemba Alpha Simulation (e2e)', () => {
     // Un mauvais code, même après une vraie demande, est rejeté
     await request(app.getHttpServer())
       .post('/auth/reset-pin')
-      .send({ phone_number: victim.phone_number, otp: '000000', new_pin: '5678' })
+      .send({
+        phone_number: victim.phone_number,
+        otp: '000000',
+        new_pin: '5678',
+      })
       .expect(401);
 
     // Le vrai code fonctionne et permet de se reconnecter avec le nouveau PIN
     await request(app.getHttpServer())
       .post('/auth/reset-pin')
-      .send({ phone_number: victim.phone_number, otp: realOtp, new_pin: '5678' })
+      .send({
+        phone_number: victim.phone_number,
+        otp: realOtp,
+        new_pin: '5678',
+      })
       .expect(200);
 
     await request(app.getHttpServer())
@@ -410,11 +421,15 @@ describe('Likelemba Alpha Simulation (e2e)', () => {
     // Le code est à usage unique : le rejouer échoue désormais
     await request(app.getHttpServer())
       .post('/auth/reset-pin')
-      .send({ phone_number: victim.phone_number, otp: realOtp, new_pin: '1111' })
+      .send({
+        phone_number: victim.phone_number,
+        otp: realOtp,
+        new_pin: '1111',
+      })
       .expect(401);
   });
 
-  it("14. La demande de réinitialisation ne révèle pas si le numéro existe (anti-énumération)", async () => {
+  it('14. La demande de réinitialisation ne révèle pas si le numéro existe (anti-énumération)', async () => {
     const knownResponse = await request(app.getHttpServer())
       .post('/auth/request-reset-pin')
       .send({ phone_number: users[0].phone_number })

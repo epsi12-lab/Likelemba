@@ -1,4 +1,16 @@
-import { Controller, Post, Body, Get, Query, Headers, HttpCode, HttpStatus, UseGuards, Request, UnauthorizedException } from '@nestjs/common';
+import {
+  Controller,
+  Post,
+  Body,
+  Get,
+  Query,
+  Headers,
+  HttpCode,
+  HttpStatus,
+  UseGuards,
+  Request,
+  UnauthorizedException,
+} from '@nestjs/common';
 import { ConfigService } from '@nestjs/config';
 import { timingSafeEqual } from 'crypto';
 import { PaymentsService } from './payments.service';
@@ -21,7 +33,8 @@ export class PaymentsController {
   @Post('contribute')
   async initiateContribution(
     @Request() req: any,
-    @Body() body: {
+    @Body()
+    body: {
       cycleId: string;
       amount: number;
       phoneNumber: string;
@@ -64,7 +77,8 @@ export class PaymentsController {
   @Post('payout')
   async initiatePayout(
     @Request() req: any,
-    @Body() body: {
+    @Body()
+    body: {
       cycleId: string;
       pin: string;
     },
@@ -77,7 +91,10 @@ export class PaymentsController {
       throw new UnauthorizedException('PIN invalide');
     }
 
-    const result = await this.paymentsService.initiatePayout(cycleId, req.user.userId);
+    const result = await this.paymentsService.initiatePayout(
+      cycleId,
+      req.user.userId,
+    );
 
     return {
       success: result.paymentResult.success,
@@ -99,9 +116,17 @@ export class PaymentsController {
    */
   @Post('webhook')
   @HttpCode(HttpStatus.OK)
-  async handleWebhook(@Body() payload: any, @Headers('x-webhook-secret') providedSecret: string) {
-    const expectedSecret = this.configService.get<string>('PAYMENT_WEBHOOK_SECRET');
-    if (!expectedSecret || !this.isValidWebhookSecret(providedSecret, expectedSecret)) {
+  async handleWebhook(
+    @Body() payload: any,
+    @Headers('x-webhook-secret') providedSecret: string,
+  ) {
+    const expectedSecret = this.configService.get<string>(
+      'PAYMENT_WEBHOOK_SECRET',
+    );
+    if (
+      !expectedSecret ||
+      !this.isValidWebhookSecret(providedSecret, expectedSecret)
+    ) {
       throw new UnauthorizedException('Signature webhook invalide');
     }
 
@@ -114,7 +139,10 @@ export class PaymentsController {
    * secret webhook. TODO: remplacer par la vérification de signature propre
    * à l'agrégateur (HMAC) lors de l'intégration de FlexPay/PayDunya.
    */
-  private isValidWebhookSecret(provided: string | undefined, expected: string): boolean {
+  private isValidWebhookSecret(
+    provided: string | undefined,
+    expected: string,
+  ): boolean {
     if (!provided) {
       return false;
     }
