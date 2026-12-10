@@ -84,17 +84,41 @@ class ApiService {
       'pin': pin,
     });
 
-    // Comme pour login() : le compte est actif dès l'inscription, on garde
-    // le token tout de suite (pas d'étape de vérification OTP fonctionnelle
-    // pour l'instant, voir ROADMAP.md section 5ter).
-    if (response.data['access_token'] != null) {
-      await _storage.write(
-        key: 'jwt_token',
-        value: response.data['access_token'],
-      );
-    }
-
+    // Si l'API exige la vérification du numéro, aucun jeton n'est renvoyé
+    // ici : il arrive après verifyPhone(). Sinon le compte est actif tout de
+    // suite.
+    await _saveToken(response.data);
     return response.data;
+  }
+
+  /// Vérification du numéro avec le code reçu : renvoie le jeton de session.
+  Future<Map<String, dynamic>> verifyPhone({
+    required String phoneNumber,
+    required String otp,
+  }) async {
+    final response = await _dio.post('/auth/verify-phone', data: {
+      'phone_number': phoneNumber,
+      'otp': otp,
+    });
+    await _saveToken(response.data);
+    return response.data;
+  }
+
+  /// Renvoyer le code de vérification du numéro.
+  Future<Map<String, dynamic>> resendVerification({
+    required String phoneNumber,
+  }) async {
+    final response = await _dio.post('/auth/resend-verification', data: {
+      'phone_number': phoneNumber,
+    });
+    return response.data;
+  }
+
+  /// Enregistre le jeton s'il est présent dans la réponse.
+  Future<void> _saveToken(dynamic data) async {
+    if (data is Map && data['access_token'] is String) {
+      await _storage.write(key: 'jwt_token', value: data['access_token'] as String);
+    }
   }
 
   /// Connexion d'un utilisateur
@@ -107,14 +131,7 @@ class ApiService {
       'pin': pin,
     });
 
-    // Sauvegarder le token JWT
-    if (response.data['access_token'] != null) {
-      await _storage.write(
-        key: 'jwt_token',
-        value: response.data['access_token'],
-      );
-    }
-
+    await _saveToken(response.data);
     return response.data;
   }
 
@@ -188,6 +205,9 @@ class ApiService {
       'current_pin': currentPin,
       'new_pin': newPin,
     });
+    // L'API révoque les anciens jetons et en renvoie un nouveau : sans cet
+    // enregistrement, la session en cours serait coupée à l'appel suivant.
+    await _saveToken(response.data);
     return response.data;
   }
 

@@ -5,6 +5,8 @@ import '../screens/auth/login_screen.dart';
 import '../screens/auth/welcome_screen.dart';
 import '../screens/auth/register_screen.dart';
 import '../screens/auth/forgot_pin_screen.dart';
+import '../screens/auth/verify_phone_screen.dart';
+import '../screens/auth/required_pin_change_screen.dart';
 import '../screens/home/home_screen.dart';
 import '../screens/tontine/tontine_list_screen.dart';
 import '../screens/tontine/tontine_detail_screen.dart';
@@ -45,7 +47,23 @@ final routerProvider = Provider<GoRouter>((ref) {
           return ResetPinScreen(phoneNumber: phoneNumber);
         },
       ),
-      
+      GoRoute(
+        path: '/verify-phone',
+        name: 'verify-phone',
+        builder: (context, state) {
+          final phoneNumber = state.extra as String? ?? '';
+          return VerifyPhoneScreen(phoneNumber: phoneNumber);
+        },
+      ),
+      GoRoute(
+        path: '/required-pin-change',
+        name: 'required-pin-change',
+        builder: (context, state) {
+          final currentPin = state.extra as String? ?? '';
+          return RequiredPinChangeScreen(currentPin: currentPin);
+        },
+      ),
+
       // Main App Routes (with bottom navigation)
       ShellRoute(
         builder: (context, state, child) {

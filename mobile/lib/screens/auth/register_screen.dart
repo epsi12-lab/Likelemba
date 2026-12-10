@@ -5,6 +5,7 @@ import 'package:flutter_svg/flutter_svg.dart';
 import '../../services/api_service.dart';
 import '../../utils/api_error.dart';
 import '../../utils/phone_validator.dart';
+import '../../utils/pin_validator.dart';
 
 class RegisterScreen extends ConsumerStatefulWidget {
   const RegisterScreen({super.key});
@@ -73,13 +74,18 @@ class _RegisterScreenState extends ConsumerState<RegisterScreen> {
     setState(() => _isLoading = true);
 
     try {
-      await ref.read(apiServiceProvider).register(
-            phoneNumber: _phoneController.text,
-            fullName: _nameController.text,
+      final phone = _phoneController.text.replaceAll(RegExp(r'[\s-]'), '');
+      final result = await ref.read(apiServiceProvider).register(
+            phoneNumber: phone,
+            fullName: _nameController.text.trim(),
             pin: _pinController.text,
           );
-      
-      if (mounted) {
+
+      if (!mounted) return;
+      if (result['verification_required'] == true) {
+        // Le compte ne sera actif qu'après saisie du code reçu par SMS.
+        context.goNamed('verify-phone', extra: phone);
+      } else {
         context.goNamed('home');
       }
     } catch (e) {
@@ -185,7 +191,7 @@ class _RegisterScreenState extends ConsumerState<RegisterScreen> {
                   obscureText: _obscurePin,
                   maxLength: 6,
                   decoration: InputDecoration(
-                    labelText: 'Code PIN (4-6 chiffres)',
+                    labelText: 'Code PIN (6 chiffres)',
                     prefixIcon: const Icon(Icons.lock),
                     suffixIcon: IconButton(
                       icon: Icon(
@@ -197,15 +203,7 @@ class _RegisterScreenState extends ConsumerState<RegisterScreen> {
                     ),
                     counterText: '',
                   ),
-                  validator: (value) {
-                    if (value == null || value.isEmpty) {
-                      return 'Veuillez créer un PIN';
-                    }
-                    if (value.length < 4) {
-                      return 'Le PIN doit contenir au moins 4 chiffres';
-                    }
-                    return null;
-                  },
+                  validator: validateNewPin,
                 ),
                 
                 const SizedBox(height: 16),

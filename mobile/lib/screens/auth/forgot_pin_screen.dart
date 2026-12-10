@@ -4,6 +4,7 @@ import 'package:go_router/go_router.dart';
 import '../../services/api_service.dart';
 import '../../utils/api_error.dart';
 import '../../utils/phone_validator.dart';
+import '../../utils/pin_validator.dart';
 
 class ForgotPinScreen extends ConsumerStatefulWidget {
   const ForgotPinScreen({super.key});
@@ -180,7 +181,7 @@ class _ResetPinScreenState extends ConsumerState<ResetPinScreen> {
                   prefixIcon: Icon(Icons.security),
                   counterText: '',
                 ),
-                validator: (value) => (value == null || value.length < 4) ? 'Code invalide' : null,
+                validator: validateOtp,
               ),
               const SizedBox(height: 16),
               TextFormField(
@@ -189,7 +190,7 @@ class _ResetPinScreenState extends ConsumerState<ResetPinScreen> {
                 obscureText: _obscurePin,
                 maxLength: 6,
                 decoration: InputDecoration(
-                  labelText: 'Nouveau Code PIN',
+                  labelText: 'Nouveau code PIN (6 chiffres)',
                   prefixIcon: const Icon(Icons.lock),
                   counterText: '',
                   suffixIcon: IconButton(
@@ -197,7 +198,7 @@ class _ResetPinScreenState extends ConsumerState<ResetPinScreen> {
                     onPressed: () => setState(() => _obscurePin = !_obscurePin),
                   ),
                 ),
-                validator: (value) => (value == null || value.length < 4) ? 'Minimum 4 chiffres' : null,
+                validator: validateNewPin,
               ),
               const SizedBox(height: 16),
               TextFormField(

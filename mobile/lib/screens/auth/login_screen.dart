@@ -1,3 +1,4 @@
+import 'package:dio/dio.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
@@ -33,15 +34,30 @@ class _LoginScreenState extends ConsumerState<LoginScreen> {
     setState(() => _isLoading = true);
 
     try {
-      await ref.read(apiServiceProvider).login(
-            phoneNumber: _phoneController.text,
+      final phone = _phoneController.text.replaceAll(RegExp(r'[\s-]'), '');
+      final result = await ref.read(apiServiceProvider).login(
+            phoneNumber: phone,
             pin: _pinController.text,
           );
 
-      if (mounted) {
+      if (!mounted) return;
+      if (result['must_change_pin'] == true) {
+        // Ancien PIN à 4 chiffres : passage obligatoire à 6 chiffres.
+        context.goNamed('required-pin-change', extra: _pinController.text);
+      } else {
         context.goNamed('home');
       }
     } catch (e) {
+      final data = e is DioException ? e.response?.data : null;
+      if (mounted && data is Map && data['code'] == 'PHONE_NOT_VERIFIED') {
+        // Le PIN est bon mais le numéro n'a jamais été vérifié : l'API vient
+        // d'envoyer un code.
+        context.goNamed(
+          'verify-phone',
+          extra: _phoneController.text.replaceAll(RegExp(r'[\s-]'), ''),
+        );
+        return;
+      }
       if (mounted) {
         ScaffoldMessenger.of(context).showSnackBar(
           SnackBar(
