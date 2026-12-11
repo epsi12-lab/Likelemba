@@ -1,15 +1,10 @@
-import {
-  IsPhoneNumber,
-  IsString,
-  Length,
-  Matches,
-  MaxLength,
-} from 'class-validator';
+import { IsString, Length, Matches, MaxLength } from 'class-validator';
 import { Transform } from 'class-transformer';
 import { NEW_PIN_MESSAGE, NEW_PIN_REGEX } from '../pin-policy';
+import { PhoneField } from '../../../common/phone';
 
 export class RegisterDto {
-  @IsPhoneNumber('CD')
+  @PhoneField()
   phone_number: string;
 
   @Transform(({ value }: { value: unknown }) =>

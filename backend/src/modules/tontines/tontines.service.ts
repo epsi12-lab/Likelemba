@@ -8,7 +8,12 @@ import {
 } from '@nestjs/common';
 import { InjectRepository } from '@nestjs/typeorm';
 import { Repository, In } from 'typeorm';
-import { Tontine, TontineStatus } from '../../common/entities/tontine.entity';
+import {
+  MAX_GRACE_DAYS,
+  Tontine,
+  TontineStatus,
+} from '../../common/entities/tontine.entity';
+import { toMinor } from '../../common/money';
 import {
   Membership,
   MembershipRole,
@@ -46,14 +51,18 @@ export class TontinesService {
     creatorId: string,
   ): Promise<Tontine> {
     const invite_code = await this.generateUniqueInviteCode();
+    const { amount_per_member, ...fields } = createTontineDto;
     const tontine = this.tontineRepository.create({
-      ...createTontineDto,
+      ...fields,
+      contribution_minor: toMinor(amount_per_member),
+      grace_days: createTontineDto.grace_days ?? MAX_GRACE_DAYS,
       creator_id: creatorId,
       invite_code,
       invite_code_expires_at: this.computeInviteExpiry(),
     });
 
     const savedTontine = await this.tontineRepository.save(tontine);
+    savedTontine.computeAmount();
 
     // Le créateur devient automatiquement l'ADMIN du groupe
     const membership = this.membershipRepository.create({
@@ -384,16 +393,22 @@ export class TontinesService {
       'currency',
       'frequency',
       'selection_method',
+      'timezone',
+      'grace_days',
     ];
 
     for (const field of lockedOnceStarted) {
       if (updateData[field] === undefined) continue;
       if (tontine.status !== TontineStatus.PENDING) {
         throw new BadRequestException(
-          'Le montant, la devise, la fréquence et le mode de sélection ne peuvent plus être modifiés une fois la tontine démarrée',
+          'Le montant, la devise, la fréquence, le mode de sélection, le fuseau horaire et le délai de grâce ne peuvent plus être modifiés une fois la tontine démarrée',
         );
       }
-      (tontine as any)[field] = updateData[field];
+      if (field === 'amount_per_member') {
+        tontine.contribution_minor = toMinor(updateData.amount_per_member!);
+      } else {
+        (tontine as any)[field] = updateData[field];
+      }
     }
 
     for (const field of editableFields) {
@@ -402,7 +417,9 @@ export class TontinesService {
       }
     }
 
-    return this.tontineRepository.save(tontine);
+    const saved = await this.tontineRepository.save(tontine);
+    saved.computeAmount();
+    return saved;
   }
 
   async removeMember(

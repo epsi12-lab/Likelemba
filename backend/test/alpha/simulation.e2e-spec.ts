@@ -85,6 +85,7 @@ describe('Likelemba Alpha Simulation (e2e)', () => {
         amount_per_member: 100,
         currency: 'USD',
         frequency: 'WEEKLY',
+        timezone: 'Europe/Paris',
         selection_method: 'FIXED',
       })
       .expect(201);
@@ -105,6 +106,7 @@ describe('Likelemba Alpha Simulation (e2e)', () => {
         amount_per_member: 25000,
         currency: 'CDF',
         frequency: 'MONTHLY',
+        timezone: 'Africa/Kinshasa',
         selection_method: 'FIXED',
       })
       .expect(201);

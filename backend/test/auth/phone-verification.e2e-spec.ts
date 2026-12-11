@@ -14,7 +14,7 @@ import { AuthConfig } from '../../src/modules/auth/auth.config';
  */
 describe('Vérification du numéro (e2e)', () => {
   let app: INestApplication<App>;
-  const phone = '243820000001';
+  const phone = '+243820000001';
   const pin = '582014';
 
   beforeAll(async () => {

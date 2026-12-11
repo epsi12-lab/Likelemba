@@ -24,6 +24,7 @@ import {
 import { Transaction } from '../../common/entities/transaction.entity';
 import { AuthService } from '../auth/auth.service';
 import { Cron, CronExpression } from '@nestjs/schedule';
+import { computeSchedule, localDate } from './schedule';
 
 @Injectable()
 export class CyclesService implements OnModuleInit {
@@ -80,7 +81,7 @@ export class CyclesService implements OnModuleInit {
     });
 
     for (const cycle of delayedCycles) {
-      if (new Date(cycle.end_date) < now) {
+      if (this.dueAt(cycle) < now) {
         cycle.status = CycleStatus.DELAYED;
         await this.cycleRepository.save(cycle);
         this.logger.warn(`Cycle ${cycle.id} marqué comme EN RETARD`);
@@ -96,10 +97,7 @@ export class CyclesService implements OnModuleInit {
   }
 
   async sendPaymentReminders() {
-    const tomorrow = new Date();
-    tomorrow.setDate(tomorrow.getDate() + 1);
-
-    const today = new Date();
+    const now = new Date();
 
     const activeCycles = await this.cycleRepository.find({
       where: { status: CycleStatus.ACTIVE },
@@ -107,10 +105,14 @@ export class CyclesService implements OnModuleInit {
     });
 
     for (const cycle of activeCycles) {
-      const endDate = new Date(cycle.end_date);
+      // Comparaisons de dates dans le fuseau de la tontine, pas du serveur.
+      const tz = cycle.tontine.timezone;
+      const dueDay = localDate(this.dueAt(cycle), tz);
+      const today = localDate(now, tz);
+      const tomorrow = localDate(new Date(now.getTime() + 86_400_000), tz);
 
       // Rappel J-1
-      if (this.isSameDay(endDate, tomorrow)) {
+      if (dueDay === tomorrow) {
         const members = await this.membershipRepository.find({
           where: { tontine_id: cycle.tontine_id },
         });
@@ -124,7 +126,7 @@ export class CyclesService implements OnModuleInit {
       }
 
       // Rappel Jour J
-      if (this.isSameDay(endDate, today)) {
+      if (dueDay === today) {
         const members = await this.membershipRepository.find({
           where: { tontine_id: cycle.tontine_id },
         });
@@ -139,12 +141,9 @@ export class CyclesService implements OnModuleInit {
     }
   }
 
-  private isSameDay(d1: Date, d2: Date): boolean {
-    return (
-      d1.getFullYear() === d2.getFullYear() &&
-      d1.getMonth() === d2.getMonth() &&
-      d1.getDate() === d2.getDate()
-    );
+  /** Échéance du tour ; repli sur end_date pour les tours créés avant l'étape 3a. */
+  private dueAt(cycle: Cycle): Date {
+    return cycle.due_at ?? new Date(cycle.end_date);
   }
 
   private simulateNotification(userId: string, title: string, body: string) {
@@ -193,14 +192,20 @@ export class CyclesService implements OnModuleInit {
       tontine.selection_method,
     );
 
-    const startDate = new Date();
-    const endDate = this.calculateEndDate(startDate, tontine.frequency);
+    const schedule = computeSchedule(
+      new Date(),
+      tontine.frequency,
+      tontine.timezone,
+      tontine.grace_days,
+    );
 
     const cycle = this.cycleRepository.create({
       tontine_id: tontineId,
       beneficiary_id: beneficiaryMembership.user_id,
-      start_date: startDate,
-      end_date: endDate,
+      start_date: schedule.start_date,
+      end_date: schedule.end_date,
+      due_at: schedule.due_at,
+      grace_until: schedule.grace_until,
       status: CycleStatus.ACTIVE,
     });
 
@@ -248,14 +253,20 @@ export class CyclesService implements OnModuleInit {
       tontine.selection_method,
     );
 
-    const startDate = new Date();
-    const endDate = this.calculateEndDate(startDate, tontine.frequency);
+    const schedule = computeSchedule(
+      new Date(),
+      tontine.frequency,
+      tontine.timezone,
+      tontine.grace_days,
+    );
 
     const cycle = this.cycleRepository.create({
       tontine_id: tontineId,
       beneficiary_id: nextMembership.user_id,
-      start_date: startDate,
-      end_date: endDate,
+      start_date: schedule.start_date,
+      end_date: schedule.end_date,
+      due_at: schedule.due_at,
+      grace_until: schedule.grace_until,
       status: CycleStatus.ACTIVE,
     });
 
@@ -293,22 +304,6 @@ export class CyclesService implements OnModuleInit {
     if (cycles.length > 0) {
       await this.cycleRepository.remove(cycles);
     }
-  }
-
-  private calculateEndDate(startDate: Date, frequency: string): Date {
-    const endDate = new Date(startDate);
-    if (frequency === 'DAILY') {
-      endDate.setDate(endDate.getDate() + 1);
-    } else if (frequency === 'WEEKLY') {
-      endDate.setDate(endDate.getDate() + 7);
-    } else if (frequency === 'MONTHLY') {
-      endDate.setMonth(endDate.getMonth() + 1);
-    }
-
-    // Définir l'heure limite à 18h00
-    endDate.setHours(18, 0, 0, 0);
-
-    return endDate;
   }
 
   /**

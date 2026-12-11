@@ -1,8 +1,9 @@
-import { IsPhoneNumber, IsString, Matches } from 'class-validator';
+import { IsString, Matches } from 'class-validator';
+import { PhoneField } from '../../../common/phone';
 import { LEGACY_PIN_REGEX } from '../pin-policy';
 
 export class LoginDto {
-  @IsPhoneNumber('CD')
+  @PhoneField()
   phone_number: string;
 
   // 4 à 6 chiffres : les comptes créés avant la règle des 6 chiffres doivent
