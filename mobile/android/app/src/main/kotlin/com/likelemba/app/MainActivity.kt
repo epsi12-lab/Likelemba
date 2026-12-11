@@ -1,4 +1,4 @@
-package com.example.likelemba
+package com.likelemba.app
 
 import io.flutter.embedding.android.FlutterActivity
 
