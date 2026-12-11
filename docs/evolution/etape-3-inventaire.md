@@ -108,6 +108,6 @@ ligne est reprise dans une pull request ; la colonne PR indique laquelle.
 ## 8. Décisions encore ouvertes
 
 - Stockage des preuves : tranché, Supabase Storage (3c).
-- Direction visuelle (couleurs, typographie, ton) : à valider avant la PR 3g.
+- Direction visuelle : tranchée le 11/12/2026, voir `mobile/branding/README.md`.
 - Pays autorisés au lancement : RDC, France, Belgique ; autres pays de la diaspora à ajouter ?
 - Pénalité de retard : à décider après le pilote.
