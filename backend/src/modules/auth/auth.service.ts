@@ -186,6 +186,21 @@ export class AuthService {
     return true;
   }
 
+  /**
+   * Confirme l'identité avant une action définitive (suppression du compte),
+   * avec le même blocage progressif qu'à la connexion.
+   */
+  async confirmPin(userId: string, pin: string): Promise<void> {
+    const user = await this.userRepository.findOne({
+      where: { id: userId },
+      select: AUTH_COLUMNS,
+    });
+    if (!user) {
+      throw new UnauthorizedException();
+    }
+    await this.checkPin(user, pin);
+  }
+
   async changePin(userId: string, dto: ChangePinDto): Promise<AuthResult> {
     const user = await this.userRepository.findOne({
       where: { id: userId },

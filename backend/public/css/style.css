@@ -428,3 +428,92 @@ footer {
         grid-template-columns: 1fr;
     }
 }
+/* ------------------------------------------------------------------ */
+/* Pages d'information et documents légaux                             */
+/* ------------------------------------------------------------------ */
+.legal-main {
+    max-width: 820px;
+    margin: 0 auto;
+    padding: 120px 20px 80px;
+}
+
+.legal-main h1 {
+    font-size: 2.2rem;
+    color: var(--primary-dark);
+    margin-bottom: 8px;
+}
+
+.legal-main .legal-meta {
+    color: #666;
+    font-size: 0.95rem;
+    margin-bottom: 32px;
+}
+
+.legal-main h2 {
+    font-size: 1.35rem;
+    color: var(--primary-dark);
+    margin: 36px 0 12px;
+}
+
+.legal-main h3 {
+    font-size: 1.1rem;
+    margin: 20px 0 8px;
+}
+
+.legal-main p,
+.legal-main li {
+    margin-bottom: 10px;
+}
+
+.legal-main ul,
+.legal-main ol {
+    padding-left: 24px;
+    margin-bottom: 16px;
+}
+
+.legal-main table {
+    width: 100%;
+    border-collapse: collapse;
+    margin: 12px 0 20px;
+    font-size: 0.95rem;
+}
+
+.legal-main th,
+.legal-main td {
+    border: 1px solid #ddd;
+    padding: 8px 10px;
+    text-align: left;
+    vertical-align: top;
+}
+
+.legal-main th {
+    background: var(--light-bg);
+}
+
+.notice {
+    background: #fff8e1;
+    border-left: 4px solid var(--secondary-color);
+    padding: 14px 18px;
+    border-radius: 6px;
+    margin: 20px 0;
+}
+
+.faq-item {
+    border-bottom: 1px solid #eee;
+    padding: 16px 0;
+}
+
+.faq-item h2 {
+    margin: 0 0 8px;
+    font-size: 1.15rem;
+}
+
+.site-footer-links a {
+    color: white;
+    text-decoration: none;
+    font-size: 0.9rem;
+}
+
+.site-footer-links a:hover {
+    text-decoration: underline;
+}

@@ -10,6 +10,10 @@ Catégories : Ajouté, Modifié, Obsolète, Retiré, Corrigé, Sécurité.
 
 ### Ajouté
 
+- Suppression du compte par son titulaire (`DELETE /users/me`, confirmée par le PIN), exigée par Google Play et l'App Store. Refusée tant que l'utilisateur participe à une tontine en attente ou en cours ; ensuite le compte est anonymisé (« Compte supprimé », numéro libéré, sessions révoquées) et sa photo, les preuves de ses déclarations, ses notifications et ses appareils sont supprimés.
+- Chiffres du profil calculés par l'API (`stats` dans `GET /users/me` : tontines en cours, tontines terminées, tours reçus).
+- App : « Supprimer mon compte » dans le profil ; aide avec liens vers le guide et la FAQ ; lien vers la politique de confidentialité.
+- Site : politique de confidentialité, page de suppression du compte ; guide des testeurs du pilote.
 - App : notifications push (Firebase Cloud Messaging) sur Android et iOS. Autorisation demandée après connexion, jeton envoyé à l'API, bandeau quand l'app est ouverte, ouverture de la tontine concernée au toucher, désinscription de l'appareil à la déconnexion. Configuration hors du dépôt (`config/firebase.json`) ; sans elle, l'app fonctionne sans push.
 - Centre de notifications (`GET /notifications`, lecture d'une ou de toutes, compteur de non lues), alimenté par tous les événements des tontines : arrivée d'un membre, démarrage et nouveau tour, versement à valider, validé, refusé, précision demandée, contestation, tous les versements validés, réception confirmée, messages, échanges de tours, fin de tontine.
 - Rappels J-3, J-1, jour J et retard à 9 h, heure locale de chaque tontine, seulement pour les membres qui n'ont pas déclaré, un seul envoi par rappel.
@@ -47,6 +51,8 @@ Catégories : Ajouté, Modifié, Obsolète, Retiré, Corrigé, Sécurité.
 
 ### Modifié
 
+- Site public réécrit pour le modèle déclaratif (accueil, FAQ, guide, CGU, à propos) : aucun argent détenu, preuves, ponctualité, gratuit pendant le pilote, RDC et diaspora.
+- README, SPECS et ROADMAP réécrits pour le modèle déclaratif.
 - **Rupture** : identifiant définitif de l'app `com.likelemba.app` (au lieu de `com.example.likelemba`) ; une version de test déjà installée doit être désinstallée.
 - App iOS : version minimale iOS 15 (exigence de Firebase).
 - Le contrôle des tours en retard passe de minuit (heure du serveur) à toutes les heures.
@@ -70,6 +76,7 @@ Catégories : Ajouté, Modifié, Obsolète, Retiré, Corrigé, Sécurité.
 
 ### Retiré
 
+- Anciennes CGU et anciens guides (`docs/cgu`, `docs/guide/user_guide.md`, manuels LaTeX, copies servies dans `backend/public/docs`) et script `update_css.sh`.
 - **Rupture** : `trust_score`, fixé à 100 et jamais mis à jour, remplacé par `reliability`.
 - **Rupture** : `profile_photo_url`, qui acceptait n'importe quel lien (risque de pistage des membres) et n'était jamais réellement rempli par l'app.
 - **Rupture** : commission Likelemba de 2 % et `GET /payments/estimate-fees`.
@@ -78,6 +85,10 @@ Catégories : Ajouté, Modifié, Obsolète, Retiré, Corrigé, Sécurité.
 
 ### Corrigé
 
+- App : les chiffres du profil affichaient toujours 0 (champs absents de l'API).
+- App : le lien du message d'invitation menait à une page inexistante (`/download`).
+- App : à la déconnexion ou à la suppression du compte, l'appareil cesse de recevoir les notifications même si l'API refuse la désinscription.
+- App : les champs du PIN n'acceptent que des chiffres ; un lien qui ne s'ouvre pas affiche un message au lieu de lever une erreur.
 - Sécurité : versions corrigées de `brace-expansion`, `glob` et `minimatch` (dépendances indirectes de TypeORM, Jest et Nest CLI), dont une alerte de gravité élevée ; `glob` et `minimatch` sont imposés par `overrides` tant que TypeORM 0.3 en réclame une version vulnérable.
 - Push : l'inscription de l'appareil échouait (« API disabled ») ; activation de l'inscription par identifiant d'installation Firebase sur Android et iOS, et envoi par le champ `fids` côté API.
 - App iOS : textes d'autorisation de la galerie et de l'appareil photo, sans lesquels l'app se fermait à l'ouverture de la galerie.

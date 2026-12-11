@@ -439,6 +439,13 @@ class ApiService {
 
   Future<void> deleteAvatar() => _dio.delete('/users/me/avatar');
 
+  /// Suppression définitive du compte, confirmée par le PIN. En cas de
+  /// succès, la session locale est effacée.
+  Future<void> deleteAccount({required String pin}) async {
+    await _dio.delete('/users/me', data: {'pin': pin});
+    await logout();
+  }
+
   /// Photo de profil d'un membre, relayée par l'API (null si aucune).
   Future<Uint8List?> getAvatarBytes(String userId) async {
     try {

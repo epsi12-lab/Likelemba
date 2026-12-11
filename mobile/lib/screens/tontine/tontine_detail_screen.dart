@@ -13,6 +13,7 @@ import 'cycle_board.dart';
 import 'members_section.dart';
 import '../../utils/reliability.dart';
 import '../../widgets/member_avatar.dart';
+import '../../utils/links.dart';
 
 class TontineDetailScreen extends ConsumerWidget {
   final String tontineId;
@@ -538,7 +539,7 @@ class TontineSettingsSheet extends ConsumerWidget {
                   'Rejoins ma tontine "${tontine['name']}" sur Likelemba !\n\n'
                   'Code d\'invitation : $code\n\n'
                   'Si tu as déjà l\'application, utilise ce code pour rejoindre le groupe. '
-                  'Sinon, télécharge Likelemba ici : https://likelemba-7au3.onrender.com/download'
+                  'Sinon, découvre Likelemba ici : ${SiteLinks.pilot}'
                 );
               },
               trailing: IconButton(

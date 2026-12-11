@@ -76,6 +76,11 @@ export class User {
   @Column({ default: 0, select: false })
   token_version: number;
 
+  // Date de suppression du compte à la demande de son titulaire. Le compte
+  // est alors anonymisé : il ne reste que l'historique des tontines terminées.
+  @Column({ type: 'timestamptz', nullable: true })
+  deleted_at: Date | null;
+
   @CreateDateColumn()
   created_at: Date;
 

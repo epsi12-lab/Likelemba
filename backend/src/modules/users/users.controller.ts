@@ -4,6 +4,7 @@ import {
   Delete,
   Get,
   Header,
+  HttpCode,
   Param,
   ParseUUIDPipe,
   Patch,
@@ -20,6 +21,7 @@ import { UsersService } from './users.service';
 import { AuthService } from '../auth/auth.service';
 import { ChangePinDto } from '../auth/dto/auth.dto';
 import { UpdateProfileDto } from './dto/update-profile.dto';
+import { DeleteAccountDto } from './dto/delete-account.dto';
 import {
   type AuthUser,
   CurrentUser,
@@ -36,6 +38,17 @@ export class UsersController {
   @Get('me')
   getMe(@CurrentUser() user: AuthUser) {
     return this.usersService.me(user.userId);
+  }
+
+  /**
+   * Suppression définitive du compte, confirmée par le PIN. Refusée tant que
+   * l'utilisateur participe à une tontine en attente ou en cours.
+   */
+  @Delete('me')
+  @HttpCode(204)
+  async deleteMe(@CurrentUser() user: AuthUser, @Body() dto: DeleteAccountDto) {
+    await this.authService.confirmPin(user.userId, dto.pin);
+    await this.usersService.deleteAccount(user.userId);
   }
 
   @Patch('me')
