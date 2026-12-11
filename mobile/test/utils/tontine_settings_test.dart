@@ -38,4 +38,13 @@ void main() {
     expect(timezoneLabel('Africa/Kinshasa'), 'RDC ouest (Kinshasa)');
     expect(timezoneLabel('Asia/Tokyo'), 'Asia/Tokyo');
   });
+
+  test('fréquence et ordre de passage en français', () {
+    expect(frequencyLabel('DAILY'), 'Quotidienne');
+    expect(frequencyLabel('WEEKLY'), 'Hebdomadaire');
+    expect(frequencyLabel('MONTHLY'), 'Mensuelle');
+    expect(frequencyLabel(null), '');
+    expect(selectionMethodLabel('FIXED'), 'Ordre fixe');
+    expect(selectionMethodLabel('RANDOM'), 'Tirage au sort');
+  });
 }

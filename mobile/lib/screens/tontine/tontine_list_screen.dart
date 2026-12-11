@@ -3,6 +3,8 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
 import '../../providers/tontine_provider.dart';
 import '../../utils/currency.dart';
+import '../../utils/tontine_settings.dart';
+import '../../utils/theme.dart';
 
 class TontineListScreen extends ConsumerStatefulWidget {
   const TontineListScreen({super.key});
@@ -77,13 +79,7 @@ class _TontineListScreenState extends ConsumerState<TontineListScreen>
         ],
         bottom: TabBar(
           controller: _tabController,
-          // Sans ces couleurs explicites, le texte des onglets hérite d'une
-          // teinte proche du fond vert de l'AppBar et devient quasi invisible
-          // (onglet sélectionné carrément blanc-sur-blanc) : signalé comme
-          // "le fond vert qui les cache".
-          labelColor: Colors.white,
-          unselectedLabelColor: Colors.white70,
-          indicatorColor: Colors.white,
+          // Couleurs des onglets : thème (tabBarTheme), lisibles sur l'en-tête.
           tabs: const [
             Tab(text: 'En cours'),
             Tab(text: 'Terminées'),
@@ -126,7 +122,7 @@ class _TontineListTab extends ConsumerWidget {
             child: Column(
               mainAxisAlignment: MainAxisAlignment.center,
               children: [
-                const Icon(Icons.groups_outlined, size: 64, color: Colors.grey),
+                Icon(Icons.groups_outlined, size: 64, color: Theme.of(context).colorScheme.onSurfaceVariant),
                 const SizedBox(height: 16),
                 Text(
                   filter.status.contains('COMPLETED')
@@ -185,12 +181,12 @@ class _TontineListTab extends ConsumerWidget {
                   CircleAvatar(
                     backgroundColor: isActive
                         ? Theme.of(context).colorScheme.primaryContainer
-                        : Colors.grey.shade200,
+                        : Theme.of(context).colorScheme.surfaceContainerHighest,
                     child: Icon(
                       Icons.groups,
                       color: isActive
                           ? Theme.of(context).colorScheme.primary
-                          : Colors.grey,
+                          : Theme.of(context).colorScheme.onSurfaceVariant,
                     ),
                   ),
                   const SizedBox(width: 12),
@@ -204,7 +200,7 @@ class _TontineListTab extends ConsumerWidget {
                         ),
                         const SizedBox(height: 4),
                         Text(
-                          tontine['frequency'] as String,
+                          frequencyLabel(tontine['frequency'] as String?),
                           style: Theme.of(context).textTheme.bodySmall,
                         ),
                       ],
@@ -221,7 +217,7 @@ class _TontineListTab extends ConsumerWidget {
                 children: [
                   _buildInfoItem(
                     context,
-                    icon: tontine['currency'] == 'CDF' ? Icons.money : Icons.attach_money,
+                    icon: Icons.payments_outlined,
                     label: 'Cotisation',
                     value: formatMoney(tontine['amount_per_member'], tontine['currency'] as String?),
                   ),
@@ -229,13 +225,13 @@ class _TontineListTab extends ConsumerWidget {
                     context,
                     icon: Icons.calendar_today,
                     label: 'Fréquence',
-                    value: (tontine['frequency'] as String).substring(0, 4),
+                    value: frequencyLabel(tontine['frequency'] as String?),
                   ),
                   _buildInfoItem(
                     context,
                     icon: Icons.settings_suggest,
-                    label: 'Méthode',
-                    value: tontine['selection_method'] as String,
+                    label: 'Ordre',
+                    value: selectionMethodLabel(tontine['selection_method'] as String?),
                   ),
                 ],
               ),
@@ -250,21 +246,22 @@ class _TontineListTab extends ConsumerWidget {
     Color color;
     String label;
 
+    final colors = context.appColors;
     switch (status) {
       case 'ACTIVE':
-        color = Colors.green;
+        color = colors.success;
         label = 'Active';
         break;
       case 'PENDING':
-        color = Colors.orange;
+        color = colors.warning;
         label = 'En attente';
         break;
       case 'COMPLETED':
-        color = Colors.blue;
+        color = colors.info;
         label = 'Terminée';
         break;
       default:
-        color = Colors.grey;
+        color = colors.neutral;
         label = status;
     }
 
@@ -294,7 +291,7 @@ class _TontineListTab extends ConsumerWidget {
   }) {
     return Column(
       children: [
-        Icon(icon, size: 20, color: Colors.grey),
+        Icon(icon, size: 20, color: Theme.of(context).colorScheme.onSurfaceVariant),
         const SizedBox(height: 4),
         Text(
           value,

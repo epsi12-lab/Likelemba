@@ -347,11 +347,11 @@ class _ContributorTile extends StatelessWidget {
     return ListTile(
       contentPadding: EdgeInsets.zero,
       onTap: onTap,
-      leading: Icon(style.icon, color: style.color),
+      leading: Icon(style.icon, color: style.colorOf(context)),
       title: Text(name),
       subtitle: Text(
         byBeneficiary ? '${style.label} · validé par le bénéficiaire' : style.label,
-        style: TextStyle(color: style.color),
+        style: TextStyle(color: style.colorOf(context)),
       ),
       trailing: onTap == null
           ? null
@@ -772,9 +772,9 @@ class _DeclarationSheetState extends ConsumerState<DeclarationSheet> {
             Text(contributor['full_name'] as String? ?? 'Membre', style: theme.textTheme.titleLarge),
             const SizedBox(height: 4),
             Row(children: [
-              Icon(style.icon, color: style.color, size: 18),
+              Icon(style.icon, color: style.colorOf(context), size: 18),
               const SizedBox(width: 6),
-              Expanded(child: Text(style.label, style: TextStyle(color: style.color, fontWeight: FontWeight.w600))),
+              Expanded(child: Text(style.label, style: TextStyle(color: style.colorOf(context), fontWeight: FontWeight.w600))),
             ]),
             const SizedBox(height: 16),
             _InfoRow('Montant', formatMoney(declaration['amount'], declaration['currency'] as String?)),

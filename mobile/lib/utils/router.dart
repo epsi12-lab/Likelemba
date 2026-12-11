@@ -1,8 +1,10 @@
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
+import 'package:flutter_svg/flutter_svg.dart';
 import '../screens/auth/login_screen.dart';
 import '../screens/auth/welcome_screen.dart';
+import '../providers/settings_provider.dart';
 import '../screens/auth/register_screen.dart';
 import '../screens/auth/forgot_pin_screen.dart';
 import '../screens/auth/verify_phone_screen.dart';
@@ -14,8 +16,10 @@ import '../screens/tontine/create_tontine_screen.dart';
 import '../screens/profile/profile_screen.dart';
 
 final routerProvider = Provider<GoRouter>((ref) {
+  // Les écrans de présentation ne s'affichent qu'au premier lancement.
+  final firstLaunch = !onboardingDone(ref.read(sharedPreferencesProvider));
   return GoRouter(
-    initialLocation: '/welcome',
+    initialLocation: firstLaunch ? '/welcome' : '/login',
     debugLogDiagnostics: true,
     routes: [
       GoRoute(
@@ -163,7 +167,14 @@ class MainShell extends StatelessWidget {
             labelType: NavigationRailLabelType.all,
             leading: Padding(
               padding: const EdgeInsets.symmetric(vertical: 16),
-              child: Icon(Icons.account_balance, size: 32, color: Theme.of(context).colorScheme.primary),
+              child: SvgPicture.asset(
+                Theme.of(context).brightness == Brightness.dark
+                    ? 'assets/images/logo_mark_white.svg'
+                    : 'assets/images/logo_mark.svg',
+                width: 36,
+                height: 36,
+                semanticsLabel: 'Likelemba',
+              ),
             ),
             destinations: [
               for (final d in _destinations)

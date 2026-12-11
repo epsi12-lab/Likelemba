@@ -15,8 +15,8 @@ Comptes par téléphone et PIN, tontines, cycles, historique, export PDF, site v
 | 3c | Preuves et photos de profil dans Supabase Storage | Fait (#17) |
 | 3d | Ponctualité et échanges de tours | Fait (#18) |
 | 3e | Centre de notifications, rappels à l'heure locale, push Firebase | Fait (#19 à #22) |
-| 3f | Site public, FAQ, CGU, politique de confidentialité, suppression du compte, page « Mon profil », documents | En cours |
-| 3g | Système de design : palette, typographie, mode clair et sombre, logo, écran d'ouverture, refonte visuelle de l'app et du site | À faire, après validation de la direction visuelle |
+| 3f | Site public, FAQ, CGU, politique de confidentialité, suppression du compte, page « Mon profil », documents | Fait (#25, #26) |
+| 3g | Système de design : palette, typographie, mode clair et sombre, logo, écran d'ouverture, refonte visuelle de l'app et du site | Fait (#27) |
 
 ## Version 0.1.0 et pilote
 

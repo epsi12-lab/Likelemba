@@ -1,4 +1,5 @@
 import 'package:flutter/material.dart';
+import 'theme.dart';
 
 /// Moyens de paiement proposés, dans l'ordre d'affichage.
 const paymentMethods = ['MOBILE_MONEY', 'BANK_TRANSFER', 'CASH', 'OTHER'];
@@ -11,21 +12,38 @@ String paymentMethodLabel(String? method) => switch (method) {
       _ => 'Non précisé',
     };
 
-/// Libellé et couleur d'un versement, y compris « pas encore déclaré ».
+/// Teinte d'un statut, résolue selon le thème (clair ou sombre).
+enum StatusTone { info, warning, success, danger, disputed, neutral }
+
+Color statusToneColor(BuildContext context, StatusTone tone) {
+  final c = context.appColors;
+  return switch (tone) {
+    StatusTone.info => c.info,
+    StatusTone.warning => c.warning,
+    StatusTone.success => c.success,
+    StatusTone.danger => Theme.of(context).colorScheme.error,
+    StatusTone.disputed => c.disputed,
+    StatusTone.neutral => c.neutral,
+  };
+}
+
+/// Libellé, teinte et icône d'un versement, y compris « pas encore déclaré ».
 class DeclarationStatusStyle {
-  const DeclarationStatusStyle(this.label, this.color, this.icon);
+  const DeclarationStatusStyle(this.label, this.tone, this.icon);
   final String label;
-  final Color color;
+  final StatusTone tone;
   final IconData icon;
+
+  Color colorOf(BuildContext context) => statusToneColor(context, tone);
 }
 
 DeclarationStatusStyle declarationStatusStyle(String? status) => switch (status) {
-      'DECLARED' => const DeclarationStatusStyle('Déclaré, à valider', Color(0xFF1565C0), Icons.hourglass_top),
-      'NEEDS_INFO' => const DeclarationStatusStyle('Précision demandée', Color(0xFFE65100), Icons.help_outline),
-      'VALIDATED' => const DeclarationStatusStyle('Validé', Color(0xFF2E7D32), Icons.check_circle),
-      'REFUSED' => const DeclarationStatusStyle('Refusé, à déclarer à nouveau', Color(0xFFC62828), Icons.cancel_outlined),
-      'DISPUTED' => const DeclarationStatusStyle('Contesté par le bénéficiaire', Color(0xFF6A1B9A), Icons.report_outlined),
-      _ => const DeclarationStatusStyle('Pas encore déclaré', Color(0xFF616161), Icons.radio_button_unchecked),
+      'DECLARED' => const DeclarationStatusStyle('Déclaré, à valider', StatusTone.info, Icons.hourglass_top),
+      'NEEDS_INFO' => const DeclarationStatusStyle('Précision demandée', StatusTone.warning, Icons.help_outline),
+      'VALIDATED' => const DeclarationStatusStyle('Validé', StatusTone.success, Icons.check_circle),
+      'REFUSED' => const DeclarationStatusStyle('Refusé, à déclarer à nouveau', StatusTone.danger, Icons.cancel_outlined),
+      'DISPUTED' => const DeclarationStatusStyle('Contesté par le bénéficiaire', StatusTone.disputed, Icons.report_outlined),
+      _ => const DeclarationStatusStyle('Pas encore déclaré', StatusTone.neutral, Icons.radio_button_unchecked),
     };
 
 /// Phrase du fil d'activité. [names] associe un identifiant de membre à son nom.

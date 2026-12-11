@@ -62,7 +62,7 @@ class PdfService {
               pw.TableHelper.fromTextArray(
                 context: context,
                 headerStyle: pw.TextStyle(fontWeight: pw.FontWeight.bold, color: PdfColors.white),
-                headerDecoration: const pw.BoxDecoration(color: PdfColors.green800),
+                headerDecoration: const pw.BoxDecoration(color: PdfColor.fromInt(0xFF4A524E)),
                 cellHeight: 30,
                 cellAlignments: {
                   0: pw.Alignment.centerLeft,

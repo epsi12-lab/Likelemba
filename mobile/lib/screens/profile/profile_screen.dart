@@ -10,6 +10,8 @@ import '../../utils/api_error.dart';
 import '../../utils/currency.dart';
 import '../../utils/dates.dart';
 import '../../utils/links.dart';
+import '../../providers/settings_provider.dart';
+import '../../widgets/brand_logo.dart';
 import '../../utils/declarations.dart';
 import '../../utils/pin_validator.dart';
 import '../../widgets/member_avatar.dart';
@@ -104,7 +106,7 @@ class ProfileScreen extends ConsumerWidget {
                 avatarKey: user['avatar_key'] as String?,
                 radius: 50,
                 backgroundColor: Theme.of(context).colorScheme.primary,
-                foregroundColor: Colors.white,
+                foregroundColor: Theme.of(context).colorScheme.onPrimary,
               ),
               Positioned(
                 bottom: 0,
@@ -114,7 +116,7 @@ class ProfileScreen extends ConsumerWidget {
                   backgroundColor: Theme.of(context).colorScheme.secondary,
                   child: IconButton(
                     tooltip: 'Changer la photo de profil',
-                    icon: const Icon(Icons.camera_alt, size: 18, color: Colors.white),
+                    icon: Icon(Icons.camera_alt, size: 18, color: Theme.of(context).colorScheme.onSecondary),
                     onPressed: () => _showPhotoOptions(context, ref, hasPhoto: user['avatar_key'] != null),
                   ),
                 ),
@@ -132,7 +134,7 @@ class ProfileScreen extends ConsumerWidget {
           Text(
             phone,
             style: Theme.of(context).textTheme.bodyMedium?.copyWith(
-                  color: Colors.grey.shade600,
+                  color: Theme.of(context).colorScheme.onSurfaceVariant,
                 ),
           ),
         ],
@@ -203,7 +205,7 @@ class ProfileScreen extends ConsumerWidget {
 
   Widget _buildReliabilityCard(BuildContext context, Reliability reliability) {
     final scheme = Theme.of(context).colorScheme;
-    final color = reliability.color(scheme);
+    final color = reliability.color(context);
     return Padding(
       padding: const EdgeInsets.all(16),
       child: Card(
@@ -357,6 +359,18 @@ class ProfileScreen extends ConsumerWidget {
             const Divider(height: 1),
             _buildMenuItem(
               context,
+              icon: Icons.dark_mode_outlined,
+              title: 'Apparence',
+              onTap: () {
+                showDialog(
+                  context: context,
+                  builder: (context) => const AppearanceDialog(),
+                );
+              },
+            ),
+            const Divider(height: 1),
+            _buildMenuItem(
+              context,
               icon: Icons.help_outline,
               title: 'Aide & Support',
               onTap: () {
@@ -443,7 +457,8 @@ class ProfileScreen extends ConsumerWidget {
                     router.goNamed('login');
                   },
                   style: ElevatedButton.styleFrom(
-                    backgroundColor: Colors.red,
+                    backgroundColor: Theme.of(context).colorScheme.error,
+                    foregroundColor: Theme.of(context).colorScheme.onError,
                   ),
                   child: const Text('Déconnexion'),
                 ),
@@ -451,13 +466,13 @@ class ProfileScreen extends ConsumerWidget {
             ),
           );
         },
-        icon: const Icon(Icons.logout, color: Colors.red),
-        label: const Text(
+        icon: Icon(Icons.logout, color: Theme.of(context).colorScheme.error),
+        label: Text(
           'Se déconnecter',
-          style: TextStyle(color: Colors.red),
+          style: TextStyle(color: Theme.of(context).colorScheme.error),
         ),
         style: OutlinedButton.styleFrom(
-          side: const BorderSide(color: Colors.red),
+          side: BorderSide(color: Theme.of(context).colorScheme.error),
           padding: const EdgeInsets.symmetric(vertical: 12),
           minimumSize: const Size(double.infinity, 48),
         ),
@@ -597,13 +612,11 @@ class AboutDialogContent extends StatelessWidget {
         child: Column(
           mainAxisSize: MainAxisSize.min,
           children: [
-            const Text(
-              'LIKELEMBA',
-              style: TextStyle(fontSize: 22, fontWeight: FontWeight.bold, letterSpacing: 2),
-            ),
-            const Text(
+            const BrandLogo(width: 180),
+            const SizedBox(height: 8),
+            Text(
               'Version pilote 0.1.0',
-              style: TextStyle(color: Colors.grey, fontSize: 12),
+              style: TextStyle(color: Theme.of(context).colorScheme.onSurfaceVariant, fontSize: 12),
             ),
             const SizedBox(height: 20),
             const Text(
@@ -937,7 +950,7 @@ class _DeclarationHistoryScreenState extends ConsumerState<DeclarationHistoryScr
                     final style = declarationStatusStyle(d['status'] as String?);
                     final paidOn = parseApiDate(d['paid_on']);
                     return ListTile(
-                      leading: Icon(style.icon, color: style.color),
+                      leading: Icon(style.icon, color: style.colorOf(context)),
                       title: Text(_tontineName(d)),
                       subtitle: Text(
                         '${paidOn != null ? formatDayMonthYear(paidOn) : ''} · ${style.label}',
@@ -1065,6 +1078,45 @@ class _DeleteAccountDialogState extends ConsumerState<DeleteAccountDialog> {
           child: _isLoading
               ? const SizedBox(width: 20, height: 20, child: CircularProgressIndicator(strokeWidth: 2))
               : const Text('Supprimer'),
+        ),
+      ],
+    );
+  }
+}
+
+/// Choix de l'apparence : comme le téléphone, clair ou sombre.
+class AppearanceDialog extends ConsumerWidget {
+  const AppearanceDialog({super.key});
+
+  @override
+  Widget build(BuildContext context, WidgetRef ref) {
+    final current = ref.watch(themeModeProvider);
+    return AlertDialog(
+      title: const Text('Apparence'),
+      contentPadding: const EdgeInsets.symmetric(vertical: 12),
+      content: Column(
+        mainAxisSize: MainAxisSize.min,
+        children: [
+          for (final mode in ThemeMode.values)
+            ListTile(
+              leading: Icon(switch (mode) {
+                ThemeMode.system => Icons.brightness_auto_outlined,
+                ThemeMode.light => Icons.light_mode_outlined,
+                ThemeMode.dark => Icons.dark_mode_outlined,
+              }),
+              title: Text(themeModeLabel(mode)),
+              trailing: mode == current
+                  ? Icon(Icons.check, color: Theme.of(context).colorScheme.primary)
+                  : null,
+              selected: mode == current,
+              onTap: () => ref.read(themeModeProvider.notifier).set(mode),
+            ),
+        ],
+      ),
+      actions: [
+        TextButton(
+          onPressed: () => Navigator.pop(context),
+          child: const Text('Fermer'),
         ),
       ],
     );

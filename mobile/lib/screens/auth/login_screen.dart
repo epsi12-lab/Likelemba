@@ -2,9 +2,9 @@ import 'package:dio/dio.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
-import 'package:flutter_svg/flutter_svg.dart';
 import '../../services/api_service.dart';
 import '../../utils/api_error.dart';
+import '../../widgets/brand_logo.dart';
 import '../../widgets/phone_input.dart';
 
 class LoginScreen extends ConsumerStatefulWidget {
@@ -62,7 +62,7 @@ class _LoginScreenState extends ConsumerState<LoginScreen> {
         ScaffoldMessenger.of(context).showSnackBar(
           SnackBar(
             content: Text(apiErrorMessage(e, fallback: 'Numéro de téléphone ou code PIN incorrect.')),
-            backgroundColor: Colors.red,
+            backgroundColor: Theme.of(context).colorScheme.error,
           ),
         );
       }
@@ -76,7 +76,6 @@ class _LoginScreenState extends ConsumerState<LoginScreen> {
   @override
   Widget build(BuildContext context) {
     return Scaffold(
-      backgroundColor: Colors.white,
       body: SafeArea(
         child: SingleChildScrollView(
           padding: const EdgeInsets.all(24),
@@ -88,11 +87,8 @@ class _LoginScreenState extends ConsumerState<LoginScreen> {
                 const SizedBox(height: 60),
                 
                 // Logo et titre
-                Center(
-                  child: SvgPicture.asset(
-                    'assets/images/logo_full.svg',
-                    height: 180,
-                  ),
+                const Center(
+                  child: BrandLogo(width: 220),
                 ),
                 const SizedBox(height: 16),
                 Text(
@@ -157,7 +153,6 @@ class _LoginScreenState extends ConsumerState<LoginScreen> {
                           width: 20,
                           child: CircularProgressIndicator(
                             strokeWidth: 2,
-                            color: Colors.white,
                           ),
                         )
                       : const Text('Se connecter'),

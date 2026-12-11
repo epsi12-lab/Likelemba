@@ -1,14 +1,1 @@
-<svg width="1024" height="1024" viewBox="0 0 1024 1024" xmlns="http://www.w3.org/2000/svg">
-    <defs>
-        <linearGradient id="logoGrad" x1="0%" x2="100%" y1="0%" y2="100%">
-            <stop offset="0%" style="stop-color:#065f46;stop-opacity:1"></stop>
-            <stop offset="60%" style="stop-color:#13ec92;stop-opacity:1"></stop>
-            <stop offset="100%" style="stop-color:#fbbf24;stop-opacity:1"></stop>
-        </linearGradient>
-    </defs>
-    <!-- Symbole L -->
-    <path d="M400 250 V700 Q400 800 500 800 H750" fill="none" stroke="url(#logoGrad)" stroke-linecap="round" stroke-linejoin="round" stroke-width="120"></path>
-    
-    <!-- Texte LIKELEMBA (optionnel dans le SVG seul, mais utile pour l'identité complète) -->
-    <!-- On le commente pour ne garder que l'icône pure si besoin, ou on l'inclut -->
-</svg>
+<svg xmlns="http://www.w3.org/2000/svg" width="48" height="48" viewBox="0 0 48 48"><rect width="48" height="48" rx="11" fill="#1F5C3F"/><g transform="translate(9.6 9.6) scale(0.6)"><circle cx="39.2" cy="21.55" r="5.5" fill="#FFFFFF"/><circle cx="33.4" cy="39.449999999999996" r="5.5" fill="#FFFFFF"/><circle cx="14.6" cy="39.449999999999996" r="5.5" fill="#FFFFFF"/><circle cx="8.8" cy="21.55" r="5.5" fill="#FFFFFF"/><circle cx="24" cy="10.05" r="7" fill="#C9A227"/></g></svg>

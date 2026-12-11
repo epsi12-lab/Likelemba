@@ -1,6 +1,7 @@
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
+import 'package:flutter_svg/flutter_svg.dart';
 import 'package:mobile_scanner/mobile_scanner.dart';
 import '../../services/api_service.dart';
 import '../../providers/user_provider.dart';
@@ -8,6 +9,8 @@ import '../../providers/tontine_provider.dart';
 import '../../utils/api_error.dart';
 import '../../utils/currency.dart';
 import '../../utils/reliability.dart';
+import '../../utils/theme.dart';
+import '../../utils/tontine_settings.dart';
 import '../tontine/to_review_screen.dart';
 import '../notifications/notifications_screen.dart';
 import '../../services/push_service.dart';
@@ -25,8 +28,8 @@ class HomeScreen extends ConsumerWidget {
       child: Scaffold(
       appBar: AppBar(
         leading: Padding(
-          padding: const EdgeInsets.only(left: 16.0, top: 8.0, bottom: 8.0),
-          child: Image.asset('assets/images/logo_icon.png'),
+          padding: const EdgeInsets.only(left: 16, top: 12, bottom: 12),
+          child: SvgPicture.asset('assets/images/logo_mark_white.svg', semanticsLabel: 'Likelemba'),
         ),
         title: const Text('Likelemba'),
         actions: [
@@ -117,7 +120,7 @@ class HomeScreen extends ConsumerWidget {
               backgroundColor: Theme.of(context).colorScheme.primary,
               child: Text(
                 name.substring(0, 1).toUpperCase(),
-                style: const TextStyle(color: Colors.white, fontSize: 24, fontWeight: FontWeight.bold),
+                style: TextStyle(color: Theme.of(context).colorScheme.onPrimary, fontSize: 24, fontWeight: FontWeight.w700),
               ),
             ),
             const SizedBox(width: 16),
@@ -135,7 +138,7 @@ class HomeScreen extends ConsumerWidget {
                       Icon(
                         Icons.schedule,
                         size: 16,
-                        color: reliability.color(Theme.of(context).colorScheme),
+                        color: reliability.color(context),
                       ),
                       const SizedBox(width: 4),
                       Flexible(
@@ -188,11 +191,11 @@ class HomeScreen extends ConsumerWidget {
       return map.entries.map((e) => formatMoney(e.value, e.key)).join('\n');
     }
     return Row(children: [
-      Expanded(child: _buildStatCard(context, icon: Icons.groups, label: 'Tontines', value: '$activeTontinesCount', color: Colors.blue, onTap: () => context.goNamed('tontines'),)),
+      Expanded(child: _buildStatCard(context, icon: Icons.groups, label: 'Tontines', value: '$activeTontinesCount', color: Theme.of(context).colorScheme.primary, onTap: () => context.goNamed('tontines'),)),
       const SizedBox(width: 12),
-      Expanded(child: _buildStatCard(context, icon: Icons.payments, label: 'À verser', value: formatTotal(toPayMap), color: Colors.orange, onTap: () => context.goNamed('tontines'))),
+      Expanded(child: _buildStatCard(context, icon: Icons.payments, label: 'À verser', value: formatTotal(toPayMap), color: context.appColors.warning, onTap: () => context.goNamed('tontines'))),
       const SizedBox(width: 12),
-      Expanded(child: _buildStatCard(context, icon: Icons.account_balance_wallet, label: 'À recevoir', value: formatTotal(toReceiveMap), color: Colors.green, onTap: () => context.goNamed('tontines'))),
+      Expanded(child: _buildStatCard(context, icon: Icons.account_balance_wallet, label: 'À recevoir', value: formatTotal(toReceiveMap), color: context.appColors.gold, onTap: () => context.goNamed('tontines'))),
     ]);
   }
 
@@ -326,7 +329,7 @@ class HomeScreen extends ConsumerWidget {
             ),
             title: Text(tontine['name'] as String),
             subtitle: Text(
-              '${formatMoney(tontine['amount_per_member'], tontine['currency'] as String?)}/tour • ${tontine['frequency']}',
+              '${formatMoney(tontine['amount_per_member'], tontine['currency'] as String?)}/tour • ${frequencyLabel(tontine['frequency'] as String?)}',
             ),
             trailing: const Icon(Icons.chevron_right),
             onTap: () => context.goNamed('tontine-detail', pathParameters: {'id': tontine['id'] as String}),
@@ -441,7 +444,7 @@ class _JoinTontineDialogState extends ConsumerState<JoinTontineDialog> {
             const SizedBox(height: 8),
             Text(preview['name'] as String? ?? 'Tontine', style: Theme.of(context).textTheme.titleMedium?.copyWith(fontWeight: FontWeight.bold)),
             const SizedBox(height: 8),
-            Text('Cotisation : $amount (${preview['frequency']})'),
+            Text('Cotisation : $amount (${frequencyLabel(preview['frequency'] as String?).toLowerCase()})'),
             Text('Membres actuels : ${preview['member_count']}'),
           ],
         ),

@@ -1,4 +1,5 @@
 import 'package:flutter/material.dart';
+import 'theme.dart';
 
 /// Ponctualité d'un membre telle que renvoyée par l'API (`reliability`).
 class Reliability {
@@ -31,11 +32,11 @@ class Reliability {
   /// Version courte pour les listes : « 92 % à l'heure » ou « Nouveau ».
   String get shortLabel => isNew ? 'Nouveau' : '$rate % à l’heure';
 
-  Color color(ColorScheme scheme) {
-    if (isNew) return scheme.onSurfaceVariant;
-    if (rate! >= 90) return const Color(0xFF2E7D32);
-    if (rate! >= 70) return const Color(0xFFE65100);
-    return scheme.error;
+  Color color(BuildContext context) {
+    if (isNew) return Theme.of(context).colorScheme.onSurfaceVariant;
+    if (rate! >= 90) return context.appColors.success;
+    if (rate! >= 70) return context.appColors.warning;
+    return Theme.of(context).colorScheme.error;
   }
 }
 

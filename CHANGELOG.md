@@ -10,6 +10,10 @@ Catégories : Ajouté, Modifié, Obsolète, Retiré, Corrigé, Sécurité.
 
 ### Ajouté
 
+- Identité visuelle : nouveau logo (quatre membres et le bénéficiaire en or), palette gris ardoise, vert profond et or, police Plus Jakarta Sans. Icônes Android (adaptative, monochrome pour Android 13), iOS et web ; petite icône des notifications push.
+- App : mode sombre, qui suit le téléphone par défaut ; choix « Apparence » dans le profil (comme le téléphone, clair, sombre).
+- App : écran de démarrage aux couleurs de la marque (Android et iOS) et trois écrans de présentation au premier lancement.
+- Site : nouvelles couleurs, police et logo, mode sombre automatique selon l'appareil.
 - Suppression du compte par son titulaire (`DELETE /users/me`, confirmée par le PIN), exigée par Google Play et l'App Store. Refusée tant que l'utilisateur participe à une tontine en attente ou en cours ; ensuite le compte est anonymisé (« Compte supprimé », numéro libéré, sessions révoquées) et sa photo, les preuves de ses déclarations, ses notifications et ses appareils sont supprimés.
 - Chiffres du profil calculés par l'API (`stats` dans `GET /users/me` : tontines en cours, tontines terminées, tours reçus).
 - App : « Supprimer mon compte » dans le profil ; aide avec liens vers le guide et la FAQ ; lien vers la politique de confidentialité.
@@ -51,6 +55,7 @@ Catégories : Ajouté, Modifié, Obsolète, Retiré, Corrigé, Sécurité.
 
 ### Modifié
 
+- App : thème entièrement revu (boutons, cartes, champs, onglets, dialogues) ; couleurs de statut et de ponctualité lisibles en mode clair comme en mode sombre ; plus aucune couleur écrite en dur dans les écrans, hors visionneuse de preuves et code QR.
 - Site public réécrit pour le modèle déclaratif (accueil, FAQ, guide, CGU, à propos) : aucun argent détenu, preuves, ponctualité, gratuit pendant le pilote, RDC et diaspora.
 - README, SPECS et ROADMAP réécrits pour le modèle déclaratif.
 - **Rupture** : identifiant définitif de l'app `com.likelemba.app` (au lieu de `com.example.likelemba`) ; une version de test déjà installée doit être désinstallée.
@@ -85,6 +90,8 @@ Catégories : Ajouté, Modifié, Obsolète, Retiré, Corrigé, Sécurité.
 
 ### Corrigé
 
+- App : fréquence et ordre de passage affichés en français (« Mensuelle », « Ordre fixe ») au lieu des codes de l'API.
+- App : barre de l'écran d'inscription illisible (texte blanc sur fond blanc) ; indicateur de chargement invisible dans les boutons désactivés.
 - App : les chiffres du profil affichaient toujours 0 (champs absents de l'API).
 - App : le lien du message d'invitation menait à une page inexistante (`/download`).
 - App : à la déconnexion ou à la suppression du compte, l'appareil cesse de recevoir les notifications même si l'API refuse la désinscription.

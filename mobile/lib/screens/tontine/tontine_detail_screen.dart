@@ -14,6 +14,7 @@ import 'members_section.dart';
 import '../../utils/reliability.dart';
 import '../../widgets/member_avatar.dart';
 import '../../utils/links.dart';
+import '../../utils/tontine_settings.dart';
 
 class TontineDetailScreen extends ConsumerWidget {
   final String tontineId;
@@ -149,12 +150,7 @@ class TontineDetailScreen extends ConsumerWidget {
     );
   }
 
-  static String _frequencyLabel(String? value) => switch (value) {
-        'DAILY' => 'Quotidienne',
-        'WEEKLY' => 'Hebdomadaire',
-        'MONTHLY' => 'Mensuelle',
-        _ => value ?? '',
-      };
+  static String _frequencyLabel(String? value) => frequencyLabel(value);
 
   static String _statusLabel(String? value) => switch (value) {
         'PENDING' => 'En préparation',
@@ -214,7 +210,7 @@ class TontineDetailScreen extends ConsumerWidget {
             padding: const EdgeInsets.all(16),
             child: Row(
               children: [
-                Icon(Icons.hourglass_empty, color: Colors.grey.shade600),
+                Icon(Icons.hourglass_empty, color: Theme.of(context).colorScheme.onSurfaceVariant),
                 const SizedBox(width: 12),
                 const Expanded(child: Text('La rotation démarrera une fois la tontine lancée.')),
               ],
@@ -256,7 +252,7 @@ class TontineDetailScreen extends ConsumerWidget {
                 child: LinearProgressIndicator(
                   value: progress,
                   minHeight: 10,
-                  backgroundColor: Colors.grey.shade200,
+                  backgroundColor: Theme.of(context).colorScheme.surfaceContainerHighest,
                 ),
               ),
               const SizedBox(height: 8),
@@ -300,7 +296,7 @@ class TontineDetailScreen extends ConsumerWidget {
                 }
               }
             },
-            style: ElevatedButton.styleFrom(backgroundColor: Colors.red),
+            style: ElevatedButton.styleFrom(backgroundColor: Theme.of(context).colorScheme.error, foregroundColor: Theme.of(context).colorScheme.onError),
             child: const Text('Retirer'),
           ),
         ],
@@ -394,11 +390,11 @@ class PreStartCheckSheet extends ConsumerWidget {
                     title: Text(name),
                     subtitle: Text(
                       role == 'ADMIN' ? 'Administrateur · ${reliability.label}' : reliability.label,
-                      style: TextStyle(color: reliability.color(Theme.of(context).colorScheme)),
+                      style: TextStyle(color: reliability.color(context)),
                     ),
                     trailing: role != 'ADMIN'
                         ? IconButton(
-                            icon: const Icon(Icons.person_remove, color: Colors.red, size: 20),
+                            icon: Icon(Icons.person_remove, color: Theme.of(context).colorScheme.error, size: 20),
                             onPressed: () {
                               Navigator.pop(context);
                               _confirmRemoveBeforeStart(context, ref, tontine['id'], user?['id'], name);
@@ -416,7 +412,7 @@ class PreStartCheckSheet extends ConsumerWidget {
                 onPressed: () => _confirmStart(context, ref, tontine),
                 icon: const Icon(Icons.play_arrow),
                 label: const Text('Tout est en ordre, démarrer la tontine'),
-                style: ElevatedButton.styleFrom(backgroundColor: Colors.green, foregroundColor: Colors.white, padding: const EdgeInsets.symmetric(vertical: 14)),
+                style: ElevatedButton.styleFrom(padding: const EdgeInsets.symmetric(vertical: 14)),
               ),
             ),
           ],
@@ -452,7 +448,7 @@ class PreStartCheckSheet extends ConsumerWidget {
                 }
               }
             },
-            style: ElevatedButton.styleFrom(backgroundColor: Colors.red),
+            style: ElevatedButton.styleFrom(backgroundColor: Theme.of(context).colorScheme.error, foregroundColor: Theme.of(context).colorScheme.onError),
             child: const Text('Retirer'),
           ),
         ],
@@ -575,8 +571,8 @@ class TontineSettingsSheet extends ConsumerWidget {
                 },
               ),
               ListTile(
-                leading: const Icon(Icons.person_remove, color: Colors.red),
-                title: const Text('Gérer les membres', style: TextStyle(color: Colors.red)),
+                leading: Icon(Icons.person_remove, color: Theme.of(context).colorScheme.error),
+                title: Text('Gérer les membres', style: TextStyle(color: Theme.of(context).colorScheme.error)),
                 onTap: () {
                    Navigator.pop(context);
                    ScaffoldMessenger.of(context).showSnackBar(const SnackBar(content: Text('Pour retirer un membre, utilisez le bouton de retrait dans la liste des membres.')));
@@ -584,8 +580,8 @@ class TontineSettingsSheet extends ConsumerWidget {
               ),
               const Divider(),
               ListTile(
-                leading: Icon(Icons.close, color: tontine['status'] == 'ACTIVE' ? Colors.grey : Colors.red),
-                title: Text('Supprimer la tontine', style: TextStyle(color: tontine['status'] == 'ACTIVE' ? Colors.grey : Colors.red)),
+                leading: Icon(Icons.close, color: tontine['status'] == 'ACTIVE' ? Theme.of(context).colorScheme.onSurfaceVariant : Theme.of(context).colorScheme.error),
+                title: Text('Supprimer la tontine', style: TextStyle(color: tontine['status'] == 'ACTIVE' ? Theme.of(context).colorScheme.onSurfaceVariant : Theme.of(context).colorScheme.error)),
                 onTap: () {
                   if (tontine['status'] == 'ACTIVE') {
                      Navigator.pop(context);
@@ -598,8 +594,8 @@ class TontineSettingsSheet extends ConsumerWidget {
               ),
             ] else ...[
               ListTile(
-                leading: const Icon(Icons.exit_to_app, color: Colors.red),
-                title: const Text('Quitter la tontine', style: TextStyle(color: Colors.red)),
+                leading: Icon(Icons.exit_to_app, color: Theme.of(context).colorScheme.error),
+                title: Text('Quitter la tontine', style: TextStyle(color: Theme.of(context).colorScheme.error)),
                 onTap: () {
                   Navigator.pop(context);
                   _showLeaveTontineDialog(context, ref, tontine);
@@ -683,7 +679,7 @@ class TontineSettingsSheet extends ConsumerWidget {
                 }
               }
             },
-            style: ElevatedButton.styleFrom(backgroundColor: Colors.red),
+            style: ElevatedButton.styleFrom(backgroundColor: Theme.of(context).colorScheme.error, foregroundColor: Theme.of(context).colorScheme.onError),
             child: const Text('Quitter'),
           ),
         ],
@@ -721,7 +717,7 @@ class TontineSettingsSheet extends ConsumerWidget {
                 }
               }
             },
-            style: ElevatedButton.styleFrom(backgroundColor: Colors.red),
+            style: ElevatedButton.styleFrom(backgroundColor: Theme.of(context).colorScheme.error, foregroundColor: Theme.of(context).colorScheme.onError),
             child: const Text('Supprimer'),
           ),
         ],

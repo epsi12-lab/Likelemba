@@ -7,6 +7,7 @@ import '../../services/api_service.dart';
 import '../../utils/api_error.dart';
 import '../../utils/reliability.dart';
 import '../../widgets/member_avatar.dart';
+import '../../utils/theme.dart';
 import 'cycle_board.dart' show askReason;
 
 void _snack(BuildContext context, String message, {bool error = false}) {
@@ -157,8 +158,8 @@ class _MemberCard extends StatelessWidget {
           userId: user?['id'] as String?,
           name: name,
           avatarKey: user?['avatar_key'] as String?,
-          backgroundColor: isAdmin ? Colors.amber.shade100 : null,
-          foregroundColor: isAdmin ? Colors.amber.shade800 : null,
+          backgroundColor: isAdmin ? context.appColors.goldContainer : null,
+          foregroundColor: isAdmin ? context.appColors.onGoldContainer : null,
         ),
         title: Row(
           children: [
@@ -167,8 +168,8 @@ class _MemberCard extends StatelessWidget {
               const SizedBox(width: 8),
               Container(
                 padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 2),
-                decoration: BoxDecoration(color: Colors.amber.shade700, borderRadius: BorderRadius.circular(12)),
-                child: const Text('Admin', style: TextStyle(fontSize: 10, color: Colors.white)),
+                decoration: BoxDecoration(color: context.appColors.gold, borderRadius: BorderRadius.circular(12)),
+                child: Text('Admin', style: TextStyle(fontSize: 10, fontWeight: FontWeight.w600, color: scheme.onSecondary)),
               ),
             ],
           ],
@@ -177,7 +178,7 @@ class _MemberCard extends StatelessWidget {
           TextSpan(children: [
             TextSpan(text: turn?.label ?? 'Hors rotation'),
             const TextSpan(text: ' · '),
-            TextSpan(text: reliability.shortLabel, style: TextStyle(color: reliability.color(scheme))),
+            TextSpan(text: reliability.shortLabel, style: TextStyle(color: reliability.color(context))),
           ]),
         ),
         onTap: () => _showReliability(context, name, reliability),

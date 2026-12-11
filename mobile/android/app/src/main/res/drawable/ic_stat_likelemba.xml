@@ -1,0 +1,9 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- Logo Likelemba : quatre membres et le bénéficiaire du tour (or). Généré depuis mobile/branding. -->
+<vector xmlns:android="http://schemas.android.com/apk/res/android"
+    android:width="24dp" android:height="24dp"
+    android:viewportWidth="48" android:viewportHeight="48">
+    <group android:translateX="0" android:translateY="0" android:scaleX="1" android:scaleY="1">
+        <path android:fillColor="#FFFFFF" android:pathData="M33.70,21.55a5.5,5.5 0 1,0 11.0,0a5.5,5.5 0 1,0 -11.0,0zM27.90,39.45a5.5,5.5 0 1,0 11.0,0a5.5,5.5 0 1,0 -11.0,0zM9.10,39.45a5.5,5.5 0 1,0 11.0,0a5.5,5.5 0 1,0 -11.0,0zM3.30,21.55a5.5,5.5 0 1,0 11.0,0a5.5,5.5 0 1,0 -11.0,0z"/><path android:fillColor="#FFFFFF" android:pathData="M17.00,10.05a7,7 0 1,0 14,0a7,7 0 1,0 -14,0z"/>
+    </group>
+</vector>
