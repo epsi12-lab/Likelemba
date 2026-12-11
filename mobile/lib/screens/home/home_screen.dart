@@ -7,6 +7,8 @@ import '../../providers/user_provider.dart';
 import '../../providers/tontine_provider.dart';
 import '../../utils/api_error.dart';
 import '../../utils/currency.dart';
+import '../tontine/to_review_screen.dart';
+import '../profile/profile_screen.dart' show DeclarationHistoryScreen;
 
 class HomeScreen extends ConsumerWidget {
   const HomeScreen({super.key});
@@ -39,6 +41,7 @@ class HomeScreen extends ConsumerWidget {
         onRefresh: () async {
           ref.invalidate(userProfileProvider);
           ref.invalidate(userTontinesProvider);
+          ref.invalidate(toReviewProvider);
         },
         child: SingleChildScrollView(
           physics: const AlwaysScrollableScrollPhysics(),
@@ -52,8 +55,12 @@ class HomeScreen extends ConsumerWidget {
                 loading: () => const Card(child: Padding(padding: EdgeInsets.all(20), child: Center(child: CircularProgressIndicator()))),
                 error: (err, _) => _buildWelcomeCard(context, {'full_name': 'Utilisateur'}),
               ),
-              const SizedBox(height: 24),
-              
+              const SizedBox(height: 16),
+
+              // Versements qui attendent ma décision
+              const ToReviewBanner(),
+              const SizedBox(height: 8),
+
               // Statistiques rapides
               tontinesAsync.when(
                 data: (tontines) => _buildQuickStats(context, tontines, userAsync.value?['id'] ?? ''),
@@ -159,12 +166,17 @@ class HomeScreen extends ConsumerWidget {
         final amount = double.tryParse(tontine['amount_per_member'].toString()) ?? 0.0;
         final currency = tontine['currency'] as String? ?? 'USD';
         final cycles = tontine['cycles'] as List? ?? [];
-        final activeCycle = cycles.firstWhere((c) => c['status'] == 'ACTIVE', orElse: () => null);
+        final activeCycle = cycles.firstWhere(
+          (c) => (c['status'] == 'ACTIVE' || c['status'] == 'DELAYED') && c['closed_at'] == null,
+          orElse: () => null,
+        );
         if (activeCycle != null) {
-          final beneficiaryId = activeCycle['beneficiary']?['id'];
+          final beneficiaryId = activeCycle['beneficiary_id'] ?? activeCycle['beneficiary']?['id'];
           if (beneficiaryId == currentUserId) {
+             // Le bénéficiaire reçoit la cotisation de tous les AUTRES membres.
              final memberCount = (tontine['member_count'] as num?)?.toInt() ?? 0;
-             toReceiveMap[currency] = (toReceiveMap[currency] ?? 0) + (amount * memberCount);
+             final contributors = memberCount > 0 ? memberCount - 1 : 0;
+             toReceiveMap[currency] = (toReceiveMap[currency] ?? 0) + (amount * contributors);
           } else {
              toPayMap[currency] = (toPayMap[currency] ?? 0) + amount;
           }
@@ -178,7 +190,7 @@ class HomeScreen extends ConsumerWidget {
     return Row(children: [
       Expanded(child: _buildStatCard(context, icon: Icons.groups, label: 'Tontines', value: '$activeTontinesCount', color: Colors.blue, onTap: () => context.goNamed('tontines'),)),
       const SizedBox(width: 12),
-      Expanded(child: _buildStatCard(context, icon: Icons.payments, label: 'À payer', value: formatTotal(toPayMap), color: Colors.orange, onTap: () => context.goNamed('tontines'))),
+      Expanded(child: _buildStatCard(context, icon: Icons.payments, label: 'À verser', value: formatTotal(toPayMap), color: Colors.orange, onTap: () => context.goNamed('tontines'))),
       const SizedBox(width: 12),
       Expanded(child: _buildStatCard(context, icon: Icons.account_balance_wallet, label: 'À recevoir', value: formatTotal(toReceiveMap), color: Colors.green, onTap: () => context.goNamed('tontines'))),
     ]);
@@ -247,10 +259,13 @@ class HomeScreen extends ConsumerWidget {
         Expanded(
           child: _buildActionButton(
             context,
-            icon: Icons.payment_outlined,
-            label: 'Payer',
+            icon: Icons.receipt_long_outlined,
+            label: 'Mes versements',
             onTap: () {
-              context.goNamed('tontines');
+              Navigator.push(
+                context,
+                MaterialPageRoute(builder: (context) => const DeclarationHistoryScreen()),
+              );
             },
           ),
         ),

@@ -71,10 +71,12 @@ export class DeclarationsController {
     @CurrentUser() user: AuthUser,
     @Query('page') page?: string,
     @Query('limit') limit?: string,
+    @Query('year') year?: string,
   ) {
     return this.service.mine(user.userId, {
       page: page ? parseInt(page, 10) || undefined : undefined,
       limit: limit ? parseInt(limit, 10) || undefined : undefined,
+      year: year ? parseInt(year, 10) || undefined : undefined,
     });
   }
 

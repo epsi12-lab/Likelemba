@@ -4,51 +4,17 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
 import 'package:share_plus/share_plus.dart';
 import 'package:qr_flutter/qr_flutter.dart';
-import 'package:intl/intl.dart';
-import '../../services/pdf_service.dart';
 import '../../providers/user_provider.dart';
 import '../../providers/tontine_provider.dart';
 import '../../services/api_service.dart';
 import '../../utils/api_error.dart';
 import '../../utils/currency.dart';
+import 'cycle_board.dart';
 
 class TontineDetailScreen extends ConsumerWidget {
   final String tontineId;
 
   const TontineDetailScreen({super.key, required this.tontineId});
-
-  void _showReceiptDialog(BuildContext context, Map<String, dynamic> user, Map<String, dynamic> tx, String tontineName) {
-    showDialog(
-      context: context,
-      builder: (context) => AlertDialog(
-        title: const Text('Paiement réussi'),
-        content: const Text('Voulez-vous télécharger le reçu de votre transaction ?'),
-        actions: [
-          TextButton(
-            onPressed: () => Navigator.pop(context),
-            child: const Text('Plus tard'),
-          ),
-          ElevatedButton.icon(
-            onPressed: () {
-              Navigator.pop(context);
-              PdfService.generateAndPrintReceipt(
-                userName: user['full_name'] ?? 'Utilisateur',
-                phoneNumber: user['phone_number'] ?? '',
-                transactionId: tx['id']?.toString().substring(0, 8).toUpperCase() ?? 'N/A',
-                amount: (tx['amount'] as num).toDouble(),
-                currency: tx['currency'] ?? 'USD',
-                type: 'Cotisation',
-                date: DateFormat('dd/MM/yyyy HH:mm').format(DateTime.now()),
-                description: 'Cotisation pour la tontine $tontineName',
-              );
-            },
-            icon: const Icon(Icons.download),
-            label: const Text('Télécharger le reçu'),
-          ),
-        ],
-      ),
-    );
-  }
 
   @override
   Widget build(BuildContext context, WidgetRef ref) {
@@ -85,20 +51,7 @@ class TontineDetailScreen extends ConsumerWidget {
         data: (tontine) {
           final members = (tontine['members'] as List? ?? []);
           final isCreator = tontine['creator_id'] == userProfile?['id'];
-          final activeCycle = (tontine['cycles'] as List?)?.firstWhere(
-            (c) => c['status'] == 'ACTIVE',
-            orElse: () => null,
-          ) as Map<String, dynamic>?;
-          final transactions = (tontine['transactions'] as List? ?? []);
-          final paidUserIds = activeCycle == null
-              ? <String>{}
-              : transactions
-                  .where((tx) =>
-                      tx['cycle_id'] == activeCycle['id'] &&
-                      tx['type'] == 'CONTRIBUTION' &&
-                      tx['status'] != 'FAILED')
-                  .map((tx) => tx['user_id'] as String)
-                  .toSet();
+          final activeCycle = openCycleOf(tontine);
           return SingleChildScrollView(
             child: Column(
               crossAxisAlignment: CrossAxisAlignment.start,
@@ -106,8 +59,11 @@ class TontineDetailScreen extends ConsumerWidget {
                 // En-tête avec infos principales
                 _buildHeader(context, tontine),
 
-                // Progression du cycle (Placeholder car besoin d'endpoint cycles)
-                _buildCycleProgress(context, tontine),
+                // Tour en cours : cagnotte, versements de chacun, échéance
+                if (activeCycle != null)
+                  CycleBoardSection(cycleId: activeCycle['id'] as String, tontineId: tontineId)
+                else
+                  _buildCycleProgress(context, tontine),
 
                 // Liste des membres
                 _buildMembersList(
@@ -117,11 +73,11 @@ class TontineDetailScreen extends ConsumerWidget {
                   ref: ref,
                   isCreator: isCreator,
                   activeCycle: activeCycle,
-                  paidUserIds: paidUserIds,
                 ),
 
-                // Historique des transactions (Placeholder)
-                _buildTransactionHistory(context, tontine),
+                // Fil d'activité de la tontine
+                ActivitySection(tontine: tontine),
+                const SizedBox(height: 16),
               ],
             ),
           );
@@ -162,18 +118,18 @@ class TontineDetailScreen extends ConsumerWidget {
                 context,
                 label: 'Cotisation',
                 value: formatMoney(tontine['amount_per_member'], tontine['currency'] as String?),
-                icon: tontine['currency'] == 'CDF' ? Icons.money : Icons.attach_money,
+                icon: Icons.payments_outlined,
               ),
               _buildHeaderStat(
                 context,
                 label: 'Fréquence',
-                value: tontine['frequency'] as String,
+                value: _frequencyLabel(tontine['frequency'] as String?),
                 icon: Icons.calendar_today,
               ),
               _buildHeaderStat(
                 context,
-                label: 'Status',
-                value: tontine['status'] as String,
+                label: 'Statut',
+                value: _statusLabel(tontine['status'] as String?),
                 icon: Icons.info_outline,
               ),
             ],
@@ -190,6 +146,20 @@ class TontineDetailScreen extends ConsumerWidget {
       ),
     );
   }
+
+  static String _frequencyLabel(String? value) => switch (value) {
+        'DAILY' => 'Quotidienne',
+        'WEEKLY' => 'Hebdomadaire',
+        'MONTHLY' => 'Mensuelle',
+        _ => value ?? '',
+      };
+
+  static String _statusLabel(String? value) => switch (value) {
+        'PENDING' => 'En préparation',
+        'ACTIVE' => 'En cours',
+        'COMPLETED' => 'Terminée',
+        _ => value ?? '',
+      };
 
   Widget _buildHeaderStat(
     BuildContext context, {
@@ -220,6 +190,19 @@ class TontineDetailScreen extends ConsumerWidget {
     final cycles = (tontine['cycles'] as List?) ?? [];
     final total = members.length;
     final current = cycles.length;
+
+    if (tontine['status'] == 'COMPLETED') {
+      return const Padding(
+        padding: EdgeInsets.all(16),
+        child: Card(
+          child: ListTile(
+            leading: Icon(Icons.celebration_outlined),
+            title: Text('Tontine terminée'),
+            subtitle: Text('Chaque membre a reçu son tour. L’historique reste consultable.'),
+          ),
+        ),
+      );
+    }
 
     if (tontine['status'] == 'PENDING' || total == 0) {
       return Padding(
@@ -293,7 +276,6 @@ class TontineDetailScreen extends ConsumerWidget {
     WidgetRef? ref,
     bool isCreator = false,
     Map<String, dynamic>? activeCycle,
-    Set<String> paidUserIds = const {},
   }) {
     return Padding(
       padding: const EdgeInsets.symmetric(horizontal: 16),
@@ -312,7 +294,6 @@ class TontineDetailScreen extends ConsumerWidget {
                 ref: ref,
                 isCreator: isCreator,
                 activeCycle: activeCycle,
-                hasPaid: paidUserIds.contains(member['user_id']),
               )),
         ],
       ),
@@ -326,7 +307,6 @@ class TontineDetailScreen extends ConsumerWidget {
     WidgetRef? ref,
     bool isCreator = false,
     Map<String, dynamic>? activeCycle,
-    bool hasPaid = false,
   }) {
     final user = membership['user'] as Map<String, dynamic>?;
     final name = user?['full_name'] ?? 'Inconnu';
@@ -345,14 +325,11 @@ class TontineDetailScreen extends ConsumerWidget {
       statusLabel = 'Membre actif';
       statusColor = Colors.green;
     } else if (isBeneficiary) {
-      statusLabel = 'Bénéficiaire de ce cycle';
+      statusLabel = 'Reçoit la cagnotte de ce tour';
       statusColor = Colors.amber.shade800;
-    } else if (hasPaid) {
-      statusLabel = 'A cotisé ✓';
-      statusColor = Colors.green;
     } else {
-      statusLabel = 'En attente de cotisation';
-      statusColor = Colors.orange;
+      statusLabel = 'Position $position dans la rotation';
+      statusColor = Theme.of(context).colorScheme.onSurfaceVariant;
     }
 
     return Card(
@@ -445,240 +422,35 @@ class TontineDetailScreen extends ConsumerWidget {
     );
   }
 
-  Widget _buildTransactionHistory(BuildContext context, Map<String, dynamic> tontine) {
-    final transactions = (tontine['transactions'] as List? ?? []);
-    final currency = tontine['currency'] as String? ?? 'USD';
-    
-    return Padding(
-      padding: const EdgeInsets.all(16),
-      child: Column(
-        crossAxisAlignment: CrossAxisAlignment.start,
-        children: [
-          Row(
-            mainAxisAlignment: MainAxisAlignment.spaceBetween,
-            children: [
-              Text(
-                'Historique',
-                style: Theme.of(context).textTheme.titleMedium,
-              ),
-              TextButton(
-                onPressed: () {
-                  context.push('/profile/history');
-                },
-                child: const Text('Voir tout'),
-              ),
-            ],
-          ),
-          Card(
-            child: transactions.isEmpty
-                ? const Padding(
-                    padding: EdgeInsets.all(16.0),
-                    child: Center(child: Text('Aucune transaction pour le moment')),
-                  )
-                : Column(
-                    children: [
-                      ...transactions.take(3).map((tx) {
-                        final amount = double.tryParse(tx['amount'].toString()) ?? 0.0;
-                        final isCredit = tx['type'] == 'PAYOUT';
-                        final dateStr = tx['created_at'].toString().split('T')[0];
-                        
-                        return Column(
-                          children: [
-                            _buildTransactionTile(
-                              context,
-                              type: tx['type'] == 'CONTRIBUTION' ? 'Cotisation' : 'Pot reçu',
-                              amount: amount,
-                              date: dateStr,
-                              isIncoming: isCredit,
-                              currency: currency,
-                            ),
-                            if (tx != transactions.take(3).last) const Divider(height: 1),
-                          ],
-                        );
-                      }),
-                    ],
-                  ),
-          ),
-        ],
-      ),
-    );
-  }
-
-  Widget _buildTransactionTile(
-    BuildContext context, {
-    required String type,
-    required double amount,
-    required String date,
-    required bool isIncoming,
-    String currency = 'USD',
-  }) {
-    return ListTile(
-      leading: CircleAvatar(
-        backgroundColor: isIncoming ? Colors.green.shade100 : Colors.red.shade100,
-        child: Icon(
-          isIncoming ? Icons.arrow_downward : Icons.arrow_upward,
-          color: isIncoming ? Colors.green : Colors.red,
-        ),
-      ),
-      title: Text(type),
-      subtitle: Text(date),
-      trailing: Text(
-        formatSignedMoney(amount, currency, isCredit: isIncoming),
-        style: TextStyle(
-          color: isIncoming ? Colors.green : Colors.red,
-          fontWeight: FontWeight.bold,
-          fontSize: 16,
-        ),
-      ),
-    );
-  }
-
   Widget _buildBottomActions(BuildContext context, WidgetRef ref, Map<String, dynamic> tontine) {
     final status = tontine['status'] as String;
-    final isPending = status == 'PENDING';
     final userProfile = ref.read(userProfileProvider).value;
     final isCreator = tontine['creator_id'] == userProfile?['id'];
+    final activeCycle = openCycleOf(tontine);
 
-    // Récupérer le cycle actif
-    final activeCycle = (tontine['cycles'] as List?)?.firstWhere((c) => c['status'] == 'ACTIVE', orElse: () => null);
-    final isBeneficiary = activeCycle != null && activeCycle['beneficiary']?['id'] == userProfile?['id'];
-
-    final transactions = (tontine['transactions'] as List? ?? []);
-    final memberCount = (tontine['members'] as List? ?? []).length;
-    final expectedContributors = (memberCount - 1).clamp(0, memberCount);
-    int contributorsPaid = 0;
-    bool currentUserPaid = false;
-    if (activeCycle != null) {
-      final successfulPayers = transactions
-          .where((tx) =>
-              tx['cycle_id'] == activeCycle['id'] &&
-              tx['type'] == 'CONTRIBUTION' &&
-              tx['status'] != 'FAILED')
-          .map((tx) => tx['user_id'])
-          .toSet();
-      contributorsPaid = successfulPayers.length;
-      currentUserPaid = successfulPayers.contains(userProfile?['id']);
+    final Widget action;
+    if (status == 'PENDING') {
+      action = isCreator
+          ? FilledButton.icon(
+              onPressed: () => _showStartTontineDialog(context, tontine),
+              icon: const Icon(Icons.play_arrow),
+              label: const Text('Démarrer la tontine'),
+            )
+          : const Text('En attente du démarrage par l’administrateur', textAlign: TextAlign.center);
+    } else if (activeCycle != null) {
+      action = CycleActionBar(cycleId: activeCycle['id'] as String, tontineId: tontine['id'] as String);
+    } else {
+      return const SizedBox.shrink();
     }
-    final allContributorsPaid = contributorsPaid >= expectedContributors;
 
-    return Container(
-      padding: const EdgeInsets.all(16),
-      decoration: BoxDecoration(
-        color: Colors.white,
-        boxShadow: [
-          BoxShadow(
-            color: Colors.black.withAlpha(26),
-            blurRadius: 10,
-            offset: const Offset(0, -2),
-          ),
-        ],
-      ),
-      child: Column(
-        mainAxisSize: MainAxisSize.min,
-        children: [
-          Row(
-            children: [
-              Expanded(
-                child: OutlinedButton.icon(
-                  onPressed: () {
-                    showModalBottomSheet(
-                      context: context,
-                      isScrollControlled: true,
-                      builder: (context) => CycleDetailsSheet(tontine: tontine),
-                    );
-                  },
-                  icon: const Icon(Icons.info_outline),
-                  label: const Text('Détails'),
-                ),
-              ),
-              const SizedBox(width: 12),
-              Expanded(
-                flex: 2,
-                child: isPending
-                    ? (isCreator
-                        ? ElevatedButton.icon(
-                            onPressed: () => _showStartTontineDialog(context, tontine),
-                            icon: const Icon(Icons.play_arrow),
-                            label: const Text('Démarrer la tontine'),
-                            style: ElevatedButton.styleFrom(backgroundColor: Colors.green, foregroundColor: Colors.white),
-                          )
-                        : const Center(child: Text('En attente du démarrage', style: TextStyle(fontStyle: FontStyle.italic))))
-                    : (isBeneficiary
-                        ? Container(
-                            padding: const EdgeInsets.all(12),
-                            decoration: BoxDecoration(
-                              color: Colors.green.shade50,
-                              borderRadius: BorderRadius.circular(8),
-                              border: Border.all(color: Colors.green.shade200),
-                            ),
-                            child: const Text("Vous êtes le bénéficiaire 🎉", textAlign: TextAlign.center, style: TextStyle(color: Colors.green, fontWeight: FontWeight.bold))
-                          )
-                        : currentUserPaid
-                            ? Container(
-                                padding: const EdgeInsets.all(12),
-                                decoration: BoxDecoration(
-                                  color: Colors.green.shade50,
-                                  borderRadius: BorderRadius.circular(8),
-                                  border: Border.all(color: Colors.green.shade200),
-                                ),
-                                child: const Text('Cotisation déjà versée ✓', textAlign: TextAlign.center, style: TextStyle(color: Colors.green, fontWeight: FontWeight.bold)),
-                              )
-                            : ElevatedButton.icon(
-                                onPressed: () => _showPaymentDialog(context, tontine),
-                                icon: const Icon(Icons.payment),
-                                label: const Text('Payer ma cotisation'),
-                              )
-                      ),
-              ),
-            ],
-          ),
-          if (!isPending && isCreator && activeCycle != null) ...[
-            const SizedBox(height: 12),
-            if (allContributorsPaid)
-              SizedBox(
-                width: double.infinity,
-                child: OutlinedButton.icon(
-                  onPressed: () => _showPayoutDialog(context, tontine, activeCycle as Map<String, dynamic>),
-                  icon: const Icon(Icons.account_balance_wallet),
-                  label: const Text('Verser le pot au bénéficiaire'),
-                ),
-              )
-            else
-              Container(
-                width: double.infinity,
-                padding: const EdgeInsets.all(12),
-                decoration: BoxDecoration(
-                  color: Colors.orange.shade50,
-                  borderRadius: BorderRadius.circular(8),
-                  border: Border.all(color: Colors.orange.shade200),
-                ),
-                child: Column(
-                  crossAxisAlignment: CrossAxisAlignment.start,
-                  children: [
-                    Text(
-                      'En attente des cotisations ($contributorsPaid/$expectedContributors membres)',
-                      style: TextStyle(color: Colors.orange.shade800, fontWeight: FontWeight.bold),
-                    ),
-                    const SizedBox(height: 8),
-                    ClipRRect(
-                      borderRadius: BorderRadius.circular(6),
-                      child: LinearProgressIndicator(
-                        value: expectedContributors == 0 ? 1.0 : contributorsPaid / expectedContributors,
-                        minHeight: 8,
-                        backgroundColor: Colors.orange.shade100,
-                        valueColor: AlwaysStoppedAnimation<Color>(Colors.orange.shade700),
-                      ),
-                    ),
-                    const SizedBox(height: 4),
-                    Text(
-                      'Le versement au bénéficiaire sera possible une fois que tous les membres auront cotisé.',
-                      style: TextStyle(color: Colors.orange.shade800, fontSize: 12),
-                    ),
-                  ],
-                ),
-              ),
-          ],
-        ],
+    return SafeArea(
+      child: Container(
+        padding: const EdgeInsets.all(16),
+        decoration: BoxDecoration(
+          color: Theme.of(context).colorScheme.surface,
+          boxShadow: [BoxShadow(color: Colors.black.withAlpha(26), blurRadius: 10, offset: const Offset(0, -2))],
+        ),
+        child: SizedBox(width: double.infinity, child: action),
       ),
     );
   }
@@ -688,200 +460,6 @@ class TontineDetailScreen extends ConsumerWidget {
       context: context,
       isScrollControlled: true,
       builder: (context) => PreStartCheckSheet(tontine: tontine),
-    );
-  }
-
-  void _showPaymentDialog(BuildContext context, Map<String, dynamic> tontine) {
-    final amount = double.tryParse(tontine['amount_per_member'].toString()) ?? 0.0;
-    final currency = tontine['currency'] as String? ?? 'USD';
-    final TextEditingController pinController = TextEditingController();
-
-    showDialog(
-      context: context,
-      builder: (context) => AlertDialog(
-        title: const Text('Confirmer le paiement'),
-        content: Column(
-          mainAxisSize: MainAxisSize.min,
-          children: [
-            Text('Vous allez payer votre cotisation pour "${tontine['name']}".'),
-            const SizedBox(height: 16),
-            Text(
-              formatMoney(amount, currency),
-              style: const TextStyle(fontSize: 32, fontWeight: FontWeight.bold),
-            ),
-            const SizedBox(height: 16),
-            TextField(
-              controller: pinController,
-              obscureText: true,
-              keyboardType: TextInputType.number,
-              maxLength: 6,
-              decoration: const InputDecoration(
-                labelText: 'Entrez votre PIN pour valider',
-                border: OutlineInputBorder(),
-                counterText: '',
-              ),
-            ),
-          ],
-        ),
-        actions: [
-          TextButton(
-            onPressed: () => Navigator.pop(context),
-            child: const Text('Annuler'),
-          ),
-          Consumer(
-            builder: (context, ref, _) => ElevatedButton(
-              onPressed: () async {
-                final pin = pinController.text;
-                if (pin.length < 4) {
-                  ScaffoldMessenger.of(context).showSnackBar(
-                    const SnackBar(content: Text('Veuillez entrer un code PIN valide')),
-                  );
-                  return;
-                }
-
-                try {
-                  // Récupérer le cycle actuel (le premier actif ou le plus récent)
-                  final cycles = tontine['cycles'] as List?;
-                  if (cycles == null || cycles.isEmpty) {
-                    throw 'Aucun cycle actif trouvé pour cette tontine.';
-                  }
-                  
-                  final currentCycle = cycles.firstWhere(
-                    (c) => c['status'] == 'ACTIVE',
-                    orElse: () => cycles.first,
-                  );
-
-                  final userProfile = ref.read(userProfileProvider).value;
-                  final phoneNumber = userProfile?['phone_number'];
-
-                  if (phoneNumber == null) {
-                    throw 'Impossible de récupérer votre numéro de téléphone.';
-                  }
-
-                  final result = await ref.read(apiServiceProvider).initiateContribution(
-                    cycleId: currentCycle['id'],
-                    amount: amount,
-                    phoneNumber: phoneNumber,
-                    pin: pin,
-                  );
-
-                  if (context.mounted) {
-                    Navigator.pop(context);
-                    ScaffoldMessenger.of(context).showSnackBar(
-                      SnackBar(
-                        content: Text(result['message'] ?? 'Paiement initié avec succès !'),
-                        backgroundColor: Colors.green,
-                      ),
-                    );
-
-                    // Proposer le reçu PDF
-                    final userProfileData = ref.read(userProfileProvider).value;
-                    if (userProfileData != null && result['transaction'] != null) {
-                      _showReceiptDialog(context, userProfileData, result['transaction'], tontine['name']);
-                    }
-
-                    // Rafraîchir les détails pour voir la transaction apparaître
-                    ref.invalidate(tontineDetailsProvider(tontine['id']));
-                  }
-                } catch (e) {
-                  if (context.mounted) {
-                    ScaffoldMessenger.of(context).showSnackBar(
-                      SnackBar(
-                        content: Text(apiErrorMessage(e, fallback: 'Erreur lors du paiement.')),
-                        backgroundColor: Colors.red,
-                      ),
-                    );
-                  }
-                }
-              },
-              child: const Text('Confirmer'),
-            ),
-          ),
-        ],
-      ),
-    );
-  }
-
-  void _showPayoutDialog(BuildContext context, Map<String, dynamic> tontine, Map<String, dynamic> activeCycle) {
-    final beneficiaryName = activeCycle['beneficiary']?['full_name'] ?? 'le bénéficiaire';
-    final TextEditingController pinController = TextEditingController();
-
-    showDialog(
-      context: context,
-      builder: (context) => AlertDialog(
-        title: const Text('Verser le pot'),
-        content: Column(
-          mainAxisSize: MainAxisSize.min,
-          children: [
-            Text('Vous allez verser le pot de "${tontine['name']}" à $beneficiaryName.'),
-            const SizedBox(height: 8),
-            const Text(
-              'Le montant exact (cotisations validées moins les frais) est calculé automatiquement par le serveur.',
-              style: TextStyle(fontSize: 12, color: Colors.grey),
-            ),
-            const SizedBox(height: 16),
-            TextField(
-              controller: pinController,
-              obscureText: true,
-              keyboardType: TextInputType.number,
-              maxLength: 6,
-              decoration: const InputDecoration(
-                labelText: 'Entrez votre PIN pour valider',
-                border: OutlineInputBorder(),
-                counterText: '',
-              ),
-            ),
-          ],
-        ),
-        actions: [
-          TextButton(
-            onPressed: () => Navigator.pop(context),
-            child: const Text('Annuler'),
-          ),
-          Consumer(
-            builder: (context, ref, _) => ElevatedButton(
-              onPressed: () async {
-                final pin = pinController.text;
-                if (pin.length < 4) {
-                  ScaffoldMessenger.of(context).showSnackBar(
-                    const SnackBar(content: Text('Veuillez entrer un code PIN valide')),
-                  );
-                  return;
-                }
-
-                try {
-                  final result = await ref.read(apiServiceProvider).initiatePayout(
-                        cycleId: activeCycle['id'],
-                        pin: pin,
-                      );
-
-                  if (context.mounted) {
-                    Navigator.pop(context);
-                    ScaffoldMessenger.of(context).showSnackBar(
-                      SnackBar(
-                        content: Text(result['message'] ?? 'Versement initié avec succès !'),
-                        backgroundColor: Colors.green,
-                      ),
-                    );
-
-                    ref.invalidate(tontineDetailsProvider(tontine['id']));
-                  }
-                } catch (e) {
-                  if (context.mounted) {
-                    ScaffoldMessenger.of(context).showSnackBar(
-                      SnackBar(
-                        content: Text(apiErrorMessage(e, fallback: 'Erreur lors du versement.')),
-                        backgroundColor: Colors.red,
-                      ),
-                    );
-                  }
-                }
-              },
-              child: const Text('Confirmer'),
-            ),
-          ),
-        ],
-      ),
     );
   }
 }
@@ -1127,11 +705,11 @@ class TontineSettingsSheet extends ConsumerWidget {
               const Divider(),
               ListTile(
                 leading: Icon(Icons.close, color: tontine['status'] == 'ACTIVE' ? Colors.grey : Colors.red),
-                title: Text('Clôturer la tontine', style: TextStyle(color: tontine['status'] == 'ACTIVE' ? Colors.grey : Colors.red)),
+                title: Text('Supprimer la tontine', style: TextStyle(color: tontine['status'] == 'ACTIVE' ? Colors.grey : Colors.red)),
                 onTap: () {
                   if (tontine['status'] == 'ACTIVE') {
                      Navigator.pop(context);
-                     ScaffoldMessenger.of(context).showSnackBar(const SnackBar(content: Text('Impossible de clôturer une tontine active. Terminez d\'abord les cycles.')));
+                     ScaffoldMessenger.of(context).showSnackBar(const SnackBar(content: Text('Une tontine en cours ne peut pas être supprimée.')));
                   } else {
                     Navigator.pop(context);
                     _showDeleteDialog(context, ref, tontine);
@@ -1199,7 +777,7 @@ class TontineSettingsSheet extends ConsumerWidget {
         title: const Text('Quitter la tontine'),
         content: Text(
           'Voulez-vous vraiment quitter "${tontine['name']}" ? '
-          'Si un cycle est en cours, vous devez déjà avoir cotisé et ne pas être le bénéficiaire actuel pour pouvoir partir.',
+          'Si un tour est en cours, votre versement doit déjà être validé et vous ne devez pas être le bénéficiaire actuel.',
         ),
         actions: [
           TextButton(onPressed: () => Navigator.pop(dialogContext), child: const Text('Annuler')),
@@ -1237,8 +815,8 @@ class TontineSettingsSheet extends ConsumerWidget {
     showDialog(
       context: context,
       builder: (dialogContext) => AlertDialog(
-        title: const Text('Clôturer la tontine'),
-        content: const Text('Voulez-vous vraiment clôturer cette tontine ? Cette action est irréversible.'),
+        title: const Text('Supprimer la tontine'),
+        content: const Text('Voulez-vous vraiment supprimer cette tontine ? Cette action est irréversible.'),
         actions: [
           TextButton(onPressed: () => Navigator.pop(dialogContext), child: const Text('Annuler')),
           ElevatedButton(
@@ -1247,7 +825,7 @@ class TontineSettingsSheet extends ConsumerWidget {
                 await ref.read(apiServiceProvider).deleteTontine(tontine['id']);
                 if (context.mounted) {
                   Navigator.pop(dialogContext);
-                  ScaffoldMessenger.of(context).showSnackBar(const SnackBar(content: Text('Tontine clôturée avec succès.')));
+                  ScaffoldMessenger.of(context).showSnackBar(const SnackBar(content: Text('Tontine supprimée.')));
                   if (context.mounted) {
                     // Force refresh of the tontine list
                     ref.invalidate(userTontinesProvider);
@@ -1258,13 +836,13 @@ class TontineSettingsSheet extends ConsumerWidget {
               } catch (e) {
                 if (context.mounted) {
                   ScaffoldMessenger.of(context).showSnackBar(
-                    SnackBar(content: Text(apiErrorMessage(e, fallback: 'Impossible de clôturer cette tontine.'))),
+                    SnackBar(content: Text(apiErrorMessage(e, fallback: 'Impossible de supprimer cette tontine.'))),
                   );
                 }
               }
             },
             style: ElevatedButton.styleFrom(backgroundColor: Colors.red),
-            child: const Text('Clôturer'),
+            child: const Text('Supprimer'),
           ),
         ],
       ),
@@ -1339,123 +917,6 @@ class _EditTontineDialogState extends ConsumerState<EditTontineDialog> {
           child: _isLoading ? const SizedBox(width: 20, height: 20, child: CircularProgressIndicator(strokeWidth: 2)) : const Text('Enregistrer'),
         ),
       ],
-    );
-  }
-}
-
-class CycleDetailsSheet extends StatelessWidget {
-  final Map<String, dynamic> tontine;
-  const CycleDetailsSheet({super.key, required this.tontine});
-
-  @override
-  Widget build(BuildContext context) {
-    final currency = tontine['currency'] as String? ?? 'USD';
-    
-    // Tentative d'extraire les données du cycle actuel
-    final currentCycle = tontine['cycles'] != null && (tontine['cycles'] as List).isNotEmpty
-        ? (tontine['cycles'] as List).firstWhere((c) => c['status'] == 'ACTIVE', orElse: () => (tontine['cycles'] as List).last)
-        : null;
-
-    final startDate = currentCycle != null ? currentCycle['start_date'].toString().split('T')[0] : 'Non démarré';
-    final endDate = currentCycle != null ? currentCycle['end_date'].toString().split('T')[0] : 'N/A';
-    final beneficiary = currentCycle != null && currentCycle['beneficiary'] != null
-        ? currentCycle['beneficiary']['full_name'] as String
-        : 'À déterminer';
-    
-    final totalExpected = double.tryParse(tontine['amount_per_member'].toString()) ?? 0.0;
-    final memberCount = (tontine['members'] as List? ?? []).length;
-    // Le bénéficiaire ne cotise pas pour son propre tour : le pot attendu
-    // est la somme des cotisations des AUTRES membres uniquement.
-    final contributingMembers = (memberCount - 1).clamp(0, memberCount);
-    final fullPot = totalExpected * contributingMembers;
-
-    // Calcul simplifié du collecté basé sur les transactions de ce cycle
-    double collected = 0;
-    if (currentCycle != null && tontine['transactions'] != null) {
-      for (var tx in (tontine['transactions'] as List)) {
-        if (tx['cycle_id'] == currentCycle['id'] && tx['type'] == 'CONTRIBUTION' && tx['status'] == 'SUCCESS') {
-          collected += double.tryParse(tx['amount'].toString()) ?? 0.0;
-        }
-      }
-    }
-
-    // Frais Likelemba : 2% au-delà de 4 membres (même seuil que le backend,
-    // PaymentsService.FREE_MEMBER_THRESHOLD) — le seuil se base sur le
-    // nombre TOTAL de membres de la tontine (bénéficiaire inclus), mais le
-    // pourcentage s'applique lui sur le pot réellement collecté (sans le
-    // bénéficiaire), exactement comme calculé côté serveur.
-    final likelembaFee = memberCount > 4 ? fullPot * 0.02 : 0.0;
-    final netAmount = fullPot - likelembaFee;
-
-    return DraggableScrollableSheet(
-      initialChildSize: 0.6,
-      minChildSize: 0.4,
-      maxChildSize: 0.9,
-      expand: false,
-      builder: (context, scrollController) => SingleChildScrollView(
-        controller: scrollController,
-        padding: const EdgeInsets.all(24),
-        child: Column(
-          crossAxisAlignment: CrossAxisAlignment.start,
-          children: [
-            Text(
-              'Détails du Cycle ${currentCycle != null ? currentCycle['number'] : (tontine['currentCycle'] ?? 1)}',
-              style: Theme.of(context).textTheme.headlineSmall,
-            ),
-            const SizedBox(height: 16),
-            _buildInfoRow('Date de début', startDate),
-            _buildInfoRow('Date de fin prévue', endDate),
-            _buildInfoRow('Bénéficiaire', beneficiary),
-            const Divider(height: 32),
-            Text(
-              'Résumé financier',
-              style: Theme.of(context).textTheme.titleMedium,
-            ),
-            const SizedBox(height: 12),
-            _buildFinancialRow('Total attendu (hors bénéficiaire)', formatMoney(fullPot, currency)),
-            _buildFinancialRow('Total collecté', formatMoney(collected, currency)),
-            _buildFinancialRow('Frais Likelemba', formatMoney(likelembaFee, currency)),
-            const Divider(height: 8),
-            _buildFinancialRow('Montant net à recevoir', formatMoney(netAmount, currency)),
-            const SizedBox(height: 4),
-            Text(
-              'Hors frais éventuels de l\'opérateur mobile money, calculés au moment du versement.',
-              style: TextStyle(fontSize: 11, color: Colors.grey.shade600, fontStyle: FontStyle.italic),
-            ),
-            const Divider(height: 32),
-            const Text(
-              'Note: Le pot sera versé automatiquement une fois que tous les membres auront cotisé.',
-              style: TextStyle(fontStyle: FontStyle.italic, color: Colors.grey),
-            ),
-          ],
-        ),
-      ),
-    );
-  }
-
-  Widget _buildInfoRow(String label, String value) {
-    return Padding(
-      padding: const EdgeInsets.symmetric(vertical: 4),
-      child: Row(
-        mainAxisAlignment: MainAxisAlignment.spaceBetween,
-        children: [
-          Text(label, style: const TextStyle(color: Colors.grey)),
-          Text(value, style: const TextStyle(fontWeight: FontWeight.bold)),
-        ],
-      ),
-    );
-  }
-
-  Widget _buildFinancialRow(String label, String value) {
-    return Padding(
-      padding: const EdgeInsets.symmetric(vertical: 4),
-      child: Row(
-        mainAxisAlignment: MainAxisAlignment.spaceBetween,
-        children: [
-          Text(label),
-          Text(value, style: const TextStyle(fontWeight: FontWeight.bold, fontSize: 16)),
-        ],
-      ),
     );
   }
 }

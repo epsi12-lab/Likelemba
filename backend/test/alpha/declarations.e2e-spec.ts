@@ -342,5 +342,12 @@ describe('Déclarations de versement (e2e)', () => {
       (res.body.data as Array<{ status: string }>).map((d) => d.status).sort(),
     ).toEqual(['REFUSED', 'VALIDATED']);
     expect(res.body.data[0].tontine.name).toBe('Famille test 3b');
+
+    const lastYear = await api()
+      .get('/declarations/mine')
+      .query({ year: new Date().getFullYear() - 1 })
+      .set(as('C'))
+      .expect(200);
+    expect(lastYear.body.total).toBe(0);
   });
 });

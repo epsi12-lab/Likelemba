@@ -495,16 +495,27 @@ export class DeclarationsService {
   }
 
   /** Historique des déclarations de l'utilisateur. */
-  async mine(userId: string, options: { page?: number; limit?: number } = {}) {
+  async mine(
+    userId: string,
+    options: { page?: number; limit?: number; year?: number } = {},
+  ) {
     const page = options.page && options.page > 0 ? options.page : 1;
     const limit = Math.min(Math.max(options.limit ?? 50, 1), 100);
-    const [rows, total] = await this.declarations.findAndCount({
-      where: { user_id: userId },
-      relations: ['tontine'],
-      order: { created_at: 'DESC' },
-      skip: (page - 1) * limit,
-      take: limit,
-    });
+    const qb = this.declarations
+      .createQueryBuilder('d')
+      .innerJoinAndSelect('d.tontine', 't')
+      .where('d.user_id = :userId', { userId });
+    if (options.year) {
+      qb.andWhere('EXTRACT(YEAR FROM d.paid_on) = :year', {
+        year: options.year,
+      });
+    }
+    const [rows, total] = await qb
+      .orderBy('d.paid_on', 'DESC')
+      .addOrderBy('d.created_at', 'DESC')
+      .skip((page - 1) * limit)
+      .take(limit)
+      .getManyAndCount();
     return {
       data: rows.map((d) => ({
         ...this.view(d),
