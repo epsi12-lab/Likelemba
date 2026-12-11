@@ -24,6 +24,7 @@ import { ActivityService } from '../activity/activity.service';
 import { CyclesService } from '../cycles/cycles.service';
 import { localDate } from '../cycles/schedule';
 import { ProofsService } from './proofs.service';
+import { ReliabilityService } from '../reliability/reliability.service';
 import {
   CreateDeclarationDto,
   UpdateDeclarationDto,
@@ -60,6 +61,7 @@ export class DeclarationsService {
     private readonly activity: ActivityService,
     private readonly cyclesService: CyclesService,
     private readonly proofsService: ProofsService,
+    private readonly reliability: ReliabilityService,
   ) {}
 
   // ------------------------------------------------------------------
@@ -599,6 +601,9 @@ export class DeclarationsService {
     const proofCounts = await this.proofsService.countByDeclaration(
       all.map((d) => d.id),
     );
+    const reliability = await this.reliability.forUsers(
+      memberships.map((m) => m.user_id),
+    );
     const contributors = memberships
       .filter((m) => m.user_id !== cycle.beneficiary_id)
       .map((m) => {
@@ -613,6 +618,7 @@ export class DeclarationsService {
           full_name: m.user?.full_name ?? null,
           role: m.role,
           validator,
+          reliability: reliability.get(m.user_id),
           declaration: current
             ? {
                 ...this.view(current),

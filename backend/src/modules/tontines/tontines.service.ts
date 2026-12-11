@@ -33,6 +33,9 @@ import {
   ActivityType,
 } from '../../common/entities/activity-event.entity';
 import { ActivityService } from '../activity/activity.service';
+import { ReliabilityService } from '../reliability/reliability.service';
+import { computeRotation } from '../cycles/rotation';
+import { SwapStatus, TurnSwap } from '../../common/entities/turn-swap.entity';
 import { DeclarationProof } from '../../common/entities/declaration-proof.entity';
 import {
   Bucket,
@@ -67,7 +70,23 @@ export class TontinesService {
     @InjectRepository(DeclarationProof)
     private proofRepository: Repository<DeclarationProof>,
     @Inject(FILE_STORAGE) private storage: FileStorage,
+    private reliability: ReliabilityService,
+    @InjectRepository(TurnSwap)
+    private swapRepository: Repository<TurnSwap>,
   ) {}
+
+  /** Un membre qui part : ses demandes d'échange ouvertes sont annulées. */
+  private async cancelOpenSwaps(tontineId: string, userId: string) {
+    const open = In([SwapStatus.PENDING_TARGET, SwapStatus.PENDING_ADMIN]);
+    await this.swapRepository.update(
+      { tontine_id: tontineId, requester_id: userId, status: open },
+      { status: SwapStatus.CANCELLED },
+    );
+    await this.swapRepository.update(
+      { tontine_id: tontineId, target_id: userId, status: open },
+      { status: SwapStatus.CANCELLED },
+    );
+  }
 
   async create(
     createTontineDto: CreateTontineDto,
@@ -367,15 +386,29 @@ export class TontinesService {
       order: { position: 'ASC' },
     });
 
-    // On peut attacher les membres dynamiquement ou renvoyer un objet personnalisé
+    // Ponctualité de chaque membre, visible par tout le groupe.
+    const reliability = await this.reliability.forUsers(
+      memberships.map((m) => m.user_id),
+    );
+    for (const m of memberships) {
+      if (m.user)
+        Object.assign(m.user, { reliability: reliability.get(m.user_id) });
+    }
     (tontine as any).members = memberships;
 
-    // Récupérer les cycles avec bénéficiaire
+    // Récupérer les cycles avec bénéficiaire, dans l'ordre où ils ont commencé
     const cycles = await this.cycleRepository.find({
       where: { tontine_id: id },
       relations: ['beneficiary'],
-      order: { start_date: 'ASC' },
+      order: { created_at: 'ASC' },
     });
+
+    // Ordre de passage : tours passés, en cours et à venir.
+    (tontine as any).rotation = computeRotation(
+      memberships,
+      cycles,
+      tontine.selection_method,
+    );
 
     // AJOUT : Calculer les numéros dynamiquement
     cycles.forEach((cycle, index) => {
@@ -486,6 +519,7 @@ export class TontinesService {
       throw new NotFoundException('Member not found');
     }
 
+    await this.cancelOpenSwaps(tontineId, memberMembership.user_id);
     await this.membershipRepository.remove(memberMembership);
     const remaining = await this.membershipRepository.count({
       where: { tontine_id: tontineId },
@@ -564,6 +598,7 @@ export class TontinesService {
       }
     }
 
+    await this.cancelOpenSwaps(tontineId, userId);
     await this.membershipRepository.remove(membership);
     await this.activity.record(tontineId, userId, ActivityType.MEMBER_LEFT);
   }
@@ -615,6 +650,7 @@ export class TontinesService {
       // Messages et preuves partent avec les déclarations (ON DELETE CASCADE).
       await this.declarationRepository.delete({ tontine_id: id });
       await this.activityRepository.delete({ tontine_id: id });
+      await this.swapRepository.delete({ tontine_id: id });
       for (const cycle of cycles) {
         await this.transactionRepository.delete({ cycle_id: cycle.id });
       }

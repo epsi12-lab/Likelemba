@@ -40,6 +40,7 @@ String activityText(Map<String, dynamic> event, Map<String, String> names, {Stri
   final data = Map<String, dynamic>.from(event['data'] as Map? ?? {});
   final member = who(data['member_id'] as String?);
   final beneficiary = who(data['beneficiary_id'] as String?);
+  final other = who(data['other_member_id'] as String?);
 
   // « Vous avez validé », « Alice a validé ».
   final has = actor == 'Vous' ? 'avez' : 'a';
@@ -49,6 +50,7 @@ String activityText(Map<String, dynamic> event, Map<String, String> names, {Stri
     'TONTINE_STARTED' => '$actor $has démarré la tontine ; premier tour pour ${beneficiary == 'Vous' ? 'vous' : beneficiary}',
     'DECLARATION_SUBMITTED' => '$actor $has déclaré ${actor == 'Vous' ? 'votre' : 'son'} versement',
     'DECLARATION_UPDATED' => '$actor $has complété ${actor == 'Vous' ? 'votre' : 'sa'} déclaration',
+    'PROOF_ADDED' => '$actor $has joint une preuve à ${actor == 'Vous' ? 'votre' : 'sa'} déclaration',
     'DECLARATION_VALIDATED' => '$actor $has validé ${_of('le versement', 'votre versement', member)}',
     'DECLARATION_REFUSED' => '$actor $has refusé ${_of('la déclaration', 'votre déclaration', member)}',
     'INFO_REQUESTED' => member == 'Vous'
@@ -57,10 +59,21 @@ String activityText(Map<String, dynamic> event, Map<String, String> names, {Stri
     'DECLARATION_DISPUTED' => '$actor $has contesté ${_of('le versement', 'votre versement', member)}',
     'RECEIPT_CONFIRMED' => '$actor $has confirmé la réception de la cagnotte',
     'CYCLE_CLOSED' => '$actor $has clôturé ${_of('le tour', 'votre tour', beneficiary)}',
+    'SWAP_REQUESTED' => member == 'Vous'
+        ? '$actor vous $has proposé d’échanger vos tours'
+        : '$actor $has proposé à $member d’échanger leurs tours',
+    'SWAP_ACCEPTED' => '$actor $has accepté d’échanger ${actor == 'Vous' ? 'votre' : 'son'} tour avec ${_obj(member)}',
+    'SWAP_DECLINED' => '$actor $has refusé d’échanger ${actor == 'Vous' ? 'votre' : 'son'} tour avec ${_obj(member)}',
+    'SWAP_CANCELLED' => '$actor $has annulé ${actor == 'Vous' ? 'votre' : 'sa'} demande d’échange',
+    'SWAP_APPROVED' => '$actor $has approuvé l’échange de tours entre ${_obj(member)} et ${_obj(other)}',
+    'SWAP_REJECTED' => '$actor $has refusé l’échange de tours entre ${_obj(member)} et ${_obj(other)}',
     'TONTINE_COMPLETED' => 'Tous les tours sont terminés',
     _ => 'Activité',
   };
 }
+
+/// Complément d'objet : « Chloé », ou « vous » pour l'utilisateur.
+String _obj(String name) => name == 'Vous' ? 'vous' : name;
 
 /// « le versement de Chloé », ou « votre versement » pour l'utilisateur.
 String _of(String thing, String yours, String name) => name == 'Vous' ? yours : '$thing de $name';

@@ -10,6 +10,8 @@ import '../../services/api_service.dart';
 import '../../utils/api_error.dart';
 import '../../utils/currency.dart';
 import 'cycle_board.dart';
+import 'members_section.dart';
+import '../../utils/reliability.dart';
 import '../../widgets/member_avatar.dart';
 
 class TontineDetailScreen extends ConsumerWidget {
@@ -50,8 +52,6 @@ class TontineDetailScreen extends ConsumerWidget {
       ),
       body: tontineAsync.when(
         data: (tontine) {
-          final members = (tontine['members'] as List? ?? []);
-          final isCreator = tontine['creator_id'] == userProfile?['id'];
           final activeCycle = openCycleOf(tontine);
           return SingleChildScrollView(
             child: Column(
@@ -67,13 +67,13 @@ class TontineDetailScreen extends ConsumerWidget {
                   _buildCycleProgress(context, tontine),
 
                 // Liste des membres
-                _buildMembersList(
-                  context,
-                  members,
-                  tontineId: tontineId,
-                  ref: ref,
-                  isCreator: isCreator,
-                  activeCycle: activeCycle,
+                // Échanges de tours en attente d'une réponse
+                SwapsSection(tontine: tontine),
+
+                // Membres dans l'ordre de passage, avec leur ponctualité
+                MembersSection(
+                  tontine: tontine,
+                  onRemoveMember: (userId, name) => _showRemoveMemberDialog(context, ref, tontineId, userId, name),
                 ),
 
                 // Fil d'activité de la tontine
@@ -270,111 +270,6 @@ class TontineDetailScreen extends ConsumerWidget {
     );
   }
 
-  Widget _buildMembersList(
-    BuildContext context,
-    List<dynamic> members, {
-    String? tontineId,
-    WidgetRef? ref,
-    bool isCreator = false,
-    Map<String, dynamic>? activeCycle,
-  }) {
-    return Padding(
-      padding: const EdgeInsets.symmetric(horizontal: 16),
-      child: Column(
-        crossAxisAlignment: CrossAxisAlignment.start,
-        children: [
-          Text(
-            'Membres (${members.length})',
-            style: Theme.of(context).textTheme.titleMedium,
-          ),
-          const SizedBox(height: 12),
-          ...members.map((member) => _buildMemberTile(
-                context,
-                member as Map<String, dynamic>,
-                tontineId: tontineId,
-                ref: ref,
-                isCreator: isCreator,
-                activeCycle: activeCycle,
-              )),
-        ],
-      ),
-    );
-  }
-
-  Widget _buildMemberTile(
-    BuildContext context,
-    Map<String, dynamic> membership, {
-    String? tontineId,
-    WidgetRef? ref,
-    bool isCreator = false,
-    Map<String, dynamic>? activeCycle,
-  }) {
-    final user = membership['user'] as Map<String, dynamic>?;
-    final name = user?['full_name'] ?? 'Inconnu';
-    final position = membership['position'] ?? 0;
-    final role = membership['role'] as String;
-    final isActive = membership['is_active'] ?? true;
-    final isBeneficiary = activeCycle != null && activeCycle['beneficiary']?['id'] == membership['user_id'];
-
-    String statusLabel;
-    Color statusColor;
-    if (!isActive) {
-      statusLabel = 'Désactivé';
-      statusColor = Colors.grey;
-    } else if (activeCycle == null) {
-      statusLabel = 'Membre actif';
-      statusColor = Colors.green;
-    } else if (isBeneficiary) {
-      statusLabel = 'Reçoit la cagnotte de ce tour';
-      statusColor = Colors.amber.shade800;
-    } else {
-      statusLabel = 'Position $position dans la rotation';
-      statusColor = Theme.of(context).colorScheme.onSurfaceVariant;
-    }
-
-    return Card(
-      margin: const EdgeInsets.only(bottom: 8),
-      child: ListTile(
-        leading: MemberAvatar(
-          userId: user?['id'] as String?,
-          name: name.toString(),
-          avatarKey: user?['avatar_key'] as String?,
-          backgroundColor: role == 'ADMIN' ? Colors.amber.shade100 : null,
-          foregroundColor: role == 'ADMIN' ? Colors.amber.shade800 : null,
-        ),
-        title: Row(
-          children: [
-            Text(name),
-            if (role == 'ADMIN') ...[
-              const SizedBox(width: 8),
-              Container(
-                padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 2),
-                decoration: BoxDecoration(
-                  color: Colors.amber,
-                  borderRadius: BorderRadius.circular(12),
-                ),
-                child: const Text(
-                  'Admin',
-                  style: TextStyle(fontSize: 10, color: Colors.white),
-                ),
-              ),
-            ],
-          ],
-        ),
-        subtitle: Text(statusLabel, style: TextStyle(color: statusColor)),
-        trailing: (tontineId != null && ref != null && role != 'ADMIN' && isCreator)
-          ? IconButton(
-              icon: const Icon(Icons.person_remove, color: Colors.red, size: 20),
-              onPressed: () => _showRemoveMemberDialog(context, ref, tontineId, user?['id'], name),
-            )
-          : Icon(
-              isActive ? Icons.check_circle : Icons.pause_circle_filled,
-              color: isActive ? Colors.green : Colors.grey,
-            ),
-      ),
-    );
-  }
-
   void _showRemoveMemberDialog(BuildContext context, WidgetRef ref, String tontineId, String? memberId, String name) {
     if (memberId == null) return;
     
@@ -461,12 +356,6 @@ class PreStartCheckSheet extends ConsumerWidget {
   final Map<String, dynamic> tontine;
   const PreStartCheckSheet({super.key, required this.tontine});
 
-  Color _scoreColor(num score) {
-    if (score >= 80) return Colors.green;
-    if (score >= 60) return Colors.orange;
-    return Colors.red;
-  }
-
   @override
   Widget build(BuildContext context, WidgetRef ref) {
     final members = (tontine['members'] as List? ?? []).cast<Map<String, dynamic>>();
@@ -484,7 +373,7 @@ class PreStartCheckSheet extends ConsumerWidget {
             Text('Vérifier les membres avant de démarrer', style: Theme.of(context).textTheme.titleLarge),
             const SizedBox(height: 4),
             Text(
-              'Consultez le score de confiance de chacun. Vous pouvez encore retirer un membre maintenant ; ce sera impossible une fois la rotation lancée.',
+              'Consultez la ponctualité de chacun dans ses autres tontines. Vous pouvez encore retirer un membre maintenant ; ce sera impossible une fois la rotation lancée.',
               style: Theme.of(context).textTheme.bodySmall,
             ),
             const SizedBox(height: 12),
@@ -498,14 +387,14 @@ class PreStartCheckSheet extends ConsumerWidget {
                   final user = membership['user'] as Map<String, dynamic>?;
                   final name = user?['full_name'] ?? 'Inconnu';
                   final role = membership['role'] as String;
-                  final score = (user?['trust_score'] as num?) ?? 100;
+                  final reliability = Reliability.fromJson(user?['reliability']);
                   return ListTile(
-                    leading: CircleAvatar(
-                      backgroundColor: _scoreColor(score).withAlpha(26),
-                      child: Text('${score.toInt()}', style: TextStyle(color: _scoreColor(score), fontWeight: FontWeight.bold, fontSize: 12)),
-                    ),
+                    leading: MemberAvatar(userId: user?['id'] as String?, name: name.toString(), avatarKey: user?['avatar_key'] as String?),
                     title: Text(name),
-                    subtitle: Text(role == 'ADMIN' ? 'Administrateur' : 'Score de confiance : ${score.toInt()}%'),
+                    subtitle: Text(
+                      role == 'ADMIN' ? 'Administrateur · ${reliability.label}' : reliability.label,
+                      style: TextStyle(color: reliability.color(Theme.of(context).colorScheme)),
+                    ),
                     trailing: role != 'ADMIN'
                         ? IconButton(
                             icon: const Icon(Icons.person_remove, color: Colors.red, size: 20),

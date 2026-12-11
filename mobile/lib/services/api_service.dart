@@ -454,6 +454,30 @@ class ApiService {
     }
   }
 
+  // ==================== ÉCHANGES DE TOURS ====================
+
+  Future<List<dynamic>> getSwaps(String tontineId) async {
+    final response = await _dio.get('/tontines/$tontineId/swaps');
+    return response.data as List<dynamic>;
+  }
+
+  Future<void> requestSwap(String tontineId, String targetUserId, {String? message}) =>
+      _dio.post('/tontines/$tontineId/swaps', data: {
+        'target_user_id': targetUserId,
+        if (message != null && message.isNotEmpty) 'message': message,
+      });
+
+  Future<void> acceptSwap(String id) => _dio.post('/swaps/$id/accept');
+
+  Future<void> declineSwap(String id, {String? reason}) =>
+      _dio.post('/swaps/$id/decline', data: {if (reason != null && reason.isNotEmpty) 'reason': reason});
+
+  Future<void> cancelSwap(String id) => _dio.post('/swaps/$id/cancel');
+
+  Future<void> approveSwap(String id) => _dio.post('/swaps/$id/approve');
+
+  Future<void> rejectSwap(String id, String reason) => _dio.post('/swaps/$id/reject', data: {'reason': reason});
+
   /// Fil d'activité d'une tontine, du plus récent au plus ancien.
   Future<List<dynamic>> getTontineActivity(String tontineId, {int limit = 30}) async {
     final response = await _dio.get('/tontines/$tontineId/activity', queryParameters: {'limit': limit});

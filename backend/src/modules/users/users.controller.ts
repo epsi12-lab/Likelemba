@@ -35,7 +35,7 @@ export class UsersController {
 
   @Get('me')
   getMe(@CurrentUser() user: AuthUser) {
-    return this.usersService.findOne(user.userId);
+    return this.usersService.me(user.userId);
   }
 
   @Patch('me')

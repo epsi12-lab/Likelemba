@@ -25,9 +25,6 @@ export class User {
   @Column({ select: false })
   pin_hash: string;
 
-  @Column({ type: 'float', default: 100 })
-  trust_score: number;
-
   /**
    * Identifiant de la photo de profil dans le dossier privé « avatars »
    * (users/<id>/<avatar_key>.webp). Change à chaque nouvelle photo, ce qui
