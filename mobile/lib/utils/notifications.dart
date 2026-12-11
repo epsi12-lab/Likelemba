@@ -16,6 +16,7 @@ IconData notificationIcon(String? type) => switch (type) {
       'SWAP_REQUESTED' || 'SWAP_TO_APPROVE' || 'SWAP_DECIDED' => Icons.swap_vert,
       'MEMBER_JOINED' || 'JOIN_REQUESTED' || 'JOIN_ACCEPTED' => Icons.person_add_alt,
       'JOIN_DECLINED' => Icons.person_off_outlined,
+      'ADMIN_TRANSFERRED' => Icons.admin_panel_settings_outlined,
       _ => Icons.notifications_none,
     };
 

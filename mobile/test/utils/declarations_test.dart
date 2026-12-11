@@ -15,6 +15,16 @@ void main() {
       expect(text, 'Alice a validé le versement de Chloé');
     });
 
+    test('transmission de l’administration', () {
+      final event = {
+        'type': 'ADMIN_TRANSFERRED',
+        'actor': {'id': 'a', 'full_name': 'Alice'},
+        'data': {'member_id': 'b'},
+      };
+      expect(activityText(event, names), 'Alice a confié l’administration de la tontine à Bruno');
+      expect(activityText(event, names, currentUserId: 'b'), 'Alice vous a confié l’administration de la tontine');
+    });
+
     test('dit « Vous » pour l’utilisateur connecté', () {
       final text = activityText({
         'type': 'RECEIPT_CONFIRMED',

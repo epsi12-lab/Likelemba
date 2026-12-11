@@ -18,6 +18,7 @@ Comptes par téléphone et PIN, tontines, cycles, historique, export PDF, site v
 | 3f | Site public, FAQ, CGU, politique de confidentialité, suppression du compte, page « Mon profil », documents | Fait (#25, #26) |
 | 3g | Système de design : palette, typographie, mode clair et sombre, logo, écran d'ouverture, refonte visuelle de l'app et du site | Fait (#27, #28) |
 | 3h | Finitions : accueil, détail d'une tontine, tableau du tour et autres écrans ; squelettes, états vides ; audit de cohérence avec l'API | Fait (#29) |
+| 3i | Adhésion validée par l'administrateur, relevé PDF complet, déclaration et création refaites, transmission du rôle d'administrateur | Fait (#30 à #32) |
 
 ## Version 0.1.0 et pilote
 

@@ -476,6 +476,11 @@ class ApiService {
     await logout();
   }
 
+  /// L'administrateur confie son rôle à un autre membre (PIN requis).
+  Future<void> transferAdmin(String tontineId, String userId, {required String pin}) async {
+    await _dio.post('/tontines/$tontineId/transfer-admin', data: {'user_id': userId, 'pin': pin});
+  }
+
   /// Photo de profil d'un membre, relayée par l'API (null si aucune).
   Future<Uint8List?> getAvatarBytes(String userId) async {
     try {

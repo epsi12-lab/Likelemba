@@ -89,6 +89,9 @@ String activityText(Map<String, dynamic> event, Map<String, String> names, {Stri
     'SWAP_APPROVED' => '$actor $has approuvé l’échange de tours entre ${_obj(member)} et ${_obj(other)}',
     'SWAP_REJECTED' => '$actor $has refusé l’échange de tours entre ${_obj(member)} et ${_obj(other)}',
     'TONTINE_COMPLETED' => 'Tous les tours sont terminés',
+    'ADMIN_TRANSFERRED' => member == 'Vous'
+        ? '$actor vous $has confié l’administration de la tontine'
+        : '$actor $has confié l’administration de la tontine à $member',
     _ => 'Activité',
   };
 }

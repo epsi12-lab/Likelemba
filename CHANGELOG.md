@@ -10,6 +10,9 @@ Catégories : Ajouté, Modifié, Obsolète, Retiré, Corrigé, Sécurité.
 
 ### Ajouté
 
+- Transmission du rôle d'administrateur (`POST /tontines/:id/transfer-admin`, confirmée par le PIN), en attente comme en cours de tontine. En ordre fixe, l'ancien et le nouvel administrateur échangent leur place (l'administrateur passe en dernier) ; les autres gardent la leur. Le nouvel administrateur et les autres membres sont prévenus ; l'événement apparaît dans le fil d'activité. App : « Confier l'administration » sur la fiche d'un membre.
+- App (3h) : « Déclarer mon versement » refait. Rappel du montant, du bénéficiaire et de l'échéance ; moyen de paiement et date en un toucher (« Aujourd'hui », « Hier », « Autre date ») ; aide à la référence selon le moyen choisi ; preuves expliquées.
+- App (3h) : création d'une tontine refaite. Aperçu de la cagnotte pendant la saisie, fuseau horaire proposé d'après l'indicatif du numéro, explication de l'ordre fixe et du tirage au sort conforme aux règles réelles ; après création, ouverture directe de la tontine et de son code d'invitation.
 - Demandes d'adhésion : saisir un code d'invitation crée une demande que l'administrateur accepte ou refuse (`POST /tontines/join` renvoie `PENDING`, `GET /tontines/:id/join-requests`, `POST /tontines/join-requests/:id/accept|decline`, `GET /tontines/join-requests/mine`). L'administrateur est prévenu de chaque demande, la personne de la décision. Les demandes sans réponse expirent au démarrage. App : section « Demandes d'adhésion » pour l'administrateur, avec la ponctualité de chacun ; « Demandes envoyées » sur l'accueil.
 - API : chaque tontine de `GET /tontines` indique où en est l'utilisateur dans le tour en cours (`my_turn` : rôle, statut de sa déclaration, échéance, montant, cagnotte, versements validés, réception confirmée, nombre de décisions qui l'attendent).
 - App (3h) : accueil refait, avec une salutation selon l'heure et le prénom, le résumé de la journée, les totaux « À verser », « En attente » et « À recevoir » par devise, et « Mes tours en cours » triés par urgence.
@@ -89,6 +92,7 @@ Catégories : Ajouté, Modifié, Obsolète, Retiré, Corrigé, Sécurité.
 
 ### Retiré
 
+- App : service de notifications locales jamais appelé (`services/notifications/notification_service.dart`).
 - Anciennes CGU et anciens guides (`docs/cgu`, `docs/guide/user_guide.md`, manuels LaTeX, copies servies dans `backend/public/docs`) et script `update_css.sh`.
 - **Rupture** : `trust_score`, fixé à 100 et jamais mis à jour, remplacé par `reliability`.
 - **Rupture** : `profile_photo_url`, qui acceptait n'importe quel lien (risque de pistage des membres) et n'était jamais réellement rempli par l'app.
@@ -98,6 +102,8 @@ Catégories : Ajouté, Modifié, Obsolète, Retiré, Corrigé, Sécurité.
 
 ### Corrigé
 
+- App : la date d'un versement pouvait être refusée à tort ; le calendrier suit maintenant la règle de l'API (jusqu'à 90 jours avant le début du tour).
+- App : création d'une tontine alignée sur l'API (nom de 2 à 80 caractères, description limitée à 500, espaces retirés).
 - App : le relevé PDF tenait sur une seule page et échouait au-delà d'une vingtaine de versements ; il ne reprenait que les 100 plus récents. Il couvre désormais toute la période, sur autant de pages que nécessaire.
 - App : l'historique indique quand seuls les 100 versements les plus récents sont affichés.
 - App : le message « Demande d'adhésion envoyée » s'affichait alors que la personne était déjà membre ; il correspond maintenant à une vraie demande.

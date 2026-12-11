@@ -1,4 +1,5 @@
 import 'package:flutter/material.dart';
+import 'package:flutter/services.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
 import '../../providers/tontine_provider.dart';
@@ -80,10 +81,26 @@ class MembersSection extends ConsumerWidget {
               canSwap: canProposeSwap(tontine: tontine, me: me, otherMembership: m, openSwaps: openSwaps),
               onRemove: () => onRemoveMember(m['user_id'] as String, (m['user']?['full_name'] as String?) ?? 'ce membre'),
               onSwap: () => _proposeSwap(context, ref, tontineId, m),
+              // Même règle que l'API : tant que la tontine est en attente ou en cours.
+              onTransferAdmin: isAdmin && m['user_id'] != me && const ['PENDING', 'ACTIVE'].contains(tontine['status'])
+                  ? () => _transferAdmin(context, ref, tontine, m)
+                  : null,
             ),
         ],
       ),
     );
+  }
+
+  Future<void> _transferAdmin(BuildContext context, WidgetRef ref, Map<String, dynamic> tontine, Map<String, dynamic> other) async {
+    final done = await showDialog<bool>(
+      context: context,
+      builder: (_) => TransferAdminDialog(tontine: tontine, member: other),
+    );
+    if (done != true || !context.mounted) return;
+    Haptics.success();
+    _snack(context, '${(other['user']?['full_name'] as String?) ?? 'Ce membre'} administre désormais la tontine.');
+    _refresh(ref, tontine['id'] as String);
+    ref.invalidate(userTontinesProvider);
   }
 
   Future<void> _proposeSwap(BuildContext context, WidgetRef ref, String tontineId, Map<String, dynamic> other) async {
@@ -133,6 +150,7 @@ class _MemberCard extends StatelessWidget {
     required this.canSwap,
     required this.onRemove,
     required this.onSwap,
+    this.onTransferAdmin,
   });
 
   final Map<String, dynamic> membership;
@@ -142,6 +160,9 @@ class _MemberCard extends StatelessWidget {
   final bool canSwap;
   final VoidCallback onRemove;
   final VoidCallback onSwap;
+
+  /// Proposé à l'administrateur sur la fiche des autres membres.
+  final VoidCallback? onTransferAdmin;
 
   @override
   Widget build(BuildContext context) {
@@ -183,7 +204,7 @@ class _MemberCard extends StatelessWidget {
             TextSpan(text: reliability.shortLabel, style: TextStyle(color: reliability.color(context))),
           ]),
         ),
-        onTap: () => _showReliability(context, name, reliability),
+        onTap: () => _showMember(context, name, reliability),
         trailing: canRemove
             ? IconButton(
                 tooltip: 'Retirer $name',
@@ -201,7 +222,8 @@ class _MemberCard extends StatelessWidget {
     );
   }
 
-  void _showReliability(BuildContext context, String name, Reliability reliability) {
+  void _showMember(BuildContext context, String name, Reliability reliability) {
+    final transfer = onTransferAdmin;
     showDialog<void>(
       context: context,
       builder: (dialogContext) => AlertDialog(
@@ -211,8 +233,116 @@ class _MemberCard extends StatelessWidget {
           'Compte la date de paiement déclarée de chacun des 12 derniers versements validés, '
           'comparée à la fin du délai de grâce. Un versement refusé ne compte pas.',
         ),
-        actions: [TextButton(onPressed: () => Navigator.pop(dialogContext), child: const Text('Fermer'))],
+        actions: [
+          if (transfer != null)
+            TextButton.icon(
+              icon: const Icon(Icons.admin_panel_settings_outlined),
+              label: const Text('Confier l’administration'),
+              onPressed: () {
+                Navigator.pop(dialogContext);
+                transfer();
+              },
+            ),
+          TextButton(onPressed: () => Navigator.pop(dialogContext), child: const Text('Fermer')),
+        ],
       ),
+    );
+  }
+}
+
+/// Confirmation de la transmission du rôle d'administrateur, par le PIN.
+/// Renvoie true une fois le rôle transmis.
+class TransferAdminDialog extends ConsumerStatefulWidget {
+  const TransferAdminDialog({super.key, required this.tontine, required this.member});
+  final Map<String, dynamic> tontine;
+  final Map<String, dynamic> member;
+
+  @override
+  ConsumerState<TransferAdminDialog> createState() => _TransferAdminDialogState();
+}
+
+class _TransferAdminDialogState extends ConsumerState<TransferAdminDialog> {
+  final _pin = TextEditingController();
+  bool _saving = false;
+  String? _error;
+
+  @override
+  void dispose() {
+    _pin.dispose();
+    super.dispose();
+  }
+
+  Future<void> _confirm() async {
+    if (_pin.text.length < 4) {
+      setState(() => _error = 'Saisissez votre code PIN');
+      return;
+    }
+    setState(() {
+      _saving = true;
+      _error = null;
+    });
+    try {
+      await ref.read(apiServiceProvider).transferAdmin(
+            widget.tontine['id'] as String,
+            widget.member['user_id'] as String,
+            pin: _pin.text,
+          );
+      if (mounted) Navigator.pop(context, true);
+    } catch (e) {
+      if (!mounted) return;
+      setState(() {
+        _saving = false;
+        _error = apiErrorMessage(e, fallback: 'La transmission a échoué. Réessayez.');
+      });
+    }
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    final name = (widget.member['user']?['full_name'] as String?) ?? 'ce membre';
+    final fixed = widget.tontine['selection_method'] == 'FIXED';
+    return AlertDialog(
+      title: const Text('Confier l’administration'),
+      content: SingleChildScrollView(
+        child: Column(
+          mainAxisSize: MainAxisSize.min,
+          crossAxisAlignment: CrossAxisAlignment.start,
+          children: [
+            Text(
+              '$name validera désormais les versements, acceptera les nouveaux membres et approuvera les échanges de tours. '
+              'Vous resterez membre de la tontine, sans pouvoir revenir en arrière vous-même.',
+            ),
+            if (fixed) ...[
+              const SizedBox(height: 8),
+              Text(
+                'L’administrateur passe en dernier : $name prend donc votre tour et vous reprenez le sien. '
+                'Les autres membres gardent leur place.',
+                style: Theme.of(context).textTheme.bodySmall,
+              ),
+            ],
+            const SizedBox(height: 16),
+            TextField(
+              controller: _pin,
+              obscureText: true,
+              autofocus: true,
+              keyboardType: TextInputType.number,
+              maxLength: 6,
+              inputFormatters: [FilteringTextInputFormatter.digitsOnly],
+              decoration: InputDecoration(labelText: 'Code PIN pour confirmer', errorText: _error, errorMaxLines: 4),
+              onSubmitted: (_) => _saving ? null : _confirm(),
+            ),
+          ],
+        ),
+      ),
+      actions: [
+        TextButton(onPressed: _saving ? null : () => Navigator.pop(context, false), child: const Text('Annuler')),
+        FilledButton(
+          onPressed: _saving ? null : _confirm,
+          child: _saving
+              ? const SizedBox(height: 18, width: 18, child: CircularProgressIndicator(strokeWidth: 2))
+              : const Text('Confier'),
+        ),
+      ],
     );
   }
 }

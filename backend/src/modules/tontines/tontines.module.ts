@@ -14,6 +14,7 @@ import { DeclarationProof } from '../../common/entities/declaration-proof.entity
 import { JoinRequest } from '../../common/entities/join-request.entity';
 import { InviteAttemptsGuard } from './invite-attempts.guard';
 import { TurnSwap } from '../../common/entities/turn-swap.entity';
+import { AuthModule } from '../auth/auth.module';
 
 @Module({
   imports: [
@@ -30,6 +31,7 @@ import { TurnSwap } from '../../common/entities/turn-swap.entity';
     ]),
     CyclesModule,
     ActivityModule,
+    AuthModule,
   ],
   controllers: [TontinesController],
   providers: [TontinesService, InviteAttemptsGuard],
