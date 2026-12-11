@@ -30,3 +30,18 @@ final myDeclarationsByYearProvider =
 final toReviewProvider = FutureProvider.autoDispose<List<dynamic>>((ref) async {
   return ref.read(apiServiceProvider).getDeclarationsToReview();
 });
+
+/// Centre de notifications (les plus récentes d'abord).
+final notificationsProvider = FutureProvider.autoDispose<Map<String, dynamic>>((ref) async {
+  return ref.read(apiServiceProvider).getNotifications();
+});
+
+/// Nombre de notifications non lues (pastille de la cloche).
+final unreadNotificationsProvider = FutureProvider.autoDispose<int>((ref) async {
+  return ref.read(apiServiceProvider).getUnreadNotificationCount();
+});
+
+/// Préférences d'envoi push.
+final notificationSettingsProvider = FutureProvider.autoDispose<Map<String, dynamic>>((ref) async {
+  return ref.read(apiServiceProvider).getNotificationSettings();
+});
