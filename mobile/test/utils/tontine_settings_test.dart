@@ -1,0 +1,41 @@
+import 'package:flutter_test/flutter_test.dart';
+import 'package:likelemba/utils/tontine_settings.dart';
+
+void main() {
+  group('parseContribution', () {
+    test('accepte virgule, point et espaces', () {
+      expect(parseContribution('50,25'), 50.25);
+      expect(parseContribution('1 250.5'), 1250.5);
+    });
+
+    test('refuse un texte non numérique ou négatif', () {
+      expect(parseContribution('abc'), isNull);
+      expect(parseContribution('-5'), isNull);
+    });
+  });
+
+  group('validateContribution', () {
+    test('accepte un montant correct', () {
+      expect(validateContribution('50,25', 'EUR'), isNull);
+      expect(validateContribution('25000', 'CDF'), isNull);
+    });
+
+    test('refuse trop de décimales', () {
+      expect(validateContribution('10,555', 'EUR'), isNotNull);
+      expect(validateContribution('100,5', 'CDF'), isNotNull);
+    });
+
+    test('refuse vide, zéro et dépassement', () {
+      expect(validateContribution('', 'EUR'), isNotNull);
+      expect(validateContribution('0', 'EUR'), isNotNull);
+      expect(validateContribution('10000001', 'USD'), isNotNull);
+    });
+  });
+
+  test('libellés', () {
+    expect(graceDaysLabel(0), 'Aucun');
+    expect(graceDaysLabel(3), '3 jours');
+    expect(timezoneLabel('Africa/Kinshasa'), 'RDC ouest (Kinshasa)');
+    expect(timezoneLabel('Asia/Tokyo'), 'Asia/Tokyo');
+  });
+}

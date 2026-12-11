@@ -5,7 +5,7 @@ import 'package:go_router/go_router.dart';
 import 'package:flutter_svg/flutter_svg.dart';
 import '../../services/api_service.dart';
 import '../../utils/api_error.dart';
-import '../../utils/phone_validator.dart';
+import '../../widgets/phone_input.dart';
 
 class LoginScreen extends ConsumerStatefulWidget {
   const LoginScreen({super.key});
@@ -16,14 +16,14 @@ class LoginScreen extends ConsumerStatefulWidget {
 
 class _LoginScreenState extends ConsumerState<LoginScreen> {
   final _formKey = GlobalKey<FormState>();
-  final _phoneController = TextEditingController(text: '+243');
+  final _phone = PhoneInputController();
   final _pinController = TextEditingController();
   bool _isLoading = false;
   bool _obscurePin = true;
 
   @override
   void dispose() {
-    _phoneController.dispose();
+    _phone.dispose();
     _pinController.dispose();
     super.dispose();
   }
@@ -34,7 +34,7 @@ class _LoginScreenState extends ConsumerState<LoginScreen> {
     setState(() => _isLoading = true);
 
     try {
-      final phone = _phoneController.text.replaceAll(RegExp(r'[\s-]'), '');
+      final phone = _phone.e164;
       final result = await ref.read(apiServiceProvider).login(
             phoneNumber: phone,
             pin: _pinController.text,
@@ -54,7 +54,7 @@ class _LoginScreenState extends ConsumerState<LoginScreen> {
         // d'envoyer un code.
         context.goNamed(
           'verify-phone',
-          extra: _phoneController.text.replaceAll(RegExp(r'[\s-]'), ''),
+          extra: _phone.e164,
         );
         return;
       }
@@ -104,16 +104,7 @@ class _LoginScreenState extends ConsumerState<LoginScreen> {
                 const SizedBox(height: 48),
                 
                 // Champ numéro de téléphone
-                TextFormField(
-                  controller: _phoneController,
-                  keyboardType: TextInputType.phone,
-                  decoration: const InputDecoration(
-                    labelText: 'Numéro de téléphone',
-                    hintText: '+243 XXX XXX XXX',
-                    prefixIcon: Icon(Icons.phone),
-                  ),
-                  validator: validateCongoPhone,
-                ),
+                PhoneInput(controller: _phone),
                 
                 const SizedBox(height: 16),
                 

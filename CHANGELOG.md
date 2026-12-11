@@ -10,6 +10,10 @@ Catégories : Ajouté, Modifié, Obsolète, Retiré, Corrigé, Sécurité.
 
 ### Ajouté
 
+- Devise EUR, à côté de USD et CDF.
+- Numéros de téléphone internationaux au format E.164, pour les pays listés dans `SUPPORTED_PHONE_COUNTRIES` (par défaut RDC, France, Belgique). Les écritures locales (`00…`, espaces, `+` manquant) sont normalisées.
+- Fuseau horaire par tontine (`timezone`, obligatoire à la création) : l'échéance de chaque tour tombe à 18 h heure locale, changements d'heure compris.
+- Délai de grâce par tontine (`grace_days`, 0 à 3 jours, 3 par défaut) et dates `due_at` et `grace_until` sur chaque tour.
 - Vérification du numéro de téléphone par code à l'inscription (`POST /auth/verify-phone`, `POST /auth/resend-verification`), activable par `PHONE_VERIFICATION=required`.
 - Module de notifications avec interface de prestataire (`NOTIFICATION_PROVIDER`), prêt pour un envoi SMS ou WhatsApp réel.
 - Indicateur `must_change_pin` à la connexion pour les comptes qui ont encore un PIN à 4 chiffres.
@@ -24,6 +28,9 @@ Catégories : Ajouté, Modifié, Obsolète, Retiré, Corrigé, Sécurité.
 
 ### Modifié
 
+- **Rupture** : la création d'une tontine exige `timezone` ; le montant accepte au plus 2 décimales et 10 000 000 au maximum.
+- Les montants sont stockés en unités mineures entières (`contribution_minor`, centimes) ; l'API continue d'exposer `amount_per_member` sous forme de chaîne.
+- Fuseau et délai de grâce sont figés une fois la tontine démarrée.
 - CI : version de Flutter figée (3.38.9) et job mobile désormais bloquant.
 - **Rupture** : un nouveau PIN (inscription, changement, réinitialisation) doit contenir exactement 6 chiffres, sans chiffres identiques ni suite. Les PIN à 4 chiffres existants restent acceptés à la connexion.
 - **Rupture** : `PATCH /users/update-pin` renvoie un nouveau jeton ; les autres sessions sont déconnectées.

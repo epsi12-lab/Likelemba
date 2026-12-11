@@ -3,7 +3,7 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
 import '../../services/api_service.dart';
 import '../../utils/api_error.dart';
-import '../../utils/phone_validator.dart';
+import '../../widgets/phone_input.dart';
 import '../../utils/pin_validator.dart';
 
 class ForgotPinScreen extends ConsumerStatefulWidget {
@@ -15,12 +15,12 @@ class ForgotPinScreen extends ConsumerStatefulWidget {
 
 class _ForgotPinScreenState extends ConsumerState<ForgotPinScreen> {
   final _formKey = GlobalKey<FormState>();
-  final _phoneController = TextEditingController(text: '+243');
+  final _phone = PhoneInputController();
   bool _isLoading = false;
 
   @override
   void dispose() {
-    _phoneController.dispose();
+    _phone.dispose();
     super.dispose();
   }
 
@@ -33,14 +33,14 @@ class _ForgotPinScreenState extends ConsumerState<ForgotPinScreen> {
       // Dans le MVP, on réutilise la logique OTP existante
       // ou on appelle un endpoint dédié forgot-pin
       await ref.read(apiServiceProvider).requestResetPin(
-            phoneNumber: _phoneController.text,
+            phoneNumber: _phone.e164,
           );
       
       if (mounted) {
         ScaffoldMessenger.of(context).showSnackBar(
           const SnackBar(content: Text('Code de vérification envoyé par SMS')),
         );
-        context.pushNamed('reset-pin', extra: _phoneController.text);
+        context.pushNamed('reset-pin', extra: _phone.e164);
       }
     } catch (e) {
       if (mounted) {
@@ -73,16 +73,7 @@ class _ForgotPinScreenState extends ConsumerState<ForgotPinScreen> {
                 style: TextStyle(fontSize: 16),
               ),
               const SizedBox(height: 32),
-              TextFormField(
-                controller: _phoneController,
-                keyboardType: TextInputType.phone,
-                decoration: const InputDecoration(
-                  labelText: 'Numéro de téléphone',
-                  prefixIcon: Icon(Icons.phone),
-                  hintText: '+243 XXX XXX XXX',
-                ),
-                validator: validateCongoPhone,
-              ),
+              PhoneInput(controller: _phone),
               const SizedBox(height: 24),
               ElevatedButton(
                 onPressed: _isLoading ? null : _handleRequestOtp,

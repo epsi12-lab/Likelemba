@@ -1,4 +1,5 @@
-import { IsPhoneNumber, IsString, Length, Matches } from 'class-validator';
+import { IsString, Length, Matches } from 'class-validator';
+import { PhoneField } from '../../../common/phone';
 import {
   LEGACY_PIN_REGEX,
   NEW_PIN_MESSAGE,
@@ -9,7 +10,7 @@ const OTP_REGEX = /^\d{6}$/;
 const OTP_MESSAGE = 'Le code de vérification contient 6 chiffres';
 
 export class PhoneNumberDto {
-  @IsPhoneNumber('CD')
+  @PhoneField()
   phone_number: string;
 }
 

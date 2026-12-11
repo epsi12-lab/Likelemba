@@ -37,11 +37,20 @@ export class Cycle {
   @JoinColumn({ name: 'beneficiary_id' })
   beneficiary: User;
 
+  // Colonnes « date » : PostgreSQL les renvoie sous forme de chaîne AAAA-MM-JJ.
   @Column({ type: 'date' })
-  start_date: Date;
+  start_date: string;
 
   @Column({ type: 'date' })
-  end_date: Date;
+  end_date: string;
+
+  /** Échéance du tour : 18 h, heure locale de la tontine, le jour de end_date. */
+  @Column({ type: 'timestamptz', nullable: true })
+  due_at: Date | null;
+
+  /** Fin du délai de grâce : au-delà, un versement compte en retard. */
+  @Column({ type: 'timestamptz', nullable: true })
+  grace_until: Date | null;
 
   @Column({
     type: 'enum',

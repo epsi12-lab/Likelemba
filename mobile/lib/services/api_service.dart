@@ -221,6 +221,8 @@ class ApiService {
     required String currency,
     required String frequency,
     required String selectionMethod,
+    required String timezone,
+    int? graceDays,
   }) async {
     final response = await _dio.post('/tontines', data: {
       'name': name,
@@ -229,6 +231,8 @@ class ApiService {
       'currency': currency,
       'frequency': frequency,
       'selection_method': selectionMethod,
+      'timezone': timezone,
+      if (graceDays != null) 'grace_days': graceDays,
     });
     return response.data;
   }

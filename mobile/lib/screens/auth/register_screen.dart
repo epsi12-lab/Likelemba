@@ -4,7 +4,7 @@ import 'package:go_router/go_router.dart';
 import 'package:flutter_svg/flutter_svg.dart';
 import '../../services/api_service.dart';
 import '../../utils/api_error.dart';
-import '../../utils/phone_validator.dart';
+import '../../widgets/phone_input.dart';
 import '../../utils/pin_validator.dart';
 
 class RegisterScreen extends ConsumerStatefulWidget {
@@ -17,7 +17,7 @@ class RegisterScreen extends ConsumerStatefulWidget {
 class _RegisterScreenState extends ConsumerState<RegisterScreen> {
   final _formKey = GlobalKey<FormState>();
   final _nameController = TextEditingController();
-  final _phoneController = TextEditingController(text: '+243');
+  final _phone = PhoneInputController();
   final _pinController = TextEditingController();
   final _confirmPinController = TextEditingController();
   bool _isLoading = false;
@@ -27,7 +27,7 @@ class _RegisterScreenState extends ConsumerState<RegisterScreen> {
   @override
   void dispose() {
     _nameController.dispose();
-    _phoneController.dispose();
+    _phone.dispose();
     _pinController.dispose();
     _confirmPinController.dispose();
     super.dispose();
@@ -46,7 +46,7 @@ class _RegisterScreenState extends ConsumerState<RegisterScreen> {
             const SizedBox(height: 16),
             Text('Nom complet : ${_nameController.text}', style: const TextStyle(fontWeight: FontWeight.bold)),
             const SizedBox(height: 8),
-            Text('Numéro : ${_phoneController.text}', style: const TextStyle(fontWeight: FontWeight.bold)),
+            Text('Numéro : ${_phone.e164}', style: const TextStyle(fontWeight: FontWeight.bold)),
             const SizedBox(height: 16),
             const Text('Ce numéro sera votre identifiant unique sur Likelemba.'),
           ],
@@ -74,7 +74,7 @@ class _RegisterScreenState extends ConsumerState<RegisterScreen> {
     setState(() => _isLoading = true);
 
     try {
-      final phone = _phoneController.text.replaceAll(RegExp(r'[\s-]'), '');
+      final phone = _phone.e164;
       final result = await ref.read(apiServiceProvider).register(
             phoneNumber: phone,
             fullName: _nameController.text.trim(),
@@ -171,16 +171,7 @@ class _RegisterScreenState extends ConsumerState<RegisterScreen> {
                 const SizedBox(height: 16),
                 
                 // Numéro de téléphone
-                TextFormField(
-                  controller: _phoneController,
-                  keyboardType: TextInputType.phone,
-                  decoration: const InputDecoration(
-                    labelText: 'Numéro de téléphone',
-                    hintText: '+243 XXX XXX XXX',
-                    prefixIcon: Icon(Icons.phone),
-                  ),
-                  validator: validateCongoPhone,
-                ),
+                PhoneInput(controller: _phone),
                 
                 const SizedBox(height: 16),
                 
