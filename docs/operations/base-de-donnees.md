@@ -92,7 +92,18 @@ Supabase.
 ## 5. Premier démarrage
 
 1. Déployer l'API avec les variables ci-dessus : les migrations s'appliquent au démarrage.
+   Commandes du service Render :
+   - Build Command : `cd backend && npm ci --include=dev && npm run build`. Avec
+     `NODE_ENV=production`, npm n'installe pas les dépendances de développement,
+     dont l'outil de compilation `nest` ; sans `--include=dev`, le build échoue
+     sur `nest: not found` (incident du 11/12/2026, Render garde alors l'ancienne
+     version en ligne) ;
+   - Start Command : `cd backend && npm run start:prod`.
 2. Vérifier `GET /health` : la réponse doit être `{"status":"ok","database":"up", ...}`.
+   Les migrations ne s'affichent pas dans les journaux (pas de journal SQL en
+   production) : les vérifier dans le SQL Editor avec
+   `select name from migrations order by timestamp;`, la dernière ligne devant
+   être la migration la plus récente du dépôt.
 3. Créer les comptes de test depuis l'application.
 
 Pour appliquer les migrations depuis un poste, sans démarrer l'API :
