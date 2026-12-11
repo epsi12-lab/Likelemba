@@ -5,6 +5,8 @@ import '../../providers/user_provider.dart';
 import '../../providers/tontine_provider.dart';
 import '../../services/api_service.dart';
 import '../../utils/api_error.dart';
+import '../../utils/currency.dart';
+import '../../utils/tontine_settings.dart';
 
 class CreateTontineScreen extends ConsumerStatefulWidget {
   const CreateTontineScreen({super.key});
@@ -19,7 +21,9 @@ class _CreateTontineScreenState extends ConsumerState<CreateTontineScreen> {
   final _descriptionController = TextEditingController();
   final _amountController = TextEditingController();
   
-  String _currency = 'USD';
+  String _currency = 'EUR';
+  String _timezone = 'Europe/Paris';
+  int _graceDays = maxGraceDays;
   String _frequency = 'WEEKLY';
   String _selectionMethod = 'FIXED';
   bool _isLoading = false;
@@ -33,8 +37,7 @@ class _CreateTontineScreenState extends ConsumerState<CreateTontineScreen> {
   }
 
   Future<void> _showConfirmationDialog() async {
-    final amount = double.parse(_amountController.text);
-    final currencyText = _currency == 'USD' ? '\$' : 'CDF';
+    final amount = _parseAmount(_amountController.text)!;
     
     return showDialog(
       context: context,
@@ -47,18 +50,16 @@ class _CreateTontineScreenState extends ConsumerState<CreateTontineScreen> {
             const Text('Récapitulatif de votre tontine :'),
             const SizedBox(height: 16),
             _buildSummaryRow('Nom', _nameController.text),
-            _buildSummaryRow('Montant', '$amount $currencyText'),
+            _buildSummaryRow('Cotisation', formatMoney(amount, _currency)),
             _buildSummaryRow('Fréquence', _getFrequencyLabel(_frequency)),
             _buildSummaryRow('Attribution', _selectionMethod == 'FIXED' ? 'Ordre fixe' : 'Tirage au sort'),
+            _buildSummaryRow('Fuseau horaire', timezoneLabel(_timezone)),
+            _buildSummaryRow('Délai de grâce', graceDaysLabel(_graceDays)),
             const Divider(height: 24),
             Text(
-              'Pot final estimé : ${amount * 1} $currencyText', // On ne connaît pas encore le nombre de membres
-              style: const TextStyle(fontWeight: FontWeight.bold),
-            ),
-            const SizedBox(height: 8),
-            const Text(
-              'Note: Le pot final dépendra du nombre total de membres qui rejoindront le groupe.',
-              style: TextStyle(fontSize: 12, fontStyle: FontStyle.italic),
+              'À chaque tour, le bénéficiaire reçoit la cotisation de tous les autres membres : '
+              '${formatMoney(amount, _currency)} × (nombre de membres − 1).',
+              style: const TextStyle(fontSize: 12, fontStyle: FontStyle.italic),
             ),
           ],
         ),
@@ -78,6 +79,8 @@ class _CreateTontineScreenState extends ConsumerState<CreateTontineScreen> {
       ),
     );
   }
+
+  double? _parseAmount(String text) => parseContribution(text);
 
   Widget _buildSummaryRow(String label, String value) {
     return Padding(
@@ -110,8 +113,10 @@ class _CreateTontineScreenState extends ConsumerState<CreateTontineScreen> {
       await ref.read(apiServiceProvider).createTontine(
             name: _nameController.text,
             description: _descriptionController.text,
-            amountPerMember: double.parse(_amountController.text),
+            amountPerMember: _parseAmount(_amountController.text)!,
             currency: _currency,
+            timezone: _timezone,
+            graceDays: _graceDays,
             frequency: _frequency,
             selectionMethod: _selectionMethod,
           );
@@ -194,22 +199,14 @@ class _CreateTontineScreenState extends ConsumerState<CreateTontineScreen> {
                     flex: 2,
                     child: TextFormField(
                       controller: _amountController,
-                      keyboardType: TextInputType.number,
+                      keyboardType: const TextInputType.numberWithOptions(decimal: true),
                       decoration: InputDecoration(
-                        labelText: 'Montant de cotisation',
-                        hintText: 'Ex: 50',
-                        prefixIcon: Icon(_currency == 'USD' ? Icons.attach_money : Icons.money),
+                        labelText: 'Cotisation par membre',
+                        hintText: 'Ex. : 50',
+                        prefixIcon: const Icon(Icons.payments_outlined),
+                        suffixText: currencySymbol(_currency),
                       ),
-                      validator: (value) {
-                        if (value == null || value.isEmpty) {
-                          return 'Veuillez entrer un montant';
-                        }
-                        final amount = double.tryParse(value);
-                        if (amount == null || amount <= 0) {
-                          return 'Montant invalide';
-                        }
-                        return null;
-                      },
+                      validator: (value) => validateContribution(value, _currency),
                     ),
                   ),
                   const SizedBox(width: 12),
@@ -220,9 +217,13 @@ class _CreateTontineScreenState extends ConsumerState<CreateTontineScreen> {
                       decoration: const InputDecoration(
                         labelText: 'Devise',
                       ),
-                      items: const [
-                        DropdownMenuItem(value: 'USD', child: Text('USD (\$)')),
-                        DropdownMenuItem(value: 'CDF', child: Text('CDF')),
+                      isExpanded: true,
+                      items: [
+                        for (final code in supportedCurrencies)
+                          DropdownMenuItem(
+                            value: code,
+                            child: Text('$code ${currencySymbol(code)}', semanticsLabel: currencyLabel(code)),
+                          ),
                       ],
                       onChanged: (value) {
                         if (value != null) {
@@ -236,6 +237,46 @@ class _CreateTontineScreenState extends ConsumerState<CreateTontineScreen> {
                 ],
               ),
               
+              const SizedBox(height: 16),
+
+              // Fuseau horaire : l'échéance de chaque tour tombe à 18 h, heure locale
+              DropdownButtonFormField<String>(
+                initialValue: _timezone,
+                isExpanded: true,
+                decoration: const InputDecoration(
+                  labelText: 'Fuseau horaire du groupe',
+                  helperText: 'Échéance de chaque tour à 18 h, heure locale',
+                  prefixIcon: Icon(Icons.schedule),
+                ),
+                items: [
+                  for (final zone in tontineTimezones)
+                    DropdownMenuItem(value: zone.id, child: Text(zone.label)),
+                ],
+                onChanged: (value) {
+                  if (value != null) setState(() => _timezone = value);
+                },
+              ),
+
+              const SizedBox(height: 16),
+
+              // Délai de grâce après l'échéance
+              DropdownButtonFormField<int>(
+                initialValue: _graceDays,
+                decoration: const InputDecoration(
+                  labelText: 'Délai de grâce',
+                  helperText: 'Temps laissé après l\'échéance avant qu\'un paiement soit en retard',
+                  helperMaxLines: 2,
+                  prefixIcon: Icon(Icons.hourglass_bottom),
+                ),
+                items: [
+                  for (var days = 0; days <= maxGraceDays; days++)
+                    DropdownMenuItem(value: days, child: Text(graceDaysLabel(days))),
+                ],
+                onChanged: (value) {
+                  if (value != null) setState(() => _graceDays = value);
+                },
+              ),
+
               const SizedBox(height: 24),
               
               // Fréquence
@@ -257,11 +298,6 @@ class _CreateTontineScreenState extends ConsumerState<CreateTontineScreen> {
               _buildSelectionMethodSelector(),
               
               const SizedBox(height: 32),
-              
-              // Résumé des frais
-              _buildFeeSummary(),
-              
-              const SizedBox(height: 24),
               
               // Bouton de création
               ElevatedButton(
@@ -443,42 +479,6 @@ class _CreateTontineScreenState extends ConsumerState<CreateTontineScreen> {
                 Icons.check_circle,
                 color: Theme.of(context).colorScheme.primary,
               ),
-          ],
-        ),
-      ),
-    );
-  }
-
-  Widget _buildFeeSummary() {
-    return Card(
-      color: Colors.blue.shade50,
-      child: Padding(
-        padding: const EdgeInsets.all(16),
-        child: Column(
-          crossAxisAlignment: CrossAxisAlignment.start,
-          children: [
-            Row(
-              children: [
-                Icon(Icons.info_outline, color: Colors.blue.shade700),
-                const SizedBox(width: 8),
-                Text(
-                  'Frais de service',
-                  style: TextStyle(
-                    fontWeight: FontWeight.bold,
-                    color: Colors.blue.shade700,
-                  ),
-                ),
-              ],
-            ),
-            const SizedBox(height: 8),
-            Text(
-              '• Gratuit pour les groupes de 4 membres ou moins',
-              style: TextStyle(color: Colors.blue.shade900),
-            ),
-            Text(
-              '• 2% sur les redistributions pour les groupes de 5+ membres',
-              style: TextStyle(color: Colors.blue.shade900),
-            ),
           ],
         ),
       ),
