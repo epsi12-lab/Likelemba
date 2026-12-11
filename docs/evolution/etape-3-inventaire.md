@@ -89,8 +89,9 @@ ligne est reprise dans une pull request ; la colonne PR indique laquelle.
 | `README.md` | Décrit le modèle Mobile Money et un avancement « 100 % » | Réécrit : modèle déclaratif, état réel, liens vers les documents de fondation | 3f |
 | `SPECS.md` | Spécifications de l'ancien modèle | Remplacé par le cahier des charges du MVP et ce document | 3f |
 | `ROADMAP.md` | Feuille de route de l'ancien modèle | Remplacée par le plan d'étapes | 3f |
-| `docs/guide/user_guide.md`, `USER_MANUAL.tex`, `docs/testing/tester_guide.tex` | Parcours de paiement intégré | Réécrits après 3b, pour le pilote | 3f |
-| `docs/cgu/cgu_v1.md` | Ancien modèle | Remplacé par les nouvelles CGU | 3f |
+| `docs/guide/user_guide.md`, `USER_MANUAL.tex`, `docs/testing/tester_guide.tex` | Parcours de paiement intégré | Retirés : guide d'utilisation sur le site, `docs/testing/guide-testeurs.md` pour le pilote | 3f |
+| `docs/cgu/cgu_v1.md` | Ancien modèle | Retiré : les CGU sont sur le site (`backend/public/legal/cgu.html`) | 3f |
+| Suppression du compte | Absente | `DELETE /users/me` et entrée « Supprimer mon compte » dans le profil, page web dédiée (exigé par Google Play et l'App Store) | 3f |
 
 ## 7. Ordre des pull requests
 
@@ -106,7 +107,7 @@ ligne est reprise dans une pull request ; la colonne PR indique laquelle.
 
 ## 8. Décisions encore ouvertes
 
-- Stockage des preuves : Supabase Storage (déjà dans l'UE, même fournisseur que la base) ou autre service objet européen.
+- Stockage des preuves : tranché, Supabase Storage (3c).
 - Direction visuelle (couleurs, typographie, ton) : à valider avant la PR 3g.
 - Pays autorisés au lancement : RDC, France, Belgique ; autres pays de la diaspora à ajouter ?
 - Pénalité de retard : à décider après le pilote.

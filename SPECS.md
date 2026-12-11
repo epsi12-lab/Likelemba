@@ -1,76 +1,65 @@
-# Spécifications du Projet Likelemba
+# Spécifications de Likelemba
 
-Ce document centralise toutes les décisions et conclusions validées lors des phases de conception.
+Version du 11 décembre 2026, modèle déclaratif (étape 3). Le détail du passage depuis l'ancien modèle à paiement intégré est dans [docs/evolution/etape-3-inventaire.md](./docs/evolution/etape-3-inventaire.md).
 
-## 1. Vision et Modèle Métier
-- **Produit :** Application de gestion de tontines rotatives (Likelemba) en RDC.
-- **Rôle :** Facilitateur technologique (SaaS) — Likelemba n'est pas une banque.
-- **Paiements :** Via agrégateur Mobile Money (M-Pesa, Orange Money, Airtel Money).
-- **Monétisation :** 
-  - Gratuit pour les groupes de 5 membres ou moins.
-  - **Frais de service de 2%** prélevés sur le "pot" lors de la redistribution pour les groupes de plus de 5 membres.
-- **Retrait des commissions :** Via un compte bancaire d'entreprise (Option A).
+## 1. Principe
 
-## 2. Règles Métier (Phase 1)
-- **Type de Tontine :** Rotative classique (Likelemba).
-- **Attribution du Pot :** 
-  - Ordre fixe défini par l'administrateur.
-  - Tirage au sort possible si désaccord.
-- **Gestion des incidents :**
-  - Relances SMS/Push automatisées.
-  - Score de confiance impacté par les retards.
-  - Exclusion par l'admin autorisée uniquement après la fin d'un cycle complet.
+Likelemba est un registre partagé. L'argent circule directement entre les membres, par leurs moyens habituels (Mobile Money, virement, espèces). L'application enregistre les engagements, les déclarations et leurs preuves, fait valider, rappelle les échéances et rend la ponctualité visible. Elle ne reçoit, ne détient et ne transfère jamais d'argent.
 
-## 3. Architecture Technique
-- **Backend :** NestJS (Node.js) avec PostgreSQL.
-- **Mobile :** Flutter (priorité Android).
-- **Sécurité :** Authentification par numéro + OTP, actions sensibles protégées par PIN, JWT pour les sessions.
-- **Immuabilité :** Aucune transaction validée ne peut être supprimée (Soft Delete uniquement).
+Pendant le pilote, aucun frais n'est affiché ni facturé. Le revenu prévu ensuite est un abonnement des organisateurs, jamais une commission sur les tontines.
 
-## 4. Schéma de Base de Données
-- **Users :** id, phone_number, full_name, pin_hash, trust_score.
-- **Tontines :** id, name, description, amount_per_member, frequency, selection_method, status, creator_id.
-- **Memberships :** id, tontine_id, user_id, role, position, is_active.
-- **Cycles :** id, tontine_id, beneficiary_id, start_date, end_date, status.
-- **Transactions :** id, cycle_id, user_id, type (CONTRIBUTION, PAYOUT, FEE), amount, fee_amount, provider_ref, status.
+## 2. Comptes
 
-## 5. Endpoints API
-- `/auth` : register, login, verify-otp.
-- `/users` : me, update-pin.
-- `/tontines` : create, list, details, join, start.
-- `/cycles` : details.
-- `/payments` : contribute, webhook.
+- Identifiant : numéro de téléphone au format E.164, pour les pays de `SUPPORTED_PHONE_COUNTRIES` (par défaut RDC, France, Belgique).
+- Code PIN de 6 chiffres, ni chiffres identiques ni suite croissante ou décroissante. Les PIN à 4 chiffres d'avant cette règle restent acceptés à la connexion avec `must_change_pin`.
+- Blocage progressif : 15 minutes après 3 échecs, 1 heure après 6, 24 heures après 9 et au-delà.
+- Changer ou réinitialiser le PIN révoque toutes les autres sessions (`token_version`).
+- Vérification du numéro par code, activable (`PHONE_VERIFICATION=required`) quand un fournisseur SMS ou WhatsApp sera branché.
+- Photo de profil facultative, visible seulement de la personne et des membres de ses tontines.
+- Suppression du compte par son titulaire (`DELETE /users/me`, confirmée par le PIN), refusée tant qu'il participe à une tontine en attente ou en cours. Le compte est anonymisé : nom remplacé par « Compte supprimé », numéro libéré, PIN inutilisable, sessions révoquées ; photo, preuves de ses déclarations, notifications et appareils supprimés. Ses versements dans les tontines terminées restent dans l'historique du groupe.
 
-## 6. Conditions Générales d'Utilisation (CGU)
-- Rôle de facilitateur technique clarifié.
-- Responsabilité des membres sur les cotisations.
-- Transparence totale sur les frais de 2% (pour 6+ membres).
-- Immuabilité de l'historique pour preuve en cas de litige.
+## 3. Tontines
 
-## 7. Gestion des Frais (Stratégie de Monétisation)
+- Paramètres : nom, cotisation par membre (en centimes), devise (EUR, USD, CDF), fréquence (quotidienne, hebdomadaire, mensuelle), ordre de passage (fixe ou tirage au sort), fuseau horaire IANA, délai de grâce de 0 à 3 jours (3 par défaut).
+- Adhésion par code d'invitation ou QR code. L'administrateur est le créateur.
+- Ordre fixe : ordre d'arrivée, l'administrateur passe en dernier.
+- Échéance de chaque tour à 18 h, heure locale de la tontine ; fin du délai de grâce `grace_until`.
+- Le bénéficiaire ne cotise pas pour son tour : cagnotte = cotisation × (N − 1).
+- Quitter : possible avant le démarrage ; ensuite seulement si le versement du tour en cours est validé et qu'on n'en est pas le bénéficiaire. L'administrateur ne quitte pas sa tontine ; il peut la supprimer tant qu'aucun versement n'a été validé.
 
-### Les 3 couches de frais
-| Type | Responsable | Payé par |
-|------|-------------|----------|
-| Frais Opérateur (Orange, M-Pesa) | Opérateur télécom | Utilisateur (automatique) |
-| Frais Agrégateur (FlexPay, etc.) | Agrégateur | Utilisateur (ajouté à la transaction) |
-| Commission Likelemba (2%) | Likelemba | Prélevé sur le pot (6+ membres) |
+## 4. Déroulement d'un tour
 
-### Principe clé
-- Les frais de l'agrégateur sont **ajoutés séparément** aux transactions.
-- La commission de 2% de Likelemba reste une **marge nette** non impactée.
-- Transparence totale : tous les frais sont affichés à l'utilisateur avant validation.
+1. Chaque membre, sauf le bénéficiaire, déclare son versement : moyen, date de paiement, référence, note, jusqu'à 3 preuves photo.
+2. L'administrateur valide, demande une précision ou refuse avec un motif. Les versements de l'administrateur sont validés par le bénéficiaire du tour.
+3. Le bénéficiaire peut contester un versement validé qu'il n'a pas reçu ; l'administrateur tranche. Une contestation ouverte bloque la clôture.
+4. Quand tout est validé, le bénéficiaire confirme la réception.
+5. L'administrateur clôt le tour ; le suivant démarre. Après le dernier tour, la tontine est terminée.
 
-## 8. Architecture des Paiements (Flexibilité)
+États d'une déclaration : déclarée, à préciser, validée, refusée, contestée.
 
-### Pattern Strategy
-L'intégration des paiements utilise une **interface abstraite** (`IPaymentProvider`) permettant de :
-- Changer d'agrégateur sans modifier le code métier.
-- Utiliser plusieurs agrégateurs simultanément (routage par opérateur).
-- Tester avec un `MockPaymentProvider` pendant le développement.
+## 5. Ponctualité
 
-### Agrégateurs supportés (prévus)
-- FlexPay (RDC - recommandé)
-- PayDunya
-- MaxiCash
-- Mock (développement/tests)
+Pour chaque membre : part de ses 12 derniers versements validés dont la date de paiement déclarée est au plus tard la fin du délai de grâce. Affichée « X % à l'heure sur N versements », « Nouveau » sans historique. Un versement refusé ne compte pas. Visible des membres des tontines partagées. Aucune modification manuelle.
+
+## 6. Échanges de tours
+
+En ordre fixe seulement, entre deux membres dont les tours n'ont pas commencé, administrateur exclu : demande, acceptation par le membre sollicité, approbation par l'administrateur.
+
+## 7. Notifications
+
+- Centre de notifications dans l'app, alimenté par tous les événements des tontines.
+- Push par Firebase Cloud Messaging, avec préférences « rappels » et « activité ».
+- Rappels à 9 h, heure locale de la tontine : trois jours avant, la veille, le jour J, puis le lendemain de la fin du délai de grâce en cas de retard. Seuls les membres sans déclaration active les reçoivent, une fois par rappel.
+
+## 8. Fichiers
+
+Preuves et photos de profil dans Supabase Storage (région Paris), dossiers privés `preuves` (5 Mo) et `avatars` (2 Mo). L'API vérifie le format d'après le contenu, convertit en WebP, réduit l'image et retire les métadonnées (position GPS comprise). Les membres y accèdent par des liens de 10 minutes.
+
+## 9. Architecture
+
+- API NestJS 11 et TypeORM 0.3 sur PostgreSQL (Supabase, pooler de session), hébergée sur Render. Montants en unités mineures (`contribution_minor`), dates d'échéance calculées avec luxon.
+- Application Flutter (Android, iOS, web) : Riverpod, GoRouter, Dio, stockage sécurisé du jeton.
+- Site public statique servi par l'API depuis `backend/public`.
+- Module de paiement intégré conservé mais désactivé (`PAYMENT_MODE=declarative` par défaut).
+
+Endpoints : voir Swagger sur `/api/docs`.

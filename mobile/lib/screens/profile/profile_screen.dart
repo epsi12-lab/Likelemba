@@ -1,14 +1,15 @@
 import 'package:flutter/material.dart';
+import 'package:flutter/services.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
 import 'package:image_picker/image_picker.dart';
-import 'package:url_launcher/url_launcher.dart';
 import '../../services/api_service.dart';
 import '../../services/pdf_service.dart';
 import '../../providers/user_provider.dart';
 import '../../utils/api_error.dart';
 import '../../utils/currency.dart';
 import '../../utils/dates.dart';
+import '../../utils/links.dart';
 import '../../utils/declarations.dart';
 import '../../utils/pin_validator.dart';
 import '../../widgets/member_avatar.dart';
@@ -52,7 +53,7 @@ class ProfileScreen extends ConsumerWidget {
               // Ponctualité, visible par les membres de vos tontines
               _buildReliabilityCard(context, Reliability.fromJson(user['reliability'])),
               
-              // Statistiques (encore partiellement simulées pour les cycles)
+              // Tontines en cours et tours reçus, calculés par l'API
               _buildStatsSection(context, user),
               
               // Options du menu
@@ -60,6 +61,10 @@ class ProfileScreen extends ConsumerWidget {
               
               // Bouton de déconnexion
               _buildLogoutButton(context, ref),
+
+              // Suppression du compte, exigée par Google Play et l'App Store
+              _buildDeleteAccountButton(context),
+              const SizedBox(height: 24),
             ],
           ),
         ),
@@ -251,6 +256,7 @@ class ProfileScreen extends ConsumerWidget {
   }
 
   Widget _buildStatsSection(BuildContext context, Map<String, dynamic> user) {
+    final stats = user['stats'] is Map ? user['stats'] as Map : const {};
     return Padding(
       padding: const EdgeInsets.symmetric(horizontal: 16),
       child: Row(
@@ -259,17 +265,17 @@ class ProfileScreen extends ConsumerWidget {
             child: _buildStatCard(
               context,
               icon: Icons.groups,
-              value: '${user['total_tontines'] ?? 0}',
-              label: 'Tontines actives',
+              value: '${stats['active_tontines'] ?? 0}',
+              label: 'Tontines en cours',
             ),
           ),
           const SizedBox(width: 12),
           Expanded(
             child: _buildStatCard(
               context,
-              icon: Icons.check_circle,
-              value: '${user['completed_cycles'] ?? 0}',
-              label: 'Cycles complétés',
+              icon: Icons.savings_outlined,
+              value: '${stats['turns_received'] ?? 0}',
+              label: 'Tours reçus',
             ),
           ),
         ],
@@ -356,39 +362,7 @@ class ProfileScreen extends ConsumerWidget {
               onTap: () {
                 showDialog(
                   context: context,
-                  builder: (context) => AlertDialog(
-                    title: const Text('Aide & Support'),
-                    content: Column(
-                      mainAxisSize: MainAxisSize.min,
-                      crossAxisAlignment: CrossAxisAlignment.start,
-                      children: [
-                        const Text('Besoin d\'aide avec Likelemba ?'),
-                        const SizedBox(height: 16),
-                        const Text('Contactez-nous :'),
-                        InkWell(
-                          onTap: () => launchUrl(Uri.parse('mailto:likelemba.rdc@gmail.com')),
-                          child: const Text(
-                            '📧 likelemba.rdc@gmail.com',
-                            style: TextStyle(color: Colors.blue, decoration: TextDecoration.underline),
-                          ),
-                        ),
-                        const SizedBox(height: 8),
-                        InkWell(
-                          onTap: () => launchUrl(Uri.parse('tel:+243815012462')),
-                          child: const Text(
-                            '📞 +243 815 012 462',
-                            style: TextStyle(color: Colors.blue, decoration: TextDecoration.underline),
-                          ),
-                        ),
-                      ],
-                    ),
-                    actions: [
-                      TextButton(
-                        onPressed: () => Navigator.pop(context),
-                        child: const Text('Fermer'),
-                      ),
-                    ],
-                  ),
+                  builder: (context) => const HelpDialog(),
                 );
               },
             ),
@@ -403,6 +377,13 @@ class ProfileScreen extends ConsumerWidget {
                   builder: (context) => const CGUDialogContent(),
                 );
               },
+            ),
+            const Divider(height: 1),
+            _buildMenuItem(
+              context,
+              icon: Icons.privacy_tip_outlined,
+              title: 'Confidentialité',
+              onTap: () => openLink(context, SiteLinks.privacy),
             ),
             const Divider(height: 1),
             _buildMenuItem(
@@ -483,6 +464,77 @@ class ProfileScreen extends ConsumerWidget {
       ),
     );
   }
+
+  Widget _buildDeleteAccountButton(BuildContext context) {
+    return TextButton(
+      onPressed: () {
+        showDialog(
+          context: context,
+          builder: (context) => const DeleteAccountDialog(),
+        );
+      },
+      style: TextButton.styleFrom(foregroundColor: Theme.of(context).colorScheme.error),
+      child: const Text('Supprimer mon compte'),
+    );
+  }
+}
+
+class HelpDialog extends StatelessWidget {
+  const HelpDialog({super.key});
+
+  @override
+  Widget build(BuildContext context) {
+    final link = TextStyle(
+      color: Theme.of(context).colorScheme.primary,
+      decoration: TextDecoration.underline,
+    );
+    return AlertDialog(
+      title: const Text('Aide & Support'),
+      content: Column(
+        mainAxisSize: MainAxisSize.min,
+        crossAxisAlignment: CrossAxisAlignment.start,
+        children: [
+          ListTile(
+            contentPadding: EdgeInsets.zero,
+            leading: const Icon(Icons.menu_book_outlined),
+            title: Text('Guide d’utilisation', style: link),
+            onTap: () => openLink(context, SiteLinks.guide),
+          ),
+          ListTile(
+            contentPadding: EdgeInsets.zero,
+            leading: const Icon(Icons.quiz_outlined),
+            title: Text('Questions fréquentes', style: link),
+            onTap: () => openLink(context, SiteLinks.faq),
+          ),
+          const Divider(),
+          const Text('Une question, un souci ? Écrivez-nous :'),
+          ListTile(
+            contentPadding: EdgeInsets.zero,
+            leading: const Icon(Icons.mail_outline),
+            title: Text(SiteLinks.supportEmail, style: link),
+            onTap: () => openLink(context, 'mailto:${SiteLinks.supportEmail}'),
+          ),
+          ListTile(
+            contentPadding: EdgeInsets.zero,
+            leading: const Icon(Icons.phone_outlined),
+            title: Text(SiteLinks.supportPhoneLabel, style: link),
+            onTap: () => openLink(context, 'tel:${SiteLinks.supportPhone}'),
+          ),
+          const SizedBox(height: 8),
+          Text(
+            'Nous ne vous demanderons jamais votre code PIN.',
+            style: Theme.of(context).textTheme.bodySmall,
+          ),
+        ],
+      ),
+      actions: [
+        TextButton(
+          onPressed: () => Navigator.pop(context),
+          child: const Text('Fermer'),
+        ),
+      ],
+    );
+  }
 }
 
 class CGUDialogContent extends StatelessWidget {
@@ -508,20 +560,18 @@ class CGUDialogContent extends StatelessWidget {
             const Divider(),
             const SizedBox(height: 10),
             const Text(
-              'Pour consulter la version complète et détaillée, veuillez visiter notre site web officiel :',
+              'Versions complètes sur notre site :',
               style: TextStyle(fontSize: 13, fontWeight: FontWeight.w500),
             ),
-            const SizedBox(height: 8),
-            InkWell(
-              onTap: () => _launchURL('https://likelemba-7au3.onrender.com/legal/cgu.html'),
-              child: const Text(
-                'likelemba-7au3.onrender.com/legal/cgu.html',
-                style: TextStyle(
-                  color: Colors.blue,
-                  decoration: TextDecoration.underline,
-                  fontSize: 13,
-                ),
-              ),
+            TextButton.icon(
+              onPressed: () => openLink(context, SiteLinks.cgu),
+              icon: const Icon(Icons.description_outlined),
+              label: const Text('Conditions d’utilisation'),
+            ),
+            TextButton.icon(
+              onPressed: () => openLink(context, SiteLinks.privacy),
+              icon: const Icon(Icons.privacy_tip_outlined),
+              label: const Text('Politique de confidentialité'),
             ),
           ],
         ),
@@ -533,13 +583,6 @@ class CGUDialogContent extends StatelessWidget {
         ),
       ],
     );
-  }
-
-  Future<void> _launchURL(String url) async {
-    final uri = Uri.parse(url);
-    if (!await launchUrl(uri, mode: LaunchMode.externalApplication)) {
-      throw Exception('Could not launch $url');
-    }
   }
 }
 
@@ -571,15 +614,15 @@ class AboutDialogContent extends StatelessWidget {
             ),
             const SizedBox(height: 20),
             const Text(
-              'La confiance au coeur de vos tontines.',
-              style: TextStyle(fontStyle: FontStyle.italic, color: Colors.green),
+              'Le registre de confiance de vos tontines.',
+              style: TextStyle(fontStyle: FontStyle.italic),
               textAlign: TextAlign.center,
             ),
             const SizedBox(height: 20),
             const Divider(),
             const SizedBox(height: 10),
             TextButton.icon(
-              onPressed: () => _launchURL('https://likelemba-7au3.onrender.com'),
+              onPressed: () => openLink(context, SiteLinks.home),
               icon: const Icon(Icons.language),
               label: const Text('Visiter notre site web'),
             ),
@@ -593,13 +636,6 @@ class AboutDialogContent extends StatelessWidget {
         ),
       ],
     );
-  }
-
-  Future<void> _launchURL(String url) async {
-    final uri = Uri.parse(url);
-    if (!await launchUrl(uri, mode: LaunchMode.externalApplication)) {
-      throw Exception('Could not launch $url');
-    }
   }
 }
 
@@ -689,6 +725,7 @@ class _ChangePinDialogState extends ConsumerState<ChangePinDialog> {
               decoration: const InputDecoration(labelText: 'PIN actuel'),
               keyboardType: TextInputType.number,
               maxLength: 6,
+              inputFormatters: [FilteringTextInputFormatter.digitsOnly],
             ),
             TextField(
               controller: _newPinController,
@@ -696,6 +733,7 @@ class _ChangePinDialogState extends ConsumerState<ChangePinDialog> {
               decoration: const InputDecoration(labelText: 'Nouveau PIN (6 chiffres)'),
               keyboardType: TextInputType.number,
               maxLength: 6,
+              inputFormatters: [FilteringTextInputFormatter.digitsOnly],
             ),
             TextField(
               controller: _confirmPinController,
@@ -703,6 +741,7 @@ class _ChangePinDialogState extends ConsumerState<ChangePinDialog> {
               decoration: const InputDecoration(labelText: 'Confirmer le nouveau PIN'),
               keyboardType: TextInputType.number,
               maxLength: 6,
+              inputFormatters: [FilteringTextInputFormatter.digitsOnly],
             ),
           ],
         ),
@@ -917,6 +956,117 @@ class _DeclarationHistoryScreenState extends ConsumerState<DeclarationHistoryScr
           ),
         ],
       ),
+    );
+  }
+}
+
+/// Suppression définitive du compte. L'API la refuse tant que l'utilisateur
+/// participe à une tontine en attente ou en cours, et en donne la liste.
+class DeleteAccountDialog extends ConsumerStatefulWidget {
+  const DeleteAccountDialog({super.key});
+
+  @override
+  ConsumerState<DeleteAccountDialog> createState() => _DeleteAccountDialogState();
+}
+
+class _DeleteAccountDialogState extends ConsumerState<DeleteAccountDialog> {
+  final _pinController = TextEditingController();
+  bool _isLoading = false;
+  String? _error;
+
+  @override
+  void dispose() {
+    _pinController.dispose();
+    super.dispose();
+  }
+
+  Future<void> _delete() async {
+    if (_pinController.text.length < 4) {
+      setState(() => _error = 'Saisissez votre code PIN');
+      return;
+    }
+    setState(() {
+      _isLoading = true;
+      _error = null;
+    });
+    final router = GoRouter.of(context);
+    final messenger = ScaffoldMessenger.of(context);
+    try {
+      await ref.read(apiServiceProvider).deleteAccount(pin: _pinController.text);
+      await ref.read(pushServiceProvider).stop();
+      if (!mounted) return;
+      Navigator.pop(context);
+      router.goNamed('login');
+      messenger.showSnackBar(
+        const SnackBar(content: Text('Votre compte a été supprimé.')),
+      );
+    } catch (e) {
+      if (!mounted) return;
+      setState(() {
+        _isLoading = false;
+        _error = apiErrorMessage(e, fallback: 'La suppression a échoué. Réessayez plus tard.');
+      });
+    }
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    final scheme = Theme.of(context).colorScheme;
+    return AlertDialog(
+      title: const Text('Supprimer mon compte'),
+      content: SingleChildScrollView(
+        child: Column(
+          mainAxisSize: MainAxisSize.min,
+          crossAxisAlignment: CrossAxisAlignment.start,
+          children: [
+            const Text(
+              'La suppression est définitive. Votre nom, votre numéro, votre photo, '
+              'vos preuves de versement et vos notifications seront effacés.',
+            ),
+            const SizedBox(height: 8),
+            const Text(
+              'Dans les tontines terminées, vos versements restent visibles des autres '
+              'membres sous le nom « Compte supprimé », pour que leur historique reste juste.',
+            ),
+            const SizedBox(height: 8),
+            const Text(
+              'Si vous participez encore à une tontine en attente ou en cours, '
+              'quittez-la ou attendez sa fin avant de supprimer votre compte.',
+            ),
+            const SizedBox(height: 16),
+            TextField(
+              controller: _pinController,
+              obscureText: true,
+              autofocus: true,
+              keyboardType: TextInputType.number,
+              maxLength: 6,
+              inputFormatters: [FilteringTextInputFormatter.digitsOnly],
+              decoration: InputDecoration(
+                labelText: 'Code PIN pour confirmer',
+                errorText: _error,
+                errorMaxLines: 5,
+              ),
+              onSubmitted: (_) => _isLoading ? null : _delete(),
+            ),
+          ],
+        ),
+      ),
+      actions: [
+        TextButton(
+          onPressed: _isLoading ? null : () => Navigator.pop(context),
+          child: const Text('Annuler'),
+        ),
+        FilledButton(
+          style: FilledButton.styleFrom(
+            backgroundColor: scheme.error,
+            foregroundColor: scheme.onError,
+          ),
+          onPressed: _isLoading ? null : _delete,
+          child: _isLoading
+              ? const SizedBox(width: 20, height: 20, child: CircularProgressIndicator(strokeWidth: 2))
+              : const Text('Supprimer'),
+        ),
+      ],
     );
   }
 }

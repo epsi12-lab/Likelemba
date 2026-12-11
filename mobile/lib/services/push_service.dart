@@ -112,13 +112,22 @@ class PushService {
     _subscriptions.clear();
     _started = false;
     if (!_firebaseReady) return;
+    // Deux étapes indépendantes : après une suppression de compte, l'API
+    // refuse la première (session révoquée) mais l'appareil doit quand même
+    // cesser de recevoir les notifications.
+    final token = _token;
+    _token = null;
+    if (token != null) {
+      try {
+        await _ref.read(apiServiceProvider).unregisterDevice(token);
+      } catch (e) {
+        debugPrint('Push : appareil non désinscrit côté serveur ($e)');
+      }
+    }
     try {
-      final token = _token;
-      _token = null;
-      if (token != null) await _ref.read(apiServiceProvider).unregisterDevice(token);
       await FirebaseMessaging.instance.unregister();
     } catch (e) {
-      debugPrint('Push : désinscription incomplète ($e)');
+      debugPrint('Push : désinscription Firebase incomplète ($e)');
     }
   }
 

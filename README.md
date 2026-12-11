@@ -1,146 +1,97 @@
-# Likelemba 🇨🇩
+# Likelemba
 
-**Application de gestion de tontines en République Démocratique du Congo avec intégration Mobile Money.**
+**Le registre de confiance des tontines entre proches, en RDC et dans la diaspora.**
 
-Likelemba est une solution numérique de confiance permettant aux communautés congolaises d'organiser, suivre et sécuriser leurs tontines rotatives traditionnelles.
+Likelemba aide une famille ou un groupe d'amis à organiser une tontine rotative : chacun verse sa cotisation au bénéficiaire du tour par ses moyens habituels, la déclare dans l'app avec une preuve, l'administrateur la valide, le bénéficiaire confirme la réception, et le tour suivant commence. L'application ne reçoit, ne détient et ne transfère jamais d'argent.
 
-## 🎯 Vision
+Le produit est en **phase pilote** (version 0.1.0 en préparation), testé en famille entre la France, la Belgique et la RDC.
 
-Digitaliser la gestion des tontines en RDC tout en renforçant la confiance et la transparence entre les membres, grâce à l'intégration des paiements Mobile Money (Orange Money, M-Pesa, Airtel Money).
+## Fonctionnalités
 
-## 📱 Fonctionnalités
+- Compte par numéro de téléphone (RDC, France, Belgique) et code PIN à 6 chiffres, avec blocage progressif après des essais erronés.
+- Tontines en euro, dollar ou franc congolais, quotidiennes, hebdomadaires ou mensuelles, à l'heure locale du groupe, avec un délai de grâce de 0 à 3 jours.
+- Ordre de passage fixe ou tiré au sort ; échange de tours avec l'accord des deux membres et de l'administrateur.
+- Déclaration des versements avec jusqu'à 3 preuves photo, validation, demande de précision, refus, contestation, confirmation de réception et clôture du tour.
+- Ponctualité de chaque membre (part des 12 derniers versements faits à temps), visible du groupe.
+- Fil d'échanges par déclaration et fil d'activité par tontine.
+- Notifications push et centre de notifications ; rappels trois jours avant, la veille, le jour J et en cas de retard.
+- Historique personnel exportable en PDF ; photo de profil ; suppression du compte depuis l'app.
 
-### MVP (Version 1.0)
-- ✅ **Gestion des Utilisateurs** : Inscription/Connexion par numéro de téléphone, Profil, Score de confiance.
-- ✅ **Gestion des Tontines** : Création, adhésion via code, paramètres personnalisés (montant, fréquence).
-- ✅ **Cycles de vie** : Automatisation des tours de table et désignation des bénéficiaires.
-- ✅ **Système de Cotisation** : Suivi en temps réel des paiements et relances automatiques.
-- ✅ **Sécurité Critique** : Validation de chaque action sensible par **PIN personnel** crypté.
-- ✅ **Historique Immuable** : Traçabilité totale et non modifiable des flux financiers.
-- ✅ **Architecture de Paiement** : Prêt pour le Mobile Money (Interface abstraite pour FlexPay/PayDunya).
-- ✅ **Notifications** : Système simulé de SMS et Push pour les rappels de paiement.
+Les règles métier détaillées sont dans [SPECS.md](./SPECS.md).
 
-### Modèle de Monétisation
-- **Seuil de Gratuité** : Utilisation 100% gratuite pour les petits groupes (≤ 4 membres).
-- **Commission Likelemba** : **2% de frais de service** sur le pot final pour les groupes de 5+ membres.
-- **Transparence** : Les frais d'agrégateur sont calculés et affichés séparément pour protéger la marge de l'administrateur.
-
-## 🏗️ Architecture
+## Architecture
 
 ```
 Likelemba/
-├── backend/          # API NestJS + PostgreSQL
-├── mobile/           # Application Flutter (Android)
-├── ROADMAP.md        # Feuille de route du projet
-├── SPECS.md          # Spécifications techniques
-└── README.md         # Ce fichier
+├── backend/          API NestJS + PostgreSQL, et site public (backend/public)
+├── mobile/           Application Flutter (Android, iOS, web)
+├── docs/             Exploitation, évolution, tests
+├── SPECS.md          Règles métier et architecture
+├── ROADMAP.md        Plan d'étapes
+└── CHANGELOG.md      Journal des modifications
 ```
 
-## 🛠️ Technologies
-
 | Composant | Technologie |
-|-----------|-------------|
-| Backend | NestJS (Node.js) + TypeScript |
-| Base de données | PostgreSQL |
-| ORM | TypeORM |
-| Mobile | Flutter (Dart) |
-| State Management | Riverpod |
-| Paiements | FlexPay / PayDunya (Mobile Money) |
-| Authentification | JWT + PIN |
+| --- | --- |
+| API | NestJS 11, TypeScript, TypeORM 0.3 |
+| Base de données | PostgreSQL (Supabase, région Paris) |
+| Fichiers (preuves, photos) | Supabase Storage, dossiers privés |
+| Notifications push | Firebase Cloud Messaging |
+| Application | Flutter 3.38, Riverpod, GoRouter, Dio |
+| Hébergement de l'API | Render |
 
-## 🚀 Démarrage Rapide
+## Démarrage
 
-### Backend
+### API
 
 ```bash
 cd backend
-cp .env.example .env
-# Configurer les variables d'environnement
-
-# Lancer PostgreSQL avec Docker
-docker-compose up -d
-
-# Installer les dépendances
+cp .env.example .env      # puis renseigner les variables
 npm install
-
-# Lancer en développement
+npm run migration:run
 npm run start:dev
 ```
 
-### Mobile (Flutter)
+Sans les variables Supabase, l'API utilise un stockage en mémoire en développement et en test. Les variables de production sont décrites dans `docs/operations/`.
+
+### Application
 
 ```bash
 cd mobile
-
-# Installer les dépendances
 flutter pub get
-
-# Lancer l'application
-flutter run
+flutter run --dart-define-from-file=config/firebase.json
 ```
 
-## 📊 État d'Avancement
+`config/firebase.json` n'est pas versionné ; le modèle est `config/firebase.example.json`. Sans ce fichier, l'app fonctionne sans notifications push.
 
-Le projet a franchi toutes les étapes de développement du MVP.
+## Tests
 
-| Phase | Statut | Progression | Détails |
-|-------|--------|-------------|---------|
-| 1. Fondations | ✅ Terminée | 100% | Spécifications, architecture et CGU. |
-| 2. Backend | ✅ Terminée | 100% | Logique métier, cycles et paiements. |
-| 3. Mobile | ✅ Terminée | 100% | UI/UX complète et intégration API. |
-| 4. Monétisation | ✅ Terminée | 100% | Algorithme des frais et sécurité PIN. |
-| 5. Déploiement | 🟢 En cours | 90% | Tests Alpha validés, prêt pour production. |
-
-## 🧪 Tests et Validation
-
-Le système a été validé par une suite de **tests de simulation End-to-End (E2E)** reproduisant un cycle de tontine réel :
-1. **Création de 6 membres** avec authentification JWT.
-2. **Initialisation d'une tontine** de 100$ par membre.
-3. **Collecte des 6 cotisations** (600$ brut).
-4. **Calcul automatique des frais** : 12$ de frais d'agrégateur (2$ x 6) + 2$ de commission Likelemba.
-5. **Versement du pot net** : 586$ versés au bénéficiaire.
-6. **Validation du PIN** obligatoire pour chaque transaction.
-
-Pour lancer les tests :
 ```bash
 cd backend
-npm run test:e2e
+npm test            # tests unitaires
+npm run test:e2e    # parcours complets sur une base PostgreSQL de test
 ```
 
-## 📄 Documentation
+```bash
+cd mobile
+flutter analyze
+flutter test
+```
 
-Likelemba utilise une approche de "Documentation as Code" pour assurer la maintenabilité du projet.
+La CI GitHub lance ces contrôles à chaque pull request, avec la vérification des migrations, `npm audit`, gitleaks et CodeQL.
 
-- **Documentation API (Swagger)** : Accessible via `/api/docs` sur le serveur backend. Permet de tester les endpoints en temps réel.
-- **Guide Utilisateur & Admin** : [Consulter le guide](./docs/guide/user_guide.md)
-- **Conditions Générales d'Utilisation (CGU)** : [Consulter les CGU](./docs/cgu/cgu_v1.md)
-- **Spécifications Techniques** : [SPECS.md](./SPECS.md)
-- **Feuille de Route** : [ROADMAP.md](./ROADMAP.md)
+## Documentation
 
-*Note: Pour une documentation web enrichie, nous recommandons le déploiement du dossier `/docs` avec Docusaurus.*
+- Site public, servi par l'API : [accueil](./backend/public/index.html), [guide](./backend/public/legal/guide.html), [FAQ](./backend/public/legal/faq.html), [CGU](./backend/public/legal/cgu.html), [confidentialité](./backend/public/legal/confidentialite.html), [suppression du compte](./backend/public/legal/suppression-compte.html).
+- Exploitation : [base de données](./docs/operations/base-de-donnees.md), [stockage](./docs/operations/stockage.md), [notifications](./docs/operations/notifications.md).
+- Pilote : [guide des testeurs](./docs/testing/guide-testeurs.md), [tests sur téléphone](./docs/guide/physical_device_testing.md).
+- Évolution : [inventaire de l'étape 3](./docs/evolution/etape-3-inventaire.md).
+- Documentation de l'API (Swagger) : `/api/docs` sur le serveur.
 
-## 🔒 Sécurité
+## Contribution et sécurité
 
-- Authentification par numéro de téléphone + OTP
-- PIN personnel pour les actions sensibles
-- Transactions tracées et historisées (immuables)
-- Validation des paiements uniquement côté serveur
-- Données chiffrées en transit (HTTPS)
+Le mode opératoire (branches `develop` et `main`, commits, revues, versions) est décrit dans [CONTRIBUTING.md](./CONTRIBUTING.md). Les failles se signalent en privé selon [SECURITY.md](./SECURITY.md).
 
-## 📜 Conditions d'Utilisation
+## Contact
 
-Likelemba agit en tant que **facilitateur technologique** et non comme une institution financière. Les fonds sont détenus et transférés par des Émetteurs de Monnaie Électronique (EME) agréés par la Banque Centrale du Congo.
-
-Vous pouvez consulter la version complète des [CGU ici](./docs/cgu/cgu_v1.md).
-
-## 🤝 Contribution
-
-Le mode opératoire (branches `main` / `develop`, commits, revues, versions, releases et hotfix) est décrit dans [CONTRIBUTING.md](./CONTRIBUTING.md). Les failles de sécurité se signalent en privé selon [SECURITY.md](./SECURITY.md). Les évolutions sont consignées dans [CHANGELOG.md](./CHANGELOG.md).
-
-## 📞 Contact
-
-Pour toute question concernant le projet Likelemba, veuillez nous contacter.
-
----
-
-**Likelemba** - *La confiance au cœur de vos tontines* 🌍
+likelemba.rdc@gmail.com
