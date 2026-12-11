@@ -509,104 +509,93 @@ class TontineSettingsSheet extends ConsumerWidget {
 
   @override
   Widget build(BuildContext context, WidgetRef ref) {
-    return Container(
-      padding: const EdgeInsets.symmetric(vertical: 24),
+    final status = tontine['status'] as String?;
+    // Mêmes règles que l'API : on ne rejoint, ne supprime ni n'invite
+    // qu'avant le démarrage ; on ne quitte pas une tontine terminée.
+    final pending = status == 'PENDING';
+    final completed = status == 'COMPLETED';
+    final code = (tontine['invite_code'] as String?) ?? '';
+    final error = Theme.of(context).colorScheme.error;
+    return SafeArea(
       child: SingleChildScrollView(
+        padding: const EdgeInsets.only(bottom: 16),
         child: Column(
           mainAxisSize: MainAxisSize.min,
           children: [
-            Text(
-              'Paramètres de la tontine',
-              style: Theme.of(context).textTheme.titleLarge,
-            ),
+            Text('Réglages de la tontine', style: Theme.of(context).textTheme.titleLarge),
             const SizedBox(height: 16),
-            if (tontine['invite_code'] != null) ...[
-              Center(
-                child: QrImageView(
-                  data: tontine['invite_code'],
-                  version: QrVersions.auto,
-                  size: 150.0,
-                  backgroundColor: Colors.white,
-                ),
+            if (pending && code.isNotEmpty) ...[
+              Container(
+                padding: const EdgeInsets.all(12),
+                decoration: BoxDecoration(color: Colors.white, borderRadius: BorderRadius.circular(16)),
+                child: QrImageView(data: code, version: QrVersions.auto, size: 150.0, backgroundColor: Colors.white),
               ),
               const SizedBox(height: 8),
-              Text(
-                'Code : ${tontine['invite_code']}',
-                style: const TextStyle(fontWeight: FontWeight.bold, fontSize: 18),
-              ),
-              const SizedBox(height: 16),
-            ],
-            ListTile(
-              leading: const Icon(Icons.share),
-              title: const Text('Inviter un membre'),
-              subtitle: Text('Code: ${tontine['invite_code'] ?? tontine['id']}'),
-              onTap: () {
-                final code = tontine['invite_code'] ?? tontine['id'];
-                Share.share(
-                  'Rejoins ma tontine "${tontine['name']}" sur Likelemba !\n\n'
-                  'Code d\'invitation : $code\n\n'
-                  'Si tu as déjà l\'application, utilise ce code pour rejoindre le groupe. '
-                  'Sinon, découvre Likelemba ici : ${SiteLinks.pilot}'
-                );
-              },
-              trailing: IconButton(
-                icon: const Icon(Icons.copy),
-                onPressed: () {
-                  final code = tontine['invite_code'] ?? tontine['id'];
-                  Clipboard.setData(ClipboardData(text: code));
-                  ScaffoldMessenger.of(context).showSnackBar(
-                    const SnackBar(content: Text('Code copié dans le presse-papier !'))
+              SelectableText(code, style: Theme.of(context).textTheme.titleLarge?.copyWith(letterSpacing: 2)),
+              const SizedBox(height: 8),
+              ListTile(
+                leading: const Icon(Icons.share),
+                title: const Text('Inviter un membre'),
+                subtitle: const Text('Partager le code par message'),
+                onTap: () {
+                  Share.share(
+                    'Rejoins ma tontine "${tontine['name']}" sur Likelemba !\n\n'
+                    'Code d\'invitation : $code\n\n'
+                    'Si tu as déjà l\'application, utilise ce code pour rejoindre le groupe. '
+                    'Sinon, découvre Likelemba ici : ${SiteLinks.pilot}',
                   );
                 },
+                trailing: IconButton(
+                  tooltip: 'Copier le code',
+                  icon: const Icon(Icons.copy),
+                  onPressed: () {
+                    Clipboard.setData(ClipboardData(text: code));
+                    ScaffoldMessenger.of(context).showSnackBar(const SnackBar(content: Text('Code copié')));
+                  },
+                ),
               ),
-            ),
+            ] else
+              ListTile(
+                leading: const Icon(Icons.lock_outline),
+                title: Text(completed ? 'Tontine terminée' : 'Inscriptions closes'),
+                subtitle: Text(completed
+                    ? 'Chaque membre a reçu son tour. L’historique reste consultable.'
+                    : 'On ne rejoint plus une tontine une fois les tours lancés.'),
+              ),
             if (isCreator) ...[
               ListTile(
-                leading: const Icon(Icons.edit),
+                leading: const Icon(Icons.edit_outlined),
                 title: const Text('Modifier les informations'),
                 onTap: () {
                   Navigator.pop(context);
-                  showDialog(
-                    context: context,
-                    builder: (context) => EditTontineDialog(tontine: tontine),
-                  );
+                  showDialog(context: context, builder: (context) => EditTontineDialog(tontine: tontine));
                 },
               ),
-              ListTile(
-                leading: const Icon(Icons.qr_code_2),
-                title: const Text('Régénérer le code d\'invitation'),
-                subtitle: const Text('Invalide immédiatement l\'ancien code/lien', style: TextStyle(fontSize: 12)),
-                onTap: () {
-                  Navigator.pop(context);
-                  _showRegenerateInviteDialog(context, ref, tontine);
-                },
-              ),
-              ListTile(
-                leading: Icon(Icons.person_remove, color: Theme.of(context).colorScheme.error),
-                title: Text('Gérer les membres', style: TextStyle(color: Theme.of(context).colorScheme.error)),
-                onTap: () {
-                   Navigator.pop(context);
-                   ScaffoldMessenger.of(context).showSnackBar(const SnackBar(content: Text('Pour retirer un membre, utilisez le bouton de retrait dans la liste des membres.')));
-                },
-              ),
-              const Divider(),
-              ListTile(
-                leading: Icon(Icons.close, color: tontine['status'] == 'ACTIVE' ? Theme.of(context).colorScheme.onSurfaceVariant : Theme.of(context).colorScheme.error),
-                title: Text('Supprimer la tontine', style: TextStyle(color: tontine['status'] == 'ACTIVE' ? Theme.of(context).colorScheme.onSurfaceVariant : Theme.of(context).colorScheme.error)),
-                onTap: () {
-                  if (tontine['status'] == 'ACTIVE') {
-                     Navigator.pop(context);
-                     ScaffoldMessenger.of(context).showSnackBar(const SnackBar(content: Text('Une tontine en cours ne peut pas être supprimée.')));
-                  } else {
+              if (pending) ...[
+                ListTile(
+                  leading: const Icon(Icons.qr_code_2),
+                  title: const Text('Régénérer le code d’invitation'),
+                  subtitle: const Text('L’ancien code cesse aussitôt de fonctionner'),
+                  onTap: () {
+                    Navigator.pop(context);
+                    _showRegenerateInviteDialog(context, ref, tontine);
+                  },
+                ),
+                const Divider(),
+                ListTile(
+                  leading: Icon(Icons.delete_outline, color: error),
+                  title: Text('Supprimer la tontine', style: TextStyle(color: error)),
+                  onTap: () {
                     Navigator.pop(context);
                     _showDeleteDialog(context, ref, tontine);
-                  }
-                },
-              ),
-            ] else ...[
+                  },
+                ),
+              ],
+            ] else if (!completed) ...[
+              const Divider(),
               ListTile(
-                leading: Icon(Icons.exit_to_app, color: Theme.of(context).colorScheme.error),
-                title: Text('Quitter la tontine', style: TextStyle(color: Theme.of(context).colorScheme.error)),
+                leading: Icon(Icons.exit_to_app, color: error),
+                title: Text('Quitter la tontine', style: TextStyle(color: error)),
                 onTap: () {
                   Navigator.pop(context);
                   _showLeaveTontineDialog(context, ref, tontine);
@@ -748,60 +737,150 @@ class EditTontineDialog extends ConsumerStatefulWidget {
 class _EditTontineDialogState extends ConsumerState<EditTontineDialog> {
   late TextEditingController _nameController;
   late TextEditingController _descriptionController;
+  late TextEditingController _amountController;
+  late String _frequency;
+  late int _graceDays;
+  String? _amountError;
   bool _isLoading = false;
+
+  /// Avant le démarrage, l'API accepte aussi de corriger le montant, la
+  /// fréquence et le délai de grâce ; ensuite, seulement le nom et la description.
+  bool get _pending => widget.tontine['status'] == 'PENDING';
+  String get _currency => (widget.tontine['currency'] as String?) ?? 'EUR';
 
   @override
   void initState() {
     super.initState();
     _nameController = TextEditingController(text: widget.tontine['name']);
     _descriptionController = TextEditingController(text: widget.tontine['description'] ?? '');
+    // « 50.00 » renvoyé par l'API devient « 50 » (ou « 12,50 ») : sinon les
+    // centimes vides seraient refusés pour le franc congolais.
+    final amount = double.tryParse('${widget.tontine['amount_per_member'] ?? ''}');
+    _amountController = TextEditingController(
+      text: amount == null
+          ? ''
+          : amount == amount.roundToDouble()
+              ? amount.toInt().toString()
+              : amount.toStringAsFixed(2).replaceAll('.', ','),
+    );
+    _frequency = (widget.tontine['frequency'] as String?) ?? 'MONTHLY';
+    _graceDays = ((widget.tontine['grace_days'] as num?) ?? maxGraceDays).toInt();
+  }
+
+  @override
+  void dispose() {
+    _nameController.dispose();
+    _descriptionController.dispose();
+    _amountController.dispose();
+    super.dispose();
+  }
+
+  Future<void> _save() async {
+    final data = <String, dynamic>{
+      'name': _nameController.text.trim(),
+      'description': _descriptionController.text.trim(),
+    };
+    if (_pending) {
+      final error = validateContribution(_amountController.text, _currency);
+      setState(() => _amountError = error);
+      if (error != null) return;
+      data['amount_per_member'] = parseContribution(_amountController.text);
+      data['frequency'] = _frequency;
+      data['grace_days'] = _graceDays;
+    }
+    setState(() => _isLoading = true);
+    try {
+      await ref.read(apiServiceProvider).updateTontine(widget.tontine['id'], data);
+      if (mounted) {
+        final messenger = ScaffoldMessenger.of(context);
+        Navigator.pop(context);
+        ref.invalidate(tontineDetailsProvider(widget.tontine['id']));
+        ref.invalidate(userTontinesProvider);
+        messenger.showSnackBar(const SnackBar(content: Text('Tontine mise à jour')));
+      }
+    } catch (e) {
+      if (mounted) {
+        ScaffoldMessenger.of(context).showSnackBar(
+          SnackBar(content: Text(apiErrorMessage(e, fallback: 'Impossible de mettre à jour la tontine.'))),
+        );
+      }
+    } finally {
+      if (mounted) setState(() => _isLoading = false);
+    }
   }
 
   @override
   Widget build(BuildContext context) {
     return AlertDialog(
       title: const Text('Modifier la tontine'),
-      content: Column(
-        mainAxisSize: MainAxisSize.min,
-        children: [
-          TextField(
-            controller: _nameController,
-            decoration: const InputDecoration(labelText: 'Nom'),
-          ),
-          TextField(
-            controller: _descriptionController,
-            decoration: const InputDecoration(labelText: 'Description'),
-            maxLines: 3,
-          ),
-        ],
+      content: SingleChildScrollView(
+        child: Column(
+          mainAxisSize: MainAxisSize.min,
+          children: [
+            TextField(
+              controller: _nameController,
+              decoration: const InputDecoration(labelText: 'Nom'),
+            ),
+            const SizedBox(height: 12),
+            TextField(
+              controller: _descriptionController,
+              decoration: const InputDecoration(labelText: 'Description'),
+              maxLines: 3,
+              minLines: 1,
+            ),
+            if (_pending) ...[
+              const SizedBox(height: 12),
+              TextField(
+                controller: _amountController,
+                keyboardType: const TextInputType.numberWithOptions(decimal: true),
+                decoration: InputDecoration(
+                  labelText: 'Cotisation par membre',
+                  suffixText: currencySymbol(_currency),
+                  errorText: _amountError,
+                ),
+                onChanged: (_) {
+                  if (_amountError != null) setState(() => _amountError = null);
+                },
+              ),
+              const SizedBox(height: 12),
+              DropdownButtonFormField<String>(
+                initialValue: _frequency,
+                decoration: const InputDecoration(labelText: 'Fréquence'),
+                items: [
+                  for (final f in const ['DAILY', 'WEEKLY', 'MONTHLY'])
+                    DropdownMenuItem(value: f, child: Text(frequencyLabel(f))),
+                ],
+                onChanged: (v) => setState(() => _frequency = v ?? _frequency),
+              ),
+              const SizedBox(height: 12),
+              DropdownButtonFormField<int>(
+                initialValue: _graceDays,
+                decoration: const InputDecoration(labelText: 'Délai de grâce'),
+                items: [
+                  for (var d = 0; d <= maxGraceDays; d++)
+                    DropdownMenuItem(value: d, child: Text(graceDaysLabel(d))),
+                ],
+                onChanged: (v) => setState(() => _graceDays = v ?? _graceDays),
+              ),
+            ] else ...[
+              const SizedBox(height: 12),
+              Text(
+                'Le montant, la devise et le rythme sont figés depuis le démarrage.',
+                style: Theme.of(context).textTheme.bodySmall?.copyWith(
+                      color: Theme.of(context).colorScheme.onSurfaceVariant,
+                    ),
+              ),
+            ],
+          ],
+        ),
       ),
       actions: [
         TextButton(onPressed: () => Navigator.pop(context), child: const Text('Annuler')),
         ElevatedButton(
-          onPressed: _isLoading ? null : () async {
-            setState(() => _isLoading = true);
-            try {
-              await ref.read(apiServiceProvider).updateTontine(widget.tontine['id'], {
-                'name': _nameController.text,
-                'description': _descriptionController.text,
-              });
-              if (context.mounted) {
-                final messenger = ScaffoldMessenger.of(context);
-                Navigator.pop(context);
-                ref.invalidate(tontineDetailsProvider(widget.tontine['id']));
-                messenger.showSnackBar(const SnackBar(content: Text('Tontine mise à jour')));
-              }
-            } catch (e) {
-              if (context.mounted) {
-                ScaffoldMessenger.of(context).showSnackBar(
-                  SnackBar(content: Text(apiErrorMessage(e, fallback: 'Impossible de mettre à jour la tontine.'))),
-                );
-              }
-            } finally {
-              if (mounted) setState(() => _isLoading = false);
-            }
-          },
-          child: _isLoading ? const SizedBox(width: 20, height: 20, child: CircularProgressIndicator(strokeWidth: 2)) : const Text('Enregistrer'),
+          onPressed: _isLoading ? null : _save,
+          child: _isLoading
+              ? const SizedBox(width: 20, height: 20, child: CircularProgressIndicator(strokeWidth: 2))
+              : const Text('Enregistrer'),
         ),
       ],
     );
