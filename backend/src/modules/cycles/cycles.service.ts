@@ -25,6 +25,7 @@ import { Transaction } from '../../common/entities/transaction.entity';
 import { AuthService } from '../auth/auth.service';
 import { Cron, CronExpression } from '@nestjs/schedule';
 import { computeSchedule, localDate } from './schedule';
+import { upcomingOrder } from './rotation';
 import { ActivityService } from '../activity/activity.service';
 import { ActivityType } from '../../common/entities/activity-event.entity';
 
@@ -302,9 +303,8 @@ export class CyclesService implements OnModuleInit {
       // puisse prédire ni influencer l'ordre de passage.
       return candidates[randomInt(candidates.length)];
     }
-    const nonAdmin = candidates.filter((m) => m.role !== MembershipRole.ADMIN);
-    const pool = nonAdmin.length > 0 ? nonAdmin : candidates;
-    return pool[0];
+    // Même règle que l'ordre de passage affiché aux membres.
+    return upcomingOrder(candidates)[0];
   }
 
   async deleteByTontine(tontineId: string): Promise<void> {

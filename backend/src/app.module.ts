@@ -18,6 +18,8 @@ import { PaymentsModule } from './modules/payments/payments.module';
 import { NotificationsModule } from './modules/notifications/notifications.module';
 import { ActivityModule } from './modules/activity/activity.module';
 import { StorageModule } from './modules/storage/storage.module';
+import { ReliabilityModule } from './modules/reliability/reliability.service';
+import { SwapsModule } from './modules/swaps/swaps.module';
 import { DeclarationsModule } from './modules/declarations/declarations.module';
 
 /**
@@ -55,8 +57,10 @@ const paymentModules = () =>
     TontinesModule,
     CyclesModule,
     StorageModule,
+    ReliabilityModule,
     ActivityModule,
     DeclarationsModule,
+    SwapsModule,
     ...paymentModules(),
   ],
   controllers: [AppController],

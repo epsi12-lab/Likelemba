@@ -11,6 +11,7 @@ import { ActivityModule } from '../activity/activity.module';
 import { Declaration } from '../../common/entities/declaration.entity';
 import { ActivityEvent } from '../../common/entities/activity-event.entity';
 import { DeclarationProof } from '../../common/entities/declaration-proof.entity';
+import { TurnSwap } from '../../common/entities/turn-swap.entity';
 
 @Module({
   imports: [
@@ -22,6 +23,7 @@ import { DeclarationProof } from '../../common/entities/declaration-proof.entity
       Declaration,
       ActivityEvent,
       DeclarationProof,
+      TurnSwap,
     ]),
     CyclesModule,
     ActivityModule,

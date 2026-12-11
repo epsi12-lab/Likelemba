@@ -11,6 +11,7 @@ import {
 } from '../storage/file-storage';
 import { ImageService } from '../storage/image.service';
 import { UpdateProfileDto } from './dto/update-profile.dto';
+import { ReliabilityService } from '../reliability/reliability.service';
 
 const avatarPath = (userId: string, key: string) =>
   `users/${userId}/${key}.webp`;
@@ -26,7 +27,17 @@ export class UsersService {
     private membershipRepository: Repository<Membership>,
     @Inject(FILE_STORAGE) private storage: FileStorage,
     private images: ImageService,
+    private reliability: ReliabilityService,
   ) {}
+
+  /** Profil de l'utilisateur connecté, avec sa ponctualité. */
+  async me(id: string) {
+    const [user, reliability] = await Promise.all([
+      this.findOne(id),
+      this.reliability.forUser(id),
+    ]);
+    return { ...user, reliability };
+  }
 
   async findOne(id: string): Promise<User> {
     const user = await this.userRepository.findOne({ where: { id } });
