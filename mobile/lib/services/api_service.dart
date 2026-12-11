@@ -454,6 +454,38 @@ class ApiService {
     }
   }
 
+  // ==================== NOTIFICATIONS ====================
+
+  Future<Map<String, dynamic>> getNotifications({int limit = 50, String? before}) async {
+    final response = await _dio.get('/notifications', queryParameters: {
+      'limit': limit,
+      if (before != null) 'before': before,
+    });
+    return Map<String, dynamic>.from(response.data as Map);
+  }
+
+  Future<int> getUnreadNotificationCount() async {
+    final response = await _dio.get('/notifications/unread-count');
+    return ((response.data as Map)['unread'] as num?)?.toInt() ?? 0;
+  }
+
+  Future<void> markNotificationRead(String id) => _dio.post('/notifications/$id/read');
+
+  Future<void> markAllNotificationsRead() => _dio.post('/notifications/read-all');
+
+  Future<Map<String, dynamic>> getNotificationSettings() async {
+    final response = await _dio.get('/notifications/settings');
+    return Map<String, dynamic>.from(response.data as Map);
+  }
+
+  Future<Map<String, dynamic>> updateNotificationSettings({bool? pushReminders, bool? pushActivity}) async {
+    final response = await _dio.patch('/notifications/settings', data: {
+      if (pushReminders != null) 'push_reminders': pushReminders,
+      if (pushActivity != null) 'push_activity': pushActivity,
+    });
+    return Map<String, dynamic>.from(response.data as Map);
+  }
+
   // ==================== ÉCHANGES DE TOURS ====================
 
   Future<List<dynamic>> getSwaps(String tontineId) async {

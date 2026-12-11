@@ -12,6 +12,7 @@ import '../../utils/dates.dart';
 import '../../utils/declarations.dart';
 import '../../utils/pin_validator.dart';
 import '../../widgets/member_avatar.dart';
+import '../notifications/notifications_screen.dart';
 import '../../utils/reliability.dart';
 
 class ProfileScreen extends ConsumerWidget {
@@ -748,46 +749,6 @@ class _ChangePinDialogState extends ConsumerState<ChangePinDialog> {
             }
           },
           child: _isLoading ? const SizedBox(width: 20, height: 20, child: CircularProgressIndicator(strokeWidth: 2)) : const Text('Changer'),
-        ),
-      ],
-    );
-  }
-}
-
-class NotificationSettingsDialog extends StatefulWidget {
-  const NotificationSettingsDialog({super.key});
-
-  @override
-  State<NotificationSettingsDialog> createState() => _NotificationSettingsDialogState();
-}
-
-class _NotificationSettingsDialogState extends State<NotificationSettingsDialog> {
-  bool _smsEnabled = true;
-  bool _pushEnabled = true;
-
-  @override
-  Widget build(BuildContext context) {
-    return AlertDialog(
-      title: const Text('Paramètres de notifications'),
-      content: Column(
-        mainAxisSize: MainAxisSize.min,
-        children: [
-          SwitchListTile(
-            title: const Text('SMS'),
-            value: _smsEnabled,
-            onChanged: (val) => setState(() => _smsEnabled = val),
-          ),
-          SwitchListTile(
-            title: const Text('Push Notifications'),
-            value: _pushEnabled,
-            onChanged: (val) => setState(() => _pushEnabled = val),
-          ),
-        ],
-      ),
-      actions: [
-        TextButton(
-          onPressed: () => Navigator.pop(context),
-          child: const Text('Fermer'),
         ),
       ],
     );

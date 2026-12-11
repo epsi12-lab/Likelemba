@@ -9,6 +9,8 @@ import { DeclarationComment } from '../common/entities/declaration-comment.entit
 import { ActivityEvent } from '../common/entities/activity-event.entity';
 import { DeclarationProof } from '../common/entities/declaration-proof.entity';
 import { TurnSwap } from '../common/entities/turn-swap.entity';
+import { Notification } from '../common/entities/notification.entity';
+import { DeviceToken } from '../common/entities/device-token.entity';
 
 export const ENTITIES = [
   User,
@@ -21,6 +23,8 @@ export const ENTITIES = [
   ActivityEvent,
   DeclarationProof,
   TurnSwap,
+  Notification,
+  DeviceToken,
 ];
 const MIGRATIONS = [__dirname + '/../migrations/*.{ts,js}'];
 

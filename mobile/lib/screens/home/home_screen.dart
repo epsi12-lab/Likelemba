@@ -9,6 +9,7 @@ import '../../utils/api_error.dart';
 import '../../utils/currency.dart';
 import '../../utils/reliability.dart';
 import '../tontine/to_review_screen.dart';
+import '../notifications/notifications_screen.dart';
 import '../profile/profile_screen.dart' show DeclarationHistoryScreen;
 
 class HomeScreen extends ConsumerWidget {
@@ -27,15 +28,7 @@ class HomeScreen extends ConsumerWidget {
         ),
         title: const Text('Likelemba'),
         actions: [
-          IconButton(
-            icon: const Icon(Icons.notifications_outlined),
-            onPressed: () {
-              Navigator.push(
-                context,
-                MaterialPageRoute(builder: (context) => const NotificationsScreen()),
-              );
-            },
-          ),
+          const NotificationBell(),
         ],
       ),
       body: RefreshIndicator(
@@ -43,6 +36,7 @@ class HomeScreen extends ConsumerWidget {
           ref.invalidate(userProfileProvider);
           ref.invalidate(userTontinesProvider);
           ref.invalidate(toReviewProvider);
+          ref.invalidate(unreadNotificationsProvider);
         },
         child: SingleChildScrollView(
           physics: const AlwaysScrollableScrollPhysics(),
@@ -475,62 +469,6 @@ class QRScannerScreen extends StatelessWidget {
           }
         },
       ),
-    );
-  }
-}
-
-class NotificationsScreen extends StatelessWidget {
-  const NotificationsScreen({super.key});
-
-  @override
-  Widget build(BuildContext context) {
-    final notifications = [];
-
-    return Scaffold(
-      appBar: AppBar(title: const Text('Notifications')),
-      body: notifications.isEmpty
-          ? const Center(child: Text('Aucune notification'))
-          : ListView.builder(
-              itemCount: notifications.length,
-              itemBuilder: (context, index) {
-                final notif = notifications[index];
-                return ListTile(
-                  leading: CircleAvatar(
-                    backgroundColor: (notif['isRead'] as bool)
-                        ? Colors.grey.shade200
-                        : Theme.of(context).colorScheme.primaryContainer,
-                    child: Icon(
-                      Icons.notifications,
-                      color: (notif['isRead'] as bool)
-                          ? Colors.grey
-                          : Theme.of(context).colorScheme.primary,
-                    ),
-                  ),
-                  title: Text(
-                    notif['title'] as String,
-                    style: TextStyle(
-                      fontWeight: (notif['isRead'] as bool)
-                          ? FontWeight.normal
-                          : FontWeight.bold,
-                    ),
-                  ),
-                  subtitle: Column(
-                    crossAxisAlignment: CrossAxisAlignment.start,
-                    children: [
-                      Text(notif['body'] as String),
-                      const SizedBox(height: 4),
-                      Text(
-                        notif['time'] as String,
-                        style: Theme.of(context).textTheme.bodySmall,
-                      ),
-                    ],
-                  ),
-                  onTap: () {
-                    // Marquer comme lu
-                  },
-                );
-              },
-            ),
     );
   }
 }

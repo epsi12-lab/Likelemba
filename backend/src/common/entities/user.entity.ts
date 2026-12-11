@@ -33,6 +33,13 @@ export class User {
   @Column({ type: 'uuid', nullable: true })
   avatar_key: string | null;
 
+  /** Préférences d'envoi push ; le centre de notifications reste complet. */
+  @Column({ default: true })
+  push_reminders: boolean;
+
+  @Column({ default: true })
+  push_activity: boolean;
+
   @Column({ default: 0, select: false })
   pin_attempts: number;
 
