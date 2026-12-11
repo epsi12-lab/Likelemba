@@ -78,6 +78,7 @@ Catégories : Ajouté, Modifié, Obsolète, Retiré, Corrigé, Sécurité.
 
 ### Corrigé
 
+- Sécurité : versions corrigées de `brace-expansion`, `glob` et `minimatch` (dépendances indirectes de TypeORM, Jest et Nest CLI), dont une alerte de gravité élevée ; `glob` et `minimatch` sont imposés par `overrides` tant que TypeORM 0.3 en réclame une version vulnérable.
 - Push : l'inscription de l'appareil échouait (« API disabled ») ; activation de l'inscription par identifiant d'installation Firebase sur Android et iOS, et envoi par le champ `fids` côté API.
 - App iOS : textes d'autorisation de la galerie et de l'appareil photo, sans lesquels l'app se fermait à l'ouverture de la galerie.
 - Application mobile : 30 remarques de `flutter analyze` corrigées (résultats ignorés, contexte utilisé après un appel asynchrone, API dépréciées) ; test par défaut cassé remplacé par 17 tests unitaires.
