@@ -10,6 +10,7 @@ import '../../services/api_service.dart';
 import '../../utils/api_error.dart';
 import '../../utils/currency.dart';
 import 'cycle_board.dart';
+import '../../widgets/member_avatar.dart';
 
 class TontineDetailScreen extends ConsumerWidget {
   final String tontineId;
@@ -313,7 +314,6 @@ class TontineDetailScreen extends ConsumerWidget {
     final position = membership['position'] ?? 0;
     final role = membership['role'] as String;
     final isActive = membership['is_active'] ?? true;
-    final photoUrl = user?['profile_photo_url'] as String?;
     final isBeneficiary = activeCycle != null && activeCycle['beneficiary']?['id'] == membership['user_id'];
 
     String statusLabel;
@@ -335,22 +335,12 @@ class TontineDetailScreen extends ConsumerWidget {
     return Card(
       margin: const EdgeInsets.only(bottom: 8),
       child: ListTile(
-        leading: CircleAvatar(
-          backgroundColor: role == 'ADMIN'
-              ? Colors.amber.shade100
-              : Theme.of(context).colorScheme.primaryContainer,
-          backgroundImage: photoUrl != null ? NetworkImage(photoUrl) : null,
-          child: photoUrl == null
-              ? Text(
-                  '$position',
-                  style: TextStyle(
-                    color: role == 'ADMIN'
-                        ? Colors.amber.shade800
-                        : Theme.of(context).colorScheme.primary,
-                    fontWeight: FontWeight.bold,
-                  ),
-                )
-              : null,
+        leading: MemberAvatar(
+          userId: user?['id'] as String?,
+          name: name.toString(),
+          avatarKey: user?['avatar_key'] as String?,
+          backgroundColor: role == 'ADMIN' ? Colors.amber.shade100 : null,
+          foregroundColor: role == 'ADMIN' ? Colors.amber.shade800 : null,
         ),
         title: Row(
           children: [

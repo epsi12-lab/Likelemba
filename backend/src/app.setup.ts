@@ -1,5 +1,6 @@
 import { INestApplication, ValidationPipe } from '@nestjs/common';
 import helmet from 'helmet';
+import { StorageUnavailableFilter } from './modules/storage/storage-unavailable.filter';
 
 /**
  * Réglages communs à l'application réelle et aux tests de bout en bout, pour
@@ -21,4 +22,6 @@ export function configureApp(app: INestApplication): void {
       transform: true,
     }),
   );
+
+  app.useGlobalFilters(new StorageUnavailableFilter());
 }

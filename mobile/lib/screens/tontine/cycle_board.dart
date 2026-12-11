@@ -1,5 +1,8 @@
+import 'dart:typed_data';
+
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
+import 'package:image_picker/image_picker.dart';
 
 import '../../providers/tontine_provider.dart';
 import '../../providers/user_provider.dart';
@@ -78,6 +81,70 @@ Future<bool> _confirm(BuildContext context, {required String title, required Str
     ),
   );
   return ok ?? false;
+}
+
+/// Nombre de preuves par déclaration, identique à l'API.
+const maxProofs = 3;
+
+/// Photo choisie sur le téléphone, avant envoi.
+class PickedProof {
+  const PickedProof(this.bytes, this.name);
+  final Uint8List bytes;
+  final String name;
+}
+
+/// Propose galerie ou appareil photo, puis réduit l'image sur le téléphone
+/// (l'API la convertit et retire ses métadonnées). Null si annulé.
+Future<PickedProof?> pickProofImage(BuildContext context) async {
+  final source = await showModalBottomSheet<ImageSource>(
+    context: context,
+    builder: (sheetContext) => SafeArea(
+      child: Column(
+        mainAxisSize: MainAxisSize.min,
+        children: [
+          ListTile(
+            leading: const Icon(Icons.photo_library_outlined),
+            title: const Text('Capture ou photo de la galerie'),
+            onTap: () => Navigator.pop(sheetContext, ImageSource.gallery),
+          ),
+          ListTile(
+            leading: const Icon(Icons.photo_camera_outlined),
+            title: const Text('Photographier un reçu'),
+            onTap: () => Navigator.pop(sheetContext, ImageSource.camera),
+          ),
+        ],
+      ),
+    ),
+  );
+  if (source == null) return null;
+  final image = await ImagePicker().pickImage(source: source, maxWidth: 2000, maxHeight: 2000, imageQuality: 85);
+  if (image == null) return null;
+  return PickedProof(await image.readAsBytes(), image.name);
+}
+
+/// Affiche une preuve en plein écran, avec zoom.
+void showProofViewer(BuildContext context, String url) {
+  Navigator.of(context).push(MaterialPageRoute(
+    fullscreenDialog: true,
+    builder: (_) => Scaffold(
+      backgroundColor: Colors.black,
+      appBar: AppBar(backgroundColor: Colors.black, foregroundColor: Colors.white, title: const Text('Preuve')),
+      body: Center(
+        child: InteractiveViewer(
+          maxScale: 5,
+          child: Image.network(
+            url,
+            loadingBuilder: (context, child, progress) =>
+                progress == null ? child : const CircularProgressIndicator(color: Colors.white),
+            errorBuilder: (context, error, stack) => const Text(
+              'Lien expiré : fermez et rouvrez la déclaration.',
+              style: TextStyle(color: Colors.white),
+            ),
+          ),
+        ),
+      ),
+    ),
+  ));
 }
 
 // ---------------------------------------------------------------------------
@@ -276,6 +343,7 @@ class _ContributorTile extends StatelessWidget {
     final style = declarationStatusStyle(declaration?['status'] as String?);
     final name = '${contributor['full_name'] ?? 'Membre'}${isMe ? ' (vous)' : ''}';
     final byBeneficiary = contributor['validator'] == 'BENEFICIARY';
+    final proofs = (declaration?['proof_count'] as num?)?.toInt() ?? 0;
     return ListTile(
       contentPadding: EdgeInsets.zero,
       onTap: onTap,
@@ -285,7 +353,18 @@ class _ContributorTile extends StatelessWidget {
         byBeneficiary ? '${style.label} · validé par le bénéficiaire' : style.label,
         style: TextStyle(color: style.color),
       ),
-      trailing: onTap == null ? null : const Icon(Icons.chevron_right),
+      trailing: onTap == null
+          ? null
+          : Row(
+              mainAxisSize: MainAxisSize.min,
+              children: [
+                if (proofs > 0) ...[
+                  Icon(Icons.attach_file, size: 16, semanticLabel: '$proofs preuve(s)'),
+                  Text('$proofs'),
+                ],
+                const Icon(Icons.chevron_right),
+              ],
+            ),
     );
   }
 }
@@ -407,7 +486,16 @@ class _DeclareSheetState extends ConsumerState<DeclareSheet> {
   late final TextEditingController _note;
   late String _method;
   late DateTime _paidOn;
+  final List<PickedProof> _picked = [];
   bool _saving = false;
+
+  int get _remainingProofs =>
+      maxProofs - ((widget.existing?['proof_count'] as num?)?.toInt() ?? 0) - _picked.length;
+
+  Future<void> _addProof() async {
+    final picked = await pickProofImage(context);
+    if (picked != null && mounted) setState(() => _picked.add(picked));
+  }
 
   @override
   void initState() {
@@ -443,15 +531,18 @@ class _DeclareSheetState extends ConsumerState<DeclareSheet> {
     setState(() => _saving = true);
     final api = ref.read(apiServiceProvider);
     try {
+      final String declarationId;
       if (widget.existing == null) {
-        await api.declarePayment(
+        final created = await api.declarePayment(
           cycleId: widget.cycleId,
           method: _method,
           paidOn: isoDate(_paidOn),
           reference: _reference.text.trim(),
           note: _note.text.trim(),
         );
+        declarationId = created['id'] as String;
       } else {
+        declarationId = widget.existing!['id'] as String;
         await api.updateDeclaration(
           widget.existing!['id'] as String,
           method: _method,
@@ -460,12 +551,26 @@ class _DeclareSheetState extends ConsumerState<DeclareSheet> {
           note: _note.text.trim(),
         );
       }
+      // La déclaration est enregistrée ; une photo qui échoue pourra être
+      // ajoutée ensuite depuis la fiche de la déclaration.
+      var failed = 0;
+      for (final proof in _picked) {
+        try {
+          await api.uploadProof(declarationId, proof.bytes, filename: proof.name);
+        } catch (_) {
+          failed++;
+        }
+      }
       if (!mounted) return;
       final messenger = ScaffoldMessenger.of(context);
       refreshCycle(ref, cycleId: widget.cycleId, tontineId: widget.tontineId);
       Navigator.pop(context);
       messenger.showSnackBar(SnackBar(
-        content: Text(widget.existing == null ? 'Versement déclaré. Il sera vérifié avant validation.' : 'Déclaration mise à jour.'),
+        content: Text(failed > 0
+            ? 'Déclaration enregistrée, mais $failed photo(s) n’ont pas pu être envoyées. Ajoutez-les depuis la déclaration.'
+            : widget.existing == null
+                ? 'Versement déclaré. Il sera vérifié avant validation.'
+                : 'Déclaration mise à jour.'),
       ));
       return;
     } catch (e) {
@@ -538,6 +643,27 @@ class _DeclareSheetState extends ConsumerState<DeclareSheet> {
                 decoration: const InputDecoration(labelText: 'Message (facultatif)', prefixIcon: Icon(Icons.notes)),
               ),
               const SizedBox(height: 8),
+              Text('Preuves (facultatif)', style: theme.textTheme.titleSmall),
+              const SizedBox(height: 4),
+              Text(
+                'Capture Mobile Money, reçu de virement… Visibles par les membres de la tontine.',
+                style: theme.textTheme.bodySmall,
+              ),
+              const SizedBox(height: 8),
+              Wrap(
+                spacing: 8,
+                runSpacing: 8,
+                children: [
+                  for (final (index, proof) in _picked.indexed)
+                    _Thumbnail(
+                      image: MemoryImage(proof.bytes),
+                      onRemove: () => setState(() => _picked.removeAt(index)),
+                    ),
+                  if (_remainingProofs > 0)
+                    _AddThumbnail(onTap: _saving ? null : _addProof),
+                ],
+              ),
+              const SizedBox(height: 16),
               FilledButton(
                 onPressed: _saving ? null : _submit,
                 child: _saving
@@ -738,6 +864,14 @@ class _DeclarationSheetState extends ConsumerState<DeclarationSheet> {
                 label: const Text("Je n'ai pas reçu ce versement"),
               ),
             const Divider(height: 32),
+            Text('Preuves', style: theme.textTheme.titleMedium),
+            const SizedBox(height: 8),
+            _ProofGallery(
+              declarationId: id,
+              editable: canEdit,
+              onChanged: () => refreshCycle(ref, cycleId: widget.cycleId, tontineId: widget.tontineId),
+            ),
+            const Divider(height: 32),
             Text('Échanges', style: theme.textTheme.titleMedium),
             const SizedBox(height: 8),
             _CommentList(declarationId: id),
@@ -905,5 +1039,166 @@ class ActivitySection extends ConsumerWidget {
         ],
       ),
     );
+  }
+}
+
+// ---------------------------------------------------------------------------
+// Preuves
+// ---------------------------------------------------------------------------
+
+class _Thumbnail extends StatelessWidget {
+  const _Thumbnail({required this.image, this.onTap, this.onRemove});
+  final ImageProvider image;
+  final VoidCallback? onTap;
+  final VoidCallback? onRemove;
+
+  @override
+  Widget build(BuildContext context) {
+    return Stack(
+      clipBehavior: Clip.none,
+      children: [
+        InkWell(
+          onTap: onTap,
+          borderRadius: BorderRadius.circular(8),
+          child: ClipRRect(
+            borderRadius: BorderRadius.circular(8),
+            child: Image(
+              image: image,
+              width: 88,
+              height: 88,
+              fit: BoxFit.cover,
+              semanticLabel: 'Preuve de versement',
+              errorBuilder: (context, error, stack) => Container(
+                width: 88,
+                height: 88,
+                color: Theme.of(context).colorScheme.surfaceContainerHighest,
+                child: const Icon(Icons.broken_image_outlined),
+              ),
+            ),
+          ),
+        ),
+        if (onRemove != null)
+          Positioned(
+            top: -10,
+            right: -10,
+            child: IconButton.filledTonal(
+              tooltip: 'Retirer cette preuve',
+              iconSize: 16,
+              visualDensity: VisualDensity.compact,
+              onPressed: onRemove,
+              icon: const Icon(Icons.close),
+            ),
+          ),
+      ],
+    );
+  }
+}
+
+class _AddThumbnail extends StatelessWidget {
+  const _AddThumbnail({required this.onTap});
+  final VoidCallback? onTap;
+
+  @override
+  Widget build(BuildContext context) {
+    final scheme = Theme.of(context).colorScheme;
+    return InkWell(
+      onTap: onTap,
+      borderRadius: BorderRadius.circular(8),
+      child: Container(
+        width: 88,
+        height: 88,
+        decoration: BoxDecoration(
+          border: Border.all(color: scheme.outline),
+          borderRadius: BorderRadius.circular(8),
+        ),
+        child: Column(
+          mainAxisAlignment: MainAxisAlignment.center,
+          children: [
+            Icon(Icons.add_a_photo_outlined, color: scheme.primary),
+            const SizedBox(height: 4),
+            Text('Ajouter', style: TextStyle(color: scheme.primary, fontSize: 12)),
+          ],
+        ),
+      ),
+    );
+  }
+}
+
+/// Preuves d'une déclaration : miniatures, plein écran, ajout et retrait par l'auteur.
+class _ProofGallery extends ConsumerStatefulWidget {
+  const _ProofGallery({required this.declarationId, required this.editable, required this.onChanged});
+  final String declarationId;
+  final bool editable;
+  final VoidCallback onChanged;
+
+  @override
+  ConsumerState<_ProofGallery> createState() => _ProofGalleryState();
+}
+
+class _ProofGalleryState extends ConsumerState<_ProofGallery> {
+  bool _busy = false;
+
+  Future<void> _run(Future<void> Function() action, String errorFallback) async {
+    setState(() => _busy = true);
+    try {
+      await action();
+    } catch (e) {
+      if (mounted) _snack(context, apiErrorMessage(e, fallback: errorFallback), error: true);
+    } finally {
+      if (mounted) {
+        ref.invalidate(declarationProofsProvider(widget.declarationId));
+        widget.onChanged();
+        setState(() => _busy = false);
+      }
+    }
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    final api = ref.read(apiServiceProvider);
+    return ref.watch(declarationProofsProvider(widget.declarationId)).when(
+          data: (proofs) {
+            if (proofs.isEmpty && !widget.editable) {
+              return Text('Aucune preuve jointe.', style: Theme.of(context).textTheme.bodySmall);
+            }
+            return Wrap(
+              spacing: 8,
+              runSpacing: 8,
+              children: [
+                for (final p in proofs.cast<Map>())
+                  _Thumbnail(
+                    image: NetworkImage(p['url'] as String),
+                    onTap: () => showProofViewer(context, p['url'] as String),
+                    onRemove: widget.editable && !_busy
+                        ? () async {
+                            final ok = await _confirm(
+                              context,
+                              title: 'Retirer cette preuve',
+                              body: 'La photo sera supprimée définitivement.',
+                              action: 'Retirer',
+                            );
+                            if (ok) await _run(() => api.deleteProof(widget.declarationId, p['id'] as String), 'Suppression impossible.');
+                          }
+                        : null,
+                  ),
+                if (widget.editable && proofs.length < maxProofs)
+                  _AddThumbnail(
+                    onTap: _busy
+                        ? null
+                        : () async {
+                            final picked = await pickProofImage(context);
+                            if (picked == null || !mounted) return;
+                            await _run(
+                              () => api.uploadProof(widget.declarationId, picked.bytes, filename: picked.name),
+                              'Envoi de la photo impossible.',
+                            );
+                          },
+                  ),
+              ],
+            );
+          },
+          loading: () => const LinearProgressIndicator(),
+          error: (e, _) => Text(apiErrorMessage(e, fallback: 'Preuves indisponibles.')),
+        );
   }
 }

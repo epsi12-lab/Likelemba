@@ -1,6 +1,7 @@
 import {
   Body,
   Controller,
+  Delete,
   Get,
   HttpCode,
   HttpStatus,
@@ -9,8 +10,13 @@ import {
   Patch,
   Post,
   Query,
+  UploadedFile,
   UseGuards,
+  UseInterceptors,
 } from '@nestjs/common';
+import { FileInterceptor } from '@nestjs/platform-express';
+import { MAX_UPLOAD_BYTES } from '../storage/image.service';
+import { ProofsService } from './proofs.service';
 import { AuthGuard } from '@nestjs/passport';
 import {
   type AuthUser,
@@ -64,7 +70,43 @@ export class CycleDeclarationsController {
 @Controller('declarations')
 @UseGuards(AuthGuard('jwt'))
 export class DeclarationsController {
-  constructor(private readonly service: DeclarationsService) {}
+  constructor(
+    private readonly service: DeclarationsService,
+    private readonly proofs: ProofsService,
+  ) {}
+
+  /** Joint une photo (champ multipart « file ») : JPEG, PNG ou WebP, 8 Mo au plus. */
+  @Post(':id/proofs')
+  @UseInterceptors(
+    FileInterceptor('file', {
+      limits: { fileSize: MAX_UPLOAD_BYTES, files: 1 },
+    }),
+  )
+  addProof(
+    @Param('id', ParseUUIDPipe) id: string,
+    @UploadedFile() file: Express.Multer.File | undefined,
+    @CurrentUser() user: AuthUser,
+  ) {
+    return this.proofs.add(id, user.userId, file?.buffer);
+  }
+
+  @Get(':id/proofs')
+  listProofs(
+    @Param('id', ParseUUIDPipe) id: string,
+    @CurrentUser() user: AuthUser,
+  ) {
+    return this.proofs.list(id, user.userId);
+  }
+
+  @Delete(':id/proofs/:proofId')
+  @HttpCode(HttpStatus.NO_CONTENT)
+  removeProof(
+    @Param('id', ParseUUIDPipe) id: string,
+    @Param('proofId', ParseUUIDPipe) proofId: string,
+    @CurrentUser() user: AuthUser,
+  ) {
+    return this.proofs.remove(id, proofId, user.userId);
+  }
 
   @Get('mine')
   mine(

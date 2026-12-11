@@ -23,6 +23,7 @@ import { fromMinor } from '../../common/money';
 import { ActivityService } from '../activity/activity.service';
 import { CyclesService } from '../cycles/cycles.service';
 import { localDate } from '../cycles/schedule';
+import { ProofsService } from './proofs.service';
 import {
   CreateDeclarationDto,
   UpdateDeclarationDto,
@@ -58,6 +59,7 @@ export class DeclarationsService {
     private readonly memberships: Repository<Membership>,
     private readonly activity: ActivityService,
     private readonly cyclesService: CyclesService,
+    private readonly proofsService: ProofsService,
   ) {}
 
   // ------------------------------------------------------------------
@@ -486,8 +488,12 @@ export class DeclarationsService {
       .orderBy('d.created_at', 'ASC')
       .getMany();
 
+    const proofCounts = await this.proofsService.countByDeclaration(
+      rows.map((d) => d.id),
+    );
     return rows.map((d) => ({
       ...this.view(d),
+      proof_count: proofCounts.get(d.id) ?? 0,
       member: { id: d.user.id, full_name: d.user.full_name },
       tontine: { id: d.tontine.id, name: d.tontine.name },
       cycle: { id: d.cycle.id, beneficiary_id: d.cycle.beneficiary_id },
@@ -590,6 +596,9 @@ export class DeclarationsService {
       where: { cycle_id: cycle.id },
       order: { created_at: 'DESC' },
     });
+    const proofCounts = await this.proofsService.countByDeclaration(
+      all.map((d) => d.id),
+    );
     const contributors = memberships
       .filter((m) => m.user_id !== cycle.beneficiary_id)
       .map((m) => {
@@ -604,7 +613,12 @@ export class DeclarationsService {
           full_name: m.user?.full_name ?? null,
           role: m.role,
           validator,
-          declaration: current ? this.view(current) : null,
+          declaration: current
+            ? {
+                ...this.view(current),
+                proof_count: proofCounts.get(current.id) ?? 0,
+              }
+            : null,
         };
       });
 

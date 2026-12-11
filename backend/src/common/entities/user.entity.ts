@@ -28,8 +28,13 @@ export class User {
   @Column({ type: 'float', default: 100 })
   trust_score: number;
 
-  @Column({ nullable: true })
-  profile_photo_url: string;
+  /**
+   * Identifiant de la photo de profil dans le dossier privé « avatars »
+   * (users/<id>/<avatar_key>.webp). Change à chaque nouvelle photo, ce qui
+   * sert aussi de version pour le cache de l'app. Null : pas de photo.
+   */
+  @Column({ type: 'uuid', nullable: true })
+  avatar_key: string | null;
 
   @Column({ default: 0, select: false })
   pin_attempts: number;

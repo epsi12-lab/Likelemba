@@ -10,6 +10,7 @@ import { CyclesModule } from '../cycles/cycles.module';
 import { ActivityModule } from '../activity/activity.module';
 import { Declaration } from '../../common/entities/declaration.entity';
 import { ActivityEvent } from '../../common/entities/activity-event.entity';
+import { DeclarationProof } from '../../common/entities/declaration-proof.entity';
 
 @Module({
   imports: [
@@ -20,6 +21,7 @@ import { ActivityEvent } from '../../common/entities/activity-event.entity';
       Transaction,
       Declaration,
       ActivityEvent,
+      DeclarationProof,
     ]),
     CyclesModule,
     ActivityModule,

@@ -17,6 +17,7 @@ import { CyclesModule } from './modules/cycles/cycles.module';
 import { PaymentsModule } from './modules/payments/payments.module';
 import { NotificationsModule } from './modules/notifications/notifications.module';
 import { ActivityModule } from './modules/activity/activity.module';
+import { StorageModule } from './modules/storage/storage.module';
 import { DeclarationsModule } from './modules/declarations/declarations.module';
 
 /**
@@ -53,6 +54,7 @@ const paymentModules = () =>
     UsersModule,
     TontinesModule,
     CyclesModule,
+    StorageModule,
     ActivityModule,
     DeclarationsModule,
     ...paymentModules(),
