@@ -34,6 +34,8 @@ import {
 } from '../../common/entities/activity-event.entity';
 import { ActivityService } from '../activity/activity.service';
 import { ReliabilityService } from '../reliability/reliability.service';
+import { NotificationsService } from '../notifications/notifications.service';
+import { NotificationType } from '../../common/entities/notification.entity';
 import { computeRotation } from '../cycles/rotation';
 import { SwapStatus, TurnSwap } from '../../common/entities/turn-swap.entity';
 import { DeclarationProof } from '../../common/entities/declaration-proof.entity';
@@ -73,6 +75,7 @@ export class TontinesService {
     private reliability: ReliabilityService,
     @InjectRepository(TurnSwap)
     private swapRepository: Repository<TurnSwap>,
+    private notifications: NotificationsService,
   ) {}
 
   /** Un membre qui part : ses demandes d'échange ouvertes sont annulées. */
@@ -275,6 +278,16 @@ export class TontinesService {
 
     const saved = await this.membershipRepository.save(membership);
     await this.activity.record(tontineId, userId, ActivityType.MEMBER_JOINED);
+    const name = (await this.notifications.names([userId])).get(userId);
+    await this.notifications.notify({
+      userIds: (await this.notifications.adminsOf(tontineId)).filter(
+        (id) => id !== userId,
+      ),
+      type: NotificationType.MEMBER_JOINED,
+      tontineId,
+      title: `Nouveau membre · ${tontine.name}`,
+      body: `${name} a rejoint la tontine.`,
+    });
     return saved;
   }
 

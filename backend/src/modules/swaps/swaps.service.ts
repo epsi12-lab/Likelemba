@@ -20,6 +20,8 @@ import {
 } from '../../common/entities/tontine.entity';
 import { SwapStatus, TurnSwap } from '../../common/entities/turn-swap.entity';
 import { ActivityService } from '../activity/activity.service';
+import { NotificationsService } from '../notifications/notifications.service';
+import { NotificationType } from '../../common/entities/notification.entity';
 
 const OPEN = [SwapStatus.PENDING_TARGET, SwapStatus.PENDING_ADMIN];
 
@@ -45,7 +47,33 @@ export class SwapsService {
     private readonly tontines: Repository<Tontine>,
     @InjectDataSource() private readonly db: DataSource,
     private readonly activity: ActivityService,
+    private readonly notifications: NotificationsService,
   ) {}
+
+  /** Message aux personnes concernées par une demande d'échange. */
+  private async tell(
+    swap: TurnSwap,
+    userIds: string[],
+    type: NotificationType,
+    title: (tontine: string) => string,
+    body: (names: { requester: string; target: string }) => string,
+  ) {
+    const [tontine, names] = await Promise.all([
+      this.tontines.findOneBy({ id: swap.tontine_id }),
+      this.notifications.names([swap.requester_id, swap.target_id]),
+    ]);
+    await this.notifications.notify({
+      userIds,
+      type,
+      tontineId: swap.tontine_id,
+      title: title(tontine?.name ?? 'Tontine'),
+      body: body({
+        requester: names.get(swap.requester_id) ?? 'Un membre',
+        target: names.get(swap.target_id) ?? 'un membre',
+      }),
+      data: { swap_id: swap.id },
+    });
+  }
 
   async request(
     tontineId: string,
@@ -95,6 +123,14 @@ export class SwapsService {
         member_id: targetId,
       },
     );
+    await this.tell(
+      swap,
+      [targetId],
+      NotificationType.SWAP_REQUESTED,
+      (t) => `Échange de tours proposé · ${t}`,
+      (n) =>
+        `${n.requester} vous propose d'échanger vos tours${message ? ` : « ${message} »` : '.'}`,
+    );
     return this.view(swap.id);
   }
 
@@ -121,6 +157,22 @@ export class SwapsService {
         member_id: swap.requester_id,
       },
     );
+    await this.tell(
+      swap,
+      await this.notifications.adminsOf(swap.tontine_id),
+      NotificationType.SWAP_TO_APPROVE,
+      (t) => `Échange de tours à approuver · ${t}`,
+      (n) =>
+        `${n.requester} et ${n.target} sont d'accord pour échanger leurs tours.`,
+    );
+    await this.tell(
+      swap,
+      [swap.requester_id],
+      NotificationType.SWAP_DECIDED,
+      (t) => `Échange accepté · ${t}`,
+      (n) =>
+        `${n.target} a accepté. L'administrateur doit maintenant approuver.`,
+    );
     return this.view(id);
   }
 
@@ -142,6 +194,14 @@ export class SwapsService {
         swap_id: id,
         member_id: swap.requester_id,
       },
+    );
+    await this.tell(
+      swap,
+      [swap.requester_id],
+      NotificationType.SWAP_DECIDED,
+      (t) => `Échange refusé · ${t}`,
+      (n) =>
+        `${n.target} préfère garder son tour${reason ? ` : « ${reason} »` : '.'}`,
     );
     return this.view(id);
   }
@@ -216,6 +276,13 @@ export class SwapsService {
         other_member_id: swap.target_id,
       },
     );
+    await this.tell(
+      swap,
+      [swap.requester_id, swap.target_id],
+      NotificationType.SWAP_DECIDED,
+      (t) => `Échange approuvé · ${t}`,
+      (n) => `Les tours de ${n.requester} et ${n.target} sont inversés.`,
+    );
     return this.view(id);
   }
 
@@ -236,6 +303,13 @@ export class SwapsService {
         member_id: swap.requester_id,
         other_member_id: swap.target_id,
       },
+    );
+    await this.tell(
+      swap,
+      [swap.requester_id, swap.target_id],
+      NotificationType.SWAP_DECIDED,
+      (t) => `Échange refusé par l'administrateur · ${t}`,
+      () => `Motif : ${reason}`,
     );
     return this.view(id);
   }

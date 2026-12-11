@@ -41,6 +41,11 @@ describe('CyclesService.advanceCycle', () => {
       {} as any, // transactionRepository
       {} as any, // authService
       { record: jest.fn() } as any, // activity
+      {
+        notify: jest.fn(),
+        names: jest.fn().mockResolvedValue(new Map()),
+        membersOf: jest.fn().mockResolvedValue([]),
+      } as any, // notifications
     );
 
     return {

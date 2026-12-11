@@ -10,6 +10,9 @@ Catégories : Ajouté, Modifié, Obsolète, Retiré, Corrigé, Sécurité.
 
 ### Ajouté
 
+- Centre de notifications (`GET /notifications`, lecture d'une ou de toutes, compteur de non lues), alimenté par tous les événements des tontines : arrivée d'un membre, démarrage et nouveau tour, versement à valider, validé, refusé, précision demandée, contestation, tous les versements validés, réception confirmée, messages, échanges de tours, fin de tontine.
+- Rappels J-3, J-1, jour J et retard à 9 h, heure locale de chaque tontine, seulement pour les membres qui n'ont pas déclaré, un seul envoi par rappel.
+- Push par Firebase Cloud Messaging (`PUSH_PROVIDER=fcm`), jetons d'appareil (`/notifications/devices`) et préférences (`/notifications/settings`).
 - Ponctualité de chaque membre, visible par tout le groupe : part des 12 derniers versements validés payés au plus tard à la fin du délai de grâce (`reliability` : `on_time`, `total`, `rate`, null pour un nouveau membre), dans le profil, la liste des membres et le tableau du tour.
 - Ordre de passage explicite (`rotation` dans `GET /tontines/:id`) : tours passés, en cours, à venir.
 - Échanges de tours (`/tontines/:id/swaps`, `/swaps/:id/accept|decline|cancel|approve|reject`) : accord du membre sollicité puis de l'administrateur, ordre fixe seulement, tours pas encore commencés, administrateur exclu.
@@ -42,6 +45,7 @@ Catégories : Ajouté, Modifié, Obsolète, Retiré, Corrigé, Sécurité.
 
 ### Modifié
 
+- Le contrôle des tours en retard passe de minuit (heure du serveur) à toutes les heures.
 - Un tour passe en retard à la fin du délai de grâce, plus à l'échéance.
 - Quitter une tontine en cours exige un versement validé pour le tour en cours.
 

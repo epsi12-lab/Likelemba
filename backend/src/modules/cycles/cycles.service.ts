@@ -24,7 +24,10 @@ import {
 import { Transaction } from '../../common/entities/transaction.entity';
 import { AuthService } from '../auth/auth.service';
 import { Cron, CronExpression } from '@nestjs/schedule';
-import { computeSchedule, localDate } from './schedule';
+import { computeSchedule } from './schedule';
+import { NotificationsService } from '../notifications/notifications.service';
+import { NotificationType } from '../../common/entities/notification.entity';
+import { localDateTime } from '../notifications/texts';
 import { upcomingOrder } from './rotation';
 import { ActivityService } from '../activity/activity.service';
 import { ActivityType } from '../../common/entities/activity-event.entity';
@@ -62,13 +65,13 @@ export class CyclesService implements OnModuleInit {
     @Inject(forwardRef(() => AuthService))
     private authService: AuthService,
     private activity: ActivityService,
+    private notifications: NotificationsService,
   ) {}
 
-  @Cron(CronExpression.EVERY_DAY_AT_MIDNIGHT)
-  async handleDailyChecks() {
-    this.logger.log('Lancement de la vérification quotidienne des cycles...');
+  /** Les rappels sont envoyés par RemindersService (heure locale de chaque tontine). */
+  @Cron(CronExpression.EVERY_HOUR)
+  async handleHourlyChecks() {
     await this.checkDelayedCycles();
-    await this.sendPaymentReminders();
   }
 
   async checkDelayedCycles() {
@@ -90,70 +93,47 @@ export class CyclesService implements OnModuleInit {
         cycle.status = CycleStatus.DELAYED;
         await this.cycleRepository.save(cycle);
         this.logger.warn(`Cycle ${cycle.id} marqué comme EN RETARD`);
-
-        // Notification de retard
-        this.simulateNotification(
-          cycle.beneficiary_id,
-          'Retard de paiement',
-          `Le cycle de votre tontine ${cycle.tontine.name} est en retard.`,
-        );
       }
     }
   }
 
-  async sendPaymentReminders() {
-    const now = new Date();
-
-    const activeCycles = await this.cycleRepository.find({
-      where: { status: CycleStatus.ACTIVE },
-      relations: ['tontine'],
+  /**
+   * Annonce un nouveau tour à tous les membres : qui reçoit, pour quand.
+   * Appelé au démarrage de la tontine et après chaque clôture.
+   */
+  async announceCycle(tontine: Tontine, cycle: Cycle, first = false) {
+    const names = await this.notifications.names([cycle.beneficiary_id]);
+    const beneficiary = names.get(cycle.beneficiary_id) ?? 'Un membre';
+    const deadline = localDateTime(this.dueAt(cycle), tontine.timezone);
+    const members = await this.notifications.membersOf(tontine.id);
+    const others = members.filter((id) => id !== cycle.beneficiary_id);
+    const type = first
+      ? NotificationType.TONTINE_STARTED
+      : NotificationType.CYCLE_STARTED;
+    const title = first
+      ? `${tontine.name} a démarré`
+      : `Nouveau tour · ${tontine.name}`;
+    await this.notifications.notify({
+      userIds: others,
+      type,
+      tontineId: tontine.id,
+      title,
+      body: `${beneficiary} reçoit la cagnotte de ce tour. Versez votre cotisation avant le ${deadline}.`,
+      data: { cycle_id: cycle.id },
     });
-
-    for (const cycle of activeCycles) {
-      // Comparaisons de dates dans le fuseau de la tontine, pas du serveur.
-      const tz = cycle.tontine.timezone;
-      const dueDay = localDate(this.dueAt(cycle), tz);
-      const today = localDate(now, tz);
-      const tomorrow = localDate(new Date(now.getTime() + 86_400_000), tz);
-
-      // Rappel J-1
-      if (dueDay === tomorrow) {
-        const members = await this.membershipRepository.find({
-          where: { tontine_id: cycle.tontine_id },
-        });
-        for (const member of members) {
-          this.simulateNotification(
-            member.user_id,
-            'Rappel Cotisation (J-1)',
-            `Demain est le jour de cotisation pour le groupe ${cycle.tontine.name}.`,
-          );
-        }
-      }
-
-      // Rappel Jour J
-      if (dueDay === today) {
-        const members = await this.membershipRepository.find({
-          where: { tontine_id: cycle.tontine_id },
-        });
-        for (const member of members) {
-          this.simulateNotification(
-            member.user_id,
-            "C'est le Jour J !",
-            `Aujourd'hui est le jour limite pour votre cotisation dans ${cycle.tontine.name}.`,
-          );
-        }
-      }
-    }
+    await this.notifications.notify({
+      userIds: [cycle.beneficiary_id],
+      type,
+      tontineId: tontine.id,
+      title,
+      body: `C'est votre tour : vous recevez la cagnotte. Les versements sont attendus avant le ${deadline}.`,
+      data: { cycle_id: cycle.id },
+    });
   }
 
   /** Échéance du tour ; repli sur end_date pour les tours créés avant l'étape 3a. */
   private dueAt(cycle: Cycle): Date {
     return cycle.due_at ?? new Date(cycle.end_date);
-  }
-
-  private simulateNotification(userId: string, title: string, body: string) {
-    // Dans le MVP, on logue simplement
-    this.logger.log(`[NOTIFICATION pour ${userId}] ${title}: ${body}`);
   }
 
   async createInitialCycle(
@@ -228,6 +208,7 @@ export class CyclesService implements OnModuleInit {
         beneficiary_id: saved.beneficiary_id,
       },
     );
+    await this.announceCycle(tontine, saved, true);
     return saved;
   }
 
