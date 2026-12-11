@@ -4,8 +4,20 @@ import { Tontine } from '../common/entities/tontine.entity';
 import { Membership } from '../common/entities/membership.entity';
 import { Cycle } from '../common/entities/cycle.entity';
 import { Transaction } from '../common/entities/transaction.entity';
+import { Declaration } from '../common/entities/declaration.entity';
+import { DeclarationComment } from '../common/entities/declaration-comment.entity';
+import { ActivityEvent } from '../common/entities/activity-event.entity';
 
-export const ENTITIES = [User, Tontine, Membership, Cycle, Transaction];
+export const ENTITIES = [
+  User,
+  Tontine,
+  Membership,
+  Cycle,
+  Transaction,
+  Declaration,
+  DeclarationComment,
+  ActivityEvent,
+];
 const MIGRATIONS = [__dirname + '/../migrations/*.{ts,js}'];
 
 type Env = Record<string, string | undefined>;

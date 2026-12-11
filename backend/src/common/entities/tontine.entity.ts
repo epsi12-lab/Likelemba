@@ -1,4 +1,5 @@
 import {
+  Check,
   AfterLoad,
   Entity,
   PrimaryGeneratedColumn,
@@ -38,6 +39,8 @@ export enum Currency {
 export const MAX_GRACE_DAYS = 3;
 
 @Entity('tontines')
+@Check('CHK_tontines_grace_days', '"grace_days" >= 0 AND "grace_days" <= 3')
+@Check('CHK_tontines_contribution_positive', '"contribution_minor" > 0')
 export class Tontine {
   @PrimaryGeneratedColumn('uuid')
   id: string;

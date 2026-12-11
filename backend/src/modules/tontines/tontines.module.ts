@@ -7,11 +7,22 @@ import { Membership } from '../../common/entities/membership.entity';
 import { Cycle } from '../../common/entities/cycle.entity';
 import { Transaction } from '../../common/entities/transaction.entity';
 import { CyclesModule } from '../cycles/cycles.module';
+import { ActivityModule } from '../activity/activity.module';
+import { Declaration } from '../../common/entities/declaration.entity';
+import { ActivityEvent } from '../../common/entities/activity-event.entity';
 
 @Module({
   imports: [
-    TypeOrmModule.forFeature([Tontine, Membership, Cycle, Transaction]),
+    TypeOrmModule.forFeature([
+      Tontine,
+      Membership,
+      Cycle,
+      Transaction,
+      Declaration,
+      ActivityEvent,
+    ]),
     CyclesModule,
+    ActivityModule,
   ],
   controllers: [TontinesController],
   providers: [TontinesService],

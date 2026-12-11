@@ -10,6 +10,12 @@ Catégories : Ajouté, Modifié, Obsolète, Retiré, Corrigé, Sécurité.
 
 ### Ajouté
 
+- Registre déclaratif : chaque membre déclare son versement (`POST /cycles/:id/declarations` : moyen, date, référence, note). Le montant et la devise sont ceux de la tontine.
+- Validation des versements (`POST /declarations/:id/validate`, `/refuse`, `/request-info`) par l'administrateur ; les versements de l'administrateur sont validés par le bénéficiaire du tour.
+- Contestation d'un versement validé par le bénéficiaire (`/dispute`), tranchée par l'administrateur.
+- Confirmation de réception par le bénéficiaire (`POST /cycles/:id/confirm-receipt`) puis clôture du tour par l'administrateur (`POST /cycles/:id/close`), qui lance le tour suivant.
+- Tableau du tour (`GET /cycles/:id/board`), file « à valider » (`GET /declarations/to-review`), historique personnel (`GET /declarations/mine`).
+- Fil d'échanges par déclaration (`/declarations/:id/comments`) et fil d'activité par tontine (`GET /tontines/:id/activity`).
 - Devise EUR, à côté de USD et CDF.
 - Numéros de téléphone internationaux au format E.164, pour les pays listés dans `SUPPORTED_PHONE_COUNTRIES` (par défaut RDC, France, Belgique). Les écritures locales (`00…`, espaces, `+` manquant) sont normalisées.
 - Fuseau horaire par tontine (`timezone`, obligatoire à la création) : l'échéance de chaque tour tombe à 18 h heure locale, changements d'heure compris.
@@ -28,6 +34,9 @@ Catégories : Ajouté, Modifié, Obsolète, Retiré, Corrigé, Sécurité.
 
 ### Modifié
 
+- Un tour passe en retard à la fin du délai de grâce, plus à l'échéance.
+- Quitter une tontine en cours exige un versement validé pour le tour en cours.
+
 - **Rupture** : la création d'une tontine exige `timezone` ; le montant accepte au plus 2 décimales et 10 000 000 au maximum.
 - Les montants sont stockés en unités mineures entières (`contribution_minor`, centimes) ; l'API continue d'exposer `amount_per_member` sous forme de chaîne.
 - Fuseau et délai de grâce sont figés une fois la tontine démarrée.
@@ -45,6 +54,8 @@ Catégories : Ajouté, Modifié, Obsolète, Retiré, Corrigé, Sécurité.
 
 ### Retiré
 
+- **Rupture** : commission Likelemba de 2 % et `GET /payments/estimate-fees`.
+- **Rupture** : le module de paiement intégré (`/payments/*`) est désactivé par défaut (`PAYMENT_MODE=declarative`).
 - Variables `COMMISSION_RATE` et `FREE_MEMBER_THRESHOLD` du modèle `.env.example` : elles n'étaient lues nulle part (constat C13 de l'audit).
 
 ### Corrigé

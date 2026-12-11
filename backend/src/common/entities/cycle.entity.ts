@@ -59,6 +59,17 @@ export class Cycle {
   })
   status: CycleStatus;
 
+  /** Le bénéficiaire confirme avoir reçu la cagnotte. */
+  @Column({ type: 'timestamptz', nullable: true })
+  receipt_confirmed_at: Date | null;
+
+  /** L'administrateur clôt le tour ; le tour suivant commence. */
+  @Column({ type: 'timestamptz', nullable: true })
+  closed_at: Date | null;
+
+  @Column({ type: 'uuid', nullable: true })
+  closed_by: string | null;
+
   @CreateDateColumn()
   created_at: Date;
 

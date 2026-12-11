@@ -146,35 +146,6 @@ export class PaymentsController {
   }
 
   /**
-   * Estime les frais pour une transaction
-   * GET /payments/estimate-fees
-   */
-  @Get('estimate-fees')
-  estimateFees(
-    @Query('amount') amount: string,
-    @Query('type') type: 'CONTRIBUTION' | 'PAYOUT',
-    @Query('memberCount') memberCount: string,
-  ) {
-    const fees = this.paymentsService.estimateTotalFees(
-      parseFloat(amount),
-      type,
-      parseInt(memberCount, 10),
-    );
-
-    return {
-      amount: parseFloat(amount),
-      type,
-      memberCount: parseInt(memberCount, 10),
-      fees: {
-        aggregator: fees.aggregatorFee,
-        likelemba: fees.likelembaFee,
-        total: fees.totalFees,
-      },
-      netAmount: fees.netAmount,
-    };
-  }
-
-  /**
    * Récupère l'historique des transactions de l'utilisateur connecté
    * GET /payments/my-transactions
    */

@@ -25,6 +25,8 @@ import { Transaction } from '../../common/entities/transaction.entity';
 import { AuthService } from '../auth/auth.service';
 import { Cron, CronExpression } from '@nestjs/schedule';
 import { computeSchedule, localDate } from './schedule';
+import { ActivityService } from '../activity/activity.service';
+import { ActivityType } from '../../common/entities/activity-event.entity';
 
 @Injectable()
 export class CyclesService implements OnModuleInit {
@@ -58,6 +60,7 @@ export class CyclesService implements OnModuleInit {
     private transactionRepository: Repository<Transaction>,
     @Inject(forwardRef(() => AuthService))
     private authService: AuthService,
+    private activity: ActivityService,
   ) {}
 
   @Cron(CronExpression.EVERY_DAY_AT_MIDNIGHT)
@@ -81,7 +84,8 @@ export class CyclesService implements OnModuleInit {
     });
 
     for (const cycle of delayedCycles) {
-      if (this.dueAt(cycle) < now) {
+      // En retard une fois le délai de grâce écoulé, pas dès l'échéance.
+      if ((cycle.grace_until ?? this.dueAt(cycle)) < now) {
         cycle.status = CycleStatus.DELAYED;
         await this.cycleRepository.save(cycle);
         this.logger.warn(`Cycle ${cycle.id} marqué comme EN RETARD`);
@@ -213,7 +217,17 @@ export class CyclesService implements OnModuleInit {
     tontine.status = TontineStatus.ACTIVE;
     await this.tontineRepository.save(tontine);
 
-    return this.cycleRepository.save(cycle);
+    const saved = await this.cycleRepository.save(cycle);
+    await this.activity.record(
+      tontineId,
+      requesterId,
+      ActivityType.TONTINE_STARTED,
+      {
+        cycle_id: saved.id,
+        beneficiary_id: saved.beneficiary_id,
+      },
+    );
+    return saved;
   }
 
   /**

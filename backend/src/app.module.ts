@@ -16,6 +16,19 @@ import { TontinesModule } from './modules/tontines/tontines.module';
 import { CyclesModule } from './modules/cycles/cycles.module';
 import { PaymentsModule } from './modules/payments/payments.module';
 import { NotificationsModule } from './modules/notifications/notifications.module';
+import { ActivityModule } from './modules/activity/activity.module';
+import { DeclarationsModule } from './modules/declarations/declarations.module';
+
+/**
+ * Mode de paiement. « declarative » (défaut) : l'argent ne passe jamais par
+ * Likelemba, les membres déclarent leurs versements. « integrated » réactive
+ * l'ancien module de paiement par agrégateur, réservé à un pays et un
+ * partenaire agréé (voir docs/evolution/etape-3-inventaire.md).
+ */
+// Fonction appelée dans la liste des imports, après ConfigModule.forRoot :
+// le fichier .env est alors déjà chargé.
+const paymentModules = () =>
+  process.env.PAYMENT_MODE === 'integrated' ? [PaymentsModule] : [];
 
 @Module({
   imports: [
@@ -40,7 +53,9 @@ import { NotificationsModule } from './modules/notifications/notifications.modul
     UsersModule,
     TontinesModule,
     CyclesModule,
-    PaymentsModule,
+    ActivityModule,
+    DeclarationsModule,
+    ...paymentModules(),
   ],
   controllers: [AppController],
   providers: [
