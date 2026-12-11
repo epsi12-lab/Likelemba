@@ -6,6 +6,7 @@ import '../../providers/user_provider.dart';
 import '../../services/api_service.dart';
 import '../../utils/api_error.dart';
 import '../../utils/dates.dart';
+import '../../widgets/ui.dart';
 import '../../utils/notifications.dart';
 
 /// Cloche de la barre du haut, avec le nombre de notifications non lues.
@@ -90,10 +91,12 @@ class NotificationsScreen extends ConsumerWidget {
             final items = (result['items'] as List? ?? const []).cast<Map>().map(Map<String, dynamic>.from).toList();
             if (items.isEmpty) {
               return ListView(children: const [
-                SizedBox(height: 120),
-                Icon(Icons.notifications_none, size: 48),
-                SizedBox(height: 12),
-                Center(child: Text('Aucune notification pour le moment')),
+                SizedBox(height: 40),
+                EmptyState(
+                  icon: Icons.notifications_none,
+                  title: 'Aucune notification',
+                  message: 'Rappels d’échéance, validations et messages de vos tontines arriveront ici.',
+                ),
               ]);
             }
             return ListView.separated(
@@ -105,10 +108,12 @@ class NotificationsScreen extends ConsumerWidget {
               ),
             );
           },
-          loading: () => const Center(child: CircularProgressIndicator()),
+          loading: () => const SkeletonList(count: 5),
           error: (e, _) => ListView(children: [
-            const SizedBox(height: 120),
-            Center(child: Text(apiErrorMessage(e, fallback: 'Notifications indisponibles.'))),
+            ErrorState(
+              message: apiErrorMessage(e, fallback: 'Notifications indisponibles.'),
+              onRetry: () => ref.invalidate(notificationsProvider),
+            ),
           ]),
         ),
       ),

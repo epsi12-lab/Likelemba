@@ -5,6 +5,11 @@ import '../../providers/tontine_provider.dart';
 import '../../utils/currency.dart';
 import '../../utils/tontine_settings.dart';
 import '../../utils/theme.dart';
+import '../../utils/my_turn.dart';
+import '../../utils/api_error.dart';
+import '../../widgets/ui.dart';
+import '../../widgets/turn_style.dart';
+import '../home/home_screen.dart' show JoinTontineDialog;
 
 class TontineListScreen extends ConsumerStatefulWidget {
   const TontineListScreen({super.key});
@@ -51,9 +56,10 @@ class _TontineListScreenState extends ConsumerState<TontineListScreen>
                 ),
                 onChanged: (value) => setState(() => _search = value),
               )
-            : const Text('Mes Tontines'),
+            : const Text('Mes tontines'),
         actions: [
           IconButton(
+            tooltip: _showSearch ? 'Fermer la recherche' : 'Rechercher',
             icon: Icon(_showSearch ? Icons.close : Icons.search),
             onPressed: () => setState(() {
               _showSearch = !_showSearch;
@@ -118,19 +124,41 @@ class _TontineListTab extends ConsumerWidget {
       data: (result) {
         final tontines = (result['data'] as List).cast<Map<String, dynamic>>();
         if (tontines.isEmpty) {
-          return Center(
-            child: Column(
-              mainAxisAlignment: MainAxisAlignment.center,
-              children: [
-                Icon(Icons.groups_outlined, size: 64, color: Theme.of(context).colorScheme.onSurfaceVariant),
-                const SizedBox(height: 16),
-                Text(
-                  filter.status.contains('COMPLETED')
-                      ? 'Aucune tontine terminée'
-                      : 'Aucune tontine en cours',
-                ),
-              ],
-            ),
+          final filtered = filter.search.isNotEmpty || filter.year != null;
+          final completed = filter.status.contains('COMPLETED');
+          return ListView(
+            children: [
+              EmptyState(
+                icon: filtered ? Icons.search_off : (completed ? Icons.history : Icons.groups_outlined),
+                title: filtered
+                    ? 'Aucun résultat'
+                    : (completed ? 'Aucune tontine terminée' : 'Aucune tontine en cours'),
+                message: filtered
+                    ? 'Essayez un autre nom ou une autre année.'
+                    : (completed
+                        ? 'Les tontines arrivées au bout de leur rotation apparaîtront ici, avec leur historique.'
+                        : 'Créez une tontine pour vos proches, ou rejoignez-en une avec un code d’invitation.'),
+                action: filtered || completed
+                    ? null
+                    : Wrap(
+                        spacing: 10,
+                        runSpacing: 8,
+                        alignment: WrapAlignment.center,
+                        children: [
+                          FilledButton.icon(
+                            onPressed: () => context.goNamed('create-tontine'),
+                            icon: const Icon(Icons.add),
+                            label: const Text('Créer'),
+                          ),
+                          OutlinedButton.icon(
+                            onPressed: () => showDialog(context: context, builder: (_) => const JoinTontineDialog()),
+                            icon: const Icon(Icons.group_add_outlined),
+                            label: const Text('Rejoindre'),
+                          ),
+                        ],
+                      ),
+              ),
+            ],
           );
         }
         return RefreshIndicator(
@@ -142,19 +170,10 @@ class _TontineListTab extends ConsumerWidget {
           ),
         );
       },
-      loading: () => const Center(child: CircularProgressIndicator()),
-      error: (error, stack) => Center(
-        child: Column(
-          mainAxisAlignment: MainAxisAlignment.center,
-          children: [
-            Text('Erreur: $error'),
-            const SizedBox(height: 16),
-            ElevatedButton(
-              onPressed: () => ref.refresh(tontineListProvider(filter)),
-              child: const Text('Réessayer'),
-            ),
-          ],
-        ),
+      loading: () => const SkeletonList(count: 3, padding: EdgeInsets.all(16)),
+      error: (error, stack) => ErrorState(
+        message: apiErrorMessage(error, fallback: 'Vérifiez votre connexion.'),
+        onRetry: () => ref.invalidate(tontineListProvider(filter)),
       ),
     );
   }
@@ -162,9 +181,12 @@ class _TontineListTab extends ConsumerWidget {
   Widget _buildTontineCard(BuildContext context, Map<String, dynamic> tontine) {
     final status = tontine['status'] as String;
     final isActive = status == 'ACTIVE';
+    final turn = isActive ? MyTurn.fromTontine(tontine) : null;
+    final turnInfo = turn == null ? null : turnStyle(turn);
 
     return Card(
-      margin: const EdgeInsets.only(bottom: 16),
+      margin: const EdgeInsets.only(bottom: 12),
+      clipBehavior: Clip.antiAlias,
       child: InkWell(
         onTap: () => context.goNamed(
           'tontine-detail',
@@ -206,9 +228,28 @@ class _TontineListTab extends ConsumerWidget {
                       ],
                     ),
                   ),
-                  _buildStatusChip(context, status),
+                  turnInfo != null
+                      ? StatusPill(label: turnInfo.label, tone: turnInfo.tone)
+                      : _buildStatusChip(context, status),
                 ],
               ),
+              if (turn != null && turnInfo != null) ...[
+                const SizedBox(height: 14),
+                Row(
+                  children: [
+                    ProgressRing(value: turn.progress, size: 26, stroke: 4),
+                    const SizedBox(width: 10),
+                    Expanded(
+                      child: Text(
+                        'Tour ${turn.number} · ${turnInfo.sentence}',
+                        style: Theme.of(context).textTheme.bodySmall?.copyWith(
+                              color: Theme.of(context).colorScheme.onSurfaceVariant,
+                            ),
+                      ),
+                    ),
+                  ],
+                ),
+              ],
               const SizedBox(height: 16),
               const Divider(height: 1),
               const SizedBox(height: 12),
