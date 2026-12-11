@@ -325,62 +325,95 @@ class ApiService {
     return response.data;
   }
 
-  // ==================== PAYMENTS ====================
+  // ==================== DÉCLARATIONS ====================
+  // L'argent ne passe jamais par Likelemba : chaque membre déclare son
+  // versement, l'administrateur (ou le bénéficiaire pour l'admin) le valide.
 
-  /// Initier une cotisation
-  Future<Map<String, dynamic>> initiateContribution({
+  /// Tableau du tour : cagnotte, versements attendus, droits de l'utilisateur.
+  Future<Map<String, dynamic>> getCycleBoard(String cycleId) async {
+    final response = await _dio.get('/cycles/$cycleId/board');
+    return Map<String, dynamic>.from(response.data as Map);
+  }
+
+  Future<Map<String, dynamic>> declarePayment({
     required String cycleId,
-    required double amount,
-    required String phoneNumber,
-    required String pin,
+    required String method,
+    required String paidOn,
+    String? reference,
+    String? note,
   }) async {
-    final response = await _dio.post('/payments/contribute', data: {
-      'cycleId': cycleId,
-      'amount': amount,
-      'phoneNumber': phoneNumber,
-      'pin': pin,
+    final response = await _dio.post('/cycles/$cycleId/declarations', data: {
+      'method': method,
+      'paid_on': paidOn,
+      if (reference != null && reference.isNotEmpty) 'reference': reference,
+      if (note != null && note.isNotEmpty) 'note': note,
     });
-    return response.data;
+    return Map<String, dynamic>.from(response.data as Map);
   }
 
-  /// Initier le versement du pot (montant, bénéficiaire et numéro sont
-  /// calculés côté serveur à partir du cycle, jamais fournis par le client)
-  Future<Map<String, dynamic>> initiatePayout({
-    required String cycleId,
-    required String pin,
+  Future<Map<String, dynamic>> updateDeclaration(
+    String id, {
+    String? method,
+    String? paidOn,
+    String? reference,
+    String? note,
   }) async {
-    final response = await _dio.post('/payments/payout', data: {
-      'cycleId': cycleId,
-      'pin': pin,
+    final response = await _dio.patch('/declarations/$id', data: {
+      if (method != null) 'method': method,
+      if (paidOn != null) 'paid_on': paidOn,
+      if (reference != null) 'reference': reference,
+      if (note != null) 'note': note,
     });
-    return response.data;
+    return Map<String, dynamic>.from(response.data as Map);
   }
 
-  /// Estimer les frais
-  Future<Map<String, dynamic>> estimateFees({
-    required double amount,
-    required String type,
-    required int memberCount,
-  }) async {
-    final response = await _dio.get('/payments/estimate-fees', queryParameters: {
-      'amount': amount.toString(),
-      'type': type,
-      'memberCount': memberCount.toString(),
-    });
-    return response.data;
+  Future<void> validateDeclaration(String id) => _dio.post('/declarations/$id/validate');
+
+  Future<void> refuseDeclaration(String id, String reason) =>
+      _dio.post('/declarations/$id/refuse', data: {'reason': reason});
+
+  Future<void> requestDeclarationInfo(String id, String reason) =>
+      _dio.post('/declarations/$id/request-info', data: {'reason': reason});
+
+  Future<void> disputeDeclaration(String id, String reason) =>
+      _dio.post('/declarations/$id/dispute', data: {'reason': reason});
+
+  Future<List<dynamic>> getDeclarationComments(String id) async {
+    final response = await _dio.get('/declarations/$id/comments');
+    return response.data as List<dynamic>;
   }
 
-  /// Récupérer l'historique paginé, filtrable par année (archivage)
-  Future<Map<String, dynamic>> getTransactionsFiltered({
-    int page = 1,
-    int limit = 50,
-    int? year,
-  }) async {
-    final response = await _dio.get('/payments/my-transactions', queryParameters: {
+  Future<void> addDeclarationComment(String id, String body) =>
+      _dio.post('/declarations/$id/comments', data: {'body': body});
+
+  /// Le bénéficiaire confirme avoir reçu la cagnotte.
+  Future<void> confirmReceipt(String cycleId) => _dio.post('/cycles/$cycleId/confirm-receipt');
+
+  /// L'administrateur clôt le tour ; le tour suivant commence.
+  Future<Map<String, dynamic>> closeCycle(String cycleId) async {
+    final response = await _dio.post('/cycles/$cycleId/close');
+    return Map<String, dynamic>.from(response.data as Map);
+  }
+
+  /// Déclarations qui attendent une décision de l'utilisateur.
+  Future<List<dynamic>> getDeclarationsToReview() async {
+    final response = await _dio.get('/declarations/to-review');
+    return response.data as List<dynamic>;
+  }
+
+  /// Historique de mes déclarations, filtrable par année (archivage).
+  Future<Map<String, dynamic>> getMyDeclarations({int page = 1, int limit = 100, int? year}) async {
+    final response = await _dio.get('/declarations/mine', queryParameters: {
       'page': page,
       'limit': limit,
       if (year != null) 'year': year,
     });
-    return response.data;
+    return Map<String, dynamic>.from(response.data as Map);
+  }
+
+  /// Fil d'activité d'une tontine, du plus récent au plus ancien.
+  Future<List<dynamic>> getTontineActivity(String tontineId, {int limit = 30}) async {
+    final response = await _dio.get('/tontines/$tontineId/activity', queryParameters: {'limit': limit});
+    return response.data as List<dynamic>;
   }
 }

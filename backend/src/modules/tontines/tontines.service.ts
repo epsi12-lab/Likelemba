@@ -22,8 +22,16 @@ import { Cycle, CycleStatus } from '../../common/entities/cycle.entity';
 import {
   Transaction,
   TransactionStatus,
-  TransactionType,
 } from '../../common/entities/transaction.entity';
+import {
+  Declaration,
+  DeclarationStatus,
+} from '../../common/entities/declaration.entity';
+import {
+  ActivityEvent,
+  ActivityType,
+} from '../../common/entities/activity-event.entity';
+import { ActivityService } from '../activity/activity.service';
 import { CreateTontineDto } from './dto/create-tontine.dto';
 import { UpdateTontineDto } from './dto/tontine-actions.dto';
 
@@ -44,6 +52,11 @@ export class TontinesService {
     private cycleRepository: Repository<Cycle>,
     @InjectRepository(Transaction)
     private transactionRepository: Repository<Transaction>,
+    @InjectRepository(Declaration)
+    private declarationRepository: Repository<Declaration>,
+    @InjectRepository(ActivityEvent)
+    private activityRepository: Repository<ActivityEvent>,
+    private activity: ActivityService,
   ) {}
 
   async create(
@@ -231,7 +244,9 @@ export class TontinesService {
       position: nextPosition,
     });
 
-    return this.membershipRepository.save(membership);
+    const saved = await this.membershipRepository.save(membership);
+    await this.activity.record(tontineId, userId, ActivityType.MEMBER_JOINED);
+    return saved;
   }
 
   async findAll(
@@ -504,7 +519,10 @@ export class TontinesService {
 
     if (tontine.status === TontineStatus.ACTIVE) {
       const activeCycle = await this.cycleRepository.findOne({
-        where: { tontine_id: tontineId, status: CycleStatus.ACTIVE },
+        where: {
+          tontine_id: tontineId,
+          status: In([CycleStatus.ACTIVE, CycleStatus.DELAYED]),
+        },
       });
       if (activeCycle) {
         if (activeCycle.beneficiary_id === userId) {
@@ -512,17 +530,16 @@ export class TontinesService {
             'Impossible de quitter pendant que vous êtes le bénéficiaire du cycle en cours.',
           );
         }
-        const paid = await this.transactionRepository.findOne({
+        const paid = await this.declarationRepository.exists({
           where: {
             cycle_id: activeCycle.id,
             user_id: userId,
-            type: TransactionType.CONTRIBUTION,
-            status: TransactionStatus.SUCCESS,
+            status: DeclarationStatus.VALIDATED,
           },
         });
         if (!paid) {
           throw new BadRequestException(
-            'Vous devez avoir cotisé pour le cycle en cours avant de pouvoir quitter la tontine.',
+            'Votre versement du tour en cours doit être validé avant de pouvoir quitter la tontine.',
           );
         }
       }
@@ -538,6 +555,7 @@ export class TontinesService {
     }
 
     await this.membershipRepository.remove(membership);
+    await this.activity.record(tontineId, userId, ActivityType.MEMBER_LEFT);
   }
 
   async delete(id: string, userId: string): Promise<void> {
@@ -552,8 +570,16 @@ export class TontinesService {
     });
     const cycleIds = cycles.map((c) => c.id);
 
-    // Historique immuable : une tontine ayant déjà eu de l'argent réel
-    // (au moins une transaction validée) ne peut plus être supprimée.
+    // Historique immuable : une tontine dont un versement a déjà été validé
+    // (déclaration ou ancienne transaction) ne peut plus être supprimée.
+    const validated = await this.declarationRepository.exists({
+      where: { tontine_id: id, status: DeclarationStatus.VALIDATED },
+    });
+    if (validated) {
+      throw new BadRequestException(
+        'Impossible de supprimer une tontine ayant des versements validés (historique immuable)',
+      );
+    }
     if (cycleIds.length > 0) {
       const successfulTransaction = await this.transactionRepository.findOne({
         where: { cycle_id: In(cycleIds), status: TransactionStatus.SUCCESS },
@@ -566,6 +592,9 @@ export class TontinesService {
     }
 
     try {
+      // Les messages des déclarations partent avec elles (ON DELETE CASCADE).
+      await this.declarationRepository.delete({ tontine_id: id });
+      await this.activityRepository.delete({ tontine_id: id });
       for (const cycle of cycles) {
         await this.transactionRepository.delete({ cycle_id: cycle.id });
       }

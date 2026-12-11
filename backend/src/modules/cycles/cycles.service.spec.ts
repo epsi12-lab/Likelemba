@@ -40,6 +40,7 @@ describe('CyclesService.advanceCycle', () => {
       membershipRepository as any,
       {} as any, // transactionRepository
       {} as any, // authService
+      { record: jest.fn() } as any, // activity
     );
 
     return {

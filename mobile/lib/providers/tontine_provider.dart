@@ -39,3 +39,18 @@ final tontineListProvider =
     year: filter.year,
   );
 });
+
+/// Tableau du tour en cours.
+final cycleBoardProvider = FutureProvider.autoDispose.family<Map<String, dynamic>, String>((ref, cycleId) async {
+  return ref.read(apiServiceProvider).getCycleBoard(cycleId);
+});
+
+/// Fil d'activité d'une tontine.
+final tontineActivityProvider = FutureProvider.autoDispose.family<List<dynamic>, String>((ref, tontineId) async {
+  return ref.read(apiServiceProvider).getTontineActivity(tontineId, limit: 50);
+});
+
+/// Fil d'échanges d'une déclaration.
+final declarationCommentsProvider = FutureProvider.autoDispose.family<List<dynamic>, String>((ref, declarationId) async {
+  return ref.read(apiServiceProvider).getDeclarationComments(declarationId);
+});

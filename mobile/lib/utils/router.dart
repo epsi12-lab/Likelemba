@@ -102,7 +102,7 @@ final routerProvider = Provider<GoRouter>((ref) {
               GoRoute(
                 path: 'history',
                 name: 'history',
-                builder: (context, state) => const TransactionHistoryScreen(),
+                builder: (context, state) => const DeclarationHistoryScreen(),
               ),
             ],
             builder: (context, state) => const ProfileScreen(),

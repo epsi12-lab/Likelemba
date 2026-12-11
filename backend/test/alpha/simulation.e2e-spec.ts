@@ -173,83 +173,87 @@ describe('Likelemba Alpha Simulation (e2e)', () => {
     expect(cycleId).toBeDefined();
   });
 
-  it('5. Simulation des cotisations (Contributions)', async () => {
-    // User Two (index 1) est le bénéficiaire du premier cycle (cf. test 6) :
-    // il ne cotise jamais pour son propre tour, seuls les 5 autres membres
-    // paient.
+  const today = () =>
+    new Intl.DateTimeFormat('en-CA', { timeZone: 'Europe/Paris' }).format(
+      new Date(),
+    );
+  const declarationIds: string[] = [];
+
+  it('5. Chaque membre déclare son versement (le bénéficiaire ne cotise pas)', async () => {
+    // User Two (index 1) est le bénéficiaire du premier tour (cf. test 6a) :
+    // seuls les 5 autres membres déclarent.
     for (let i = 0; i < tokens.length; i++) {
       if (i === 1) continue;
       const response = await request(app.getHttpServer())
-        .post('/payments/contribute')
+        .post(`/cycles/${cycleId}/declarations`)
         .set('Authorization', `Bearer ${tokens[i]}`)
-        .send({
-          cycleId,
-          amount: 100,
-          phoneNumber: users[i].phone_number,
-          pin: '482915',
-        })
+        .send({ method: 'MOBILE_MONEY', paid_on: today() })
         .expect(201);
-
-      expect(response.body.success).toBe(true);
-
-      // Simuler le Webhook de succès pour chaque transaction
-      await request(app.getHttpServer())
-        .post('/payments/webhook')
-        .set('x-webhook-secret', process.env.PAYMENT_WEBHOOK_SECRET as string)
-        .send({
-          provider_ref: response.body.transaction.provider_ref,
-          status: 'SUCCESS',
-          currency: 'USD',
-        })
-        .expect(200);
+      expect(response.body.status).toBe('DECLARED');
+      expect(response.body.amount).toBe('100.00');
+      declarationIds[i] = response.body.id;
     }
   });
 
-  it('5b. Le webhook rejette un appel sans le secret partagé', async () => {
+  it("5b. L'ancien module de paiement est désactivé par défaut", async () => {
     await request(app.getHttpServer())
-      .post('/payments/webhook')
-      .send({ provider_ref: 'FAKE-REF', status: 'SUCCESS', currency: 'USD' })
-      .expect(401);
-
+      .post('/payments/contribute')
+      .set('Authorization', `Bearer ${tokens[0]}`)
+      .send({ cycleId })
+      .expect(404);
     await request(app.getHttpServer())
-      .post('/payments/webhook')
-      .set('x-webhook-secret', 'un-mauvais-secret')
-      .send({ provider_ref: 'FAKE-REF', status: 'SUCCESS', currency: 'USD' })
-      .expect(401);
+      .get('/payments/estimate-fees')
+      .query({ amount: 500, type: 'PAYOUT', memberCount: 6 })
+      .expect(404);
   });
 
-  it('6. Vérification et Versement du pot (Payout) avec commission de 2%', async () => {
-    // En ordre FIXE, l'administrateur (User One, position 1) passe toujours
-    // en dernier pour la crédibilité du groupe : le premier cycle désigne
-    // donc User Two (premier non-admin par position), qui ne cotise pas
-    // pour son propre tour (5 cotisations de 100$ des autres membres, pas
-    // 6). Le montant total, le nombre de membres et le numéro de destination
-    // sont désormais recalculés côté serveur à partir de l'état réel en base
-    // — le client ne fournit plus que le PIN.
-    const expectedCommission = 10; // 500 * 0.02 (pot = 5 cotisations, le bénéficiaire ne paie pas)
-    const expectedNet = 500 - 10 - 2; // - commission Likelemba - aggregator_fee (2$ par défaut dans le mock)
-
-    // D'abord, un membre non-admin ne doit pas pouvoir déclencher le versement
+  it("6. Validation par l'admin, réception par le bénéficiaire, clôture sans commission", async () => {
+    // Un membre ordinaire ne valide pas
     await request(app.getHttpServer())
-      .post('/payments/payout')
-      .set('Authorization', `Bearer ${tokens[1]}`)
-      .send({ cycleId, pin: '482915' })
+      .post(`/declarations/${declarationIds[3]}/validate`)
+      .set('Authorization', `Bearer ${tokens[2]}`)
       .expect(403);
 
-    const response = await request(app.getHttpServer())
-      .post('/payments/payout')
-      .set('Authorization', `Bearer ${tokens[0]}`)
-      .send({
-        cycleId,
-        pin: '482915',
-      })
-      .expect(201);
+    for (let i = 2; i < tokens.length; i++) {
+      await request(app.getHttpServer())
+        .post(`/declarations/${declarationIds[i]}/validate`)
+        .set('Authorization', `Bearer ${tokens[0]}`)
+        .expect(200);
+    }
 
-    expect(response.body.success).toBe(true);
-    expect(parseFloat(response.body.transaction.fee_amount)).toBe(
-      expectedCommission,
-    );
-    expect(parseFloat(response.body.transaction.amount)).toBe(expectedNet);
+    // Le versement de l'admin est validé par le bénéficiaire, pas par lui-même
+    await request(app.getHttpServer())
+      .post(`/declarations/${declarationIds[0]}/validate`)
+      .set('Authorization', `Bearer ${tokens[0]}`)
+      .expect(403);
+    await request(app.getHttpServer())
+      .post(`/declarations/${declarationIds[0]}/validate`)
+      .set('Authorization', `Bearer ${tokens[1]}`)
+      .expect(200);
+
+    const board = await request(app.getHttpServer())
+      .get(`/cycles/${cycleId}/board`)
+      .set('Authorization', `Bearer ${tokens[1]}`)
+      .expect(200);
+    expect(board.body.pot).toBe('500.00'); // 5 × 100, aucune commission
+    expect(board.body.summary.validated).toBe(5);
+    expect(board.body.me.can_confirm_receipt).toBe(true);
+
+    await request(app.getHttpServer())
+      .post(`/cycles/${cycleId}/confirm-receipt`)
+      .set('Authorization', `Bearer ${tokens[1]}`)
+      .expect(200);
+
+    // Seul l'admin clôt le tour
+    await request(app.getHttpServer())
+      .post(`/cycles/${cycleId}/close`)
+      .set('Authorization', `Bearer ${tokens[1]}`)
+      .expect(403);
+    const closed = await request(app.getHttpServer())
+      .post(`/cycles/${cycleId}/close`)
+      .set('Authorization', `Bearer ${tokens[0]}`)
+      .expect(200);
+    expect(closed.body.next_cycle).not.toBeNull();
   });
 
   it("6a. Le cycle suivant est créé automatiquement pour le prochain non-admin dans l'ordre (admin en dernier)", async () => {
@@ -272,44 +276,11 @@ describe('Likelemba Alpha Simulation (e2e)', () => {
     expect(nextCycle?.beneficiary_id).toBe(userIds[2]); // User Three, position 3 (Two vient d'être servi, One/admin passe en dernier)
   });
 
-  it('6b. Un versement déjà effectué ne peut pas être rejoué sur le même cycle', async () => {
+  it('6b. Un tour clôturé ne peut pas être clôturé une seconde fois', async () => {
     await request(app.getHttpServer())
-      .post('/payments/payout')
+      .post(`/cycles/${cycleId}/close`)
       .set('Authorization', `Bearer ${tokens[0]}`)
-      .send({ cycleId, pin: '482915' })
       .expect(400);
-  });
-
-  // Les scénarios 5 et 4 membres testent uniquement le barème des frais
-  // (seuil de gratuité à 4 membres), indépendamment d'un vrai versement :
-  // on utilise donc l'endpoint de simulation dédié plutôt que de rejouer
-  // un payout avec un memberCount fictif sur un cycle déjà soldé.
-  it('7. Barème des frais avec 5 membres (commission de 2% applicable)', async () => {
-    const totalPot = 500; // 5 membres * 100$
-    const expectedCommission = 10; // 500 * 0.02 (car 5 > 4)
-    const expectedNet = 500 - 10 - 2; // - commission - aggregator_fee
-
-    const response = await request(app.getHttpServer())
-      .get('/payments/estimate-fees')
-      .query({ amount: totalPot, type: 'PAYOUT', memberCount: 5 })
-      .expect(200);
-
-    expect(response.body.fees.likelemba).toBe(expectedCommission);
-    expect(response.body.netAmount).toBe(expectedNet);
-  });
-
-  it('8. Barème des frais avec 4 membres (doit être gratuit)', async () => {
-    const totalPot = 400; // 4 membres * 100$
-    const expectedCommission = 0; // Gratuit car 4 <= 4
-    const expectedNet = 400 - 0 - 2; // - 0 commission - aggregator_fee
-
-    const response = await request(app.getHttpServer())
-      .get('/payments/estimate-fees')
-      .query({ amount: totalPot, type: 'PAYOUT', memberCount: 4 })
-      .expect(200);
-
-    expect(response.body.fees.likelemba).toBe(expectedCommission);
-    expect(response.body.netAmount).toBe(expectedNet);
   });
 
   it("9. Un utilisateur externe ne peut pas consulter une tontine dont il n'est pas membre", async () => {
@@ -340,7 +311,7 @@ describe('Likelemba Alpha Simulation (e2e)', () => {
       .expect(403);
   });
 
-  it('10. Une tontine avec des transactions validées ne peut plus être supprimée (historique immuable)', async () => {
+  it('10. Une tontine avec des versements validés ne peut plus être supprimée (historique immuable)', async () => {
     await request(app.getHttpServer())
       .delete(`/tontines/${tontineId}`)
       .set('Authorization', `Bearer ${tokens[0]}`)

@@ -8,6 +8,8 @@ import '../../services/pdf_service.dart';
 import '../../providers/user_provider.dart';
 import '../../utils/api_error.dart';
 import '../../utils/currency.dart';
+import '../../utils/dates.dart';
+import '../../utils/declarations.dart';
 import '../../utils/pin_validator.dart';
 
 class ProfileScreen extends ConsumerWidget {
@@ -332,11 +334,11 @@ class ProfileScreen extends ConsumerWidget {
             _buildMenuItem(
               context,
               icon: Icons.history,
-              title: 'Historique des transactions',
+              title: 'Mes versements',
               onTap: () {
                 Navigator.push(
                   context,
-                  MaterialPageRoute(builder: (context) => const TransactionHistoryScreen()),
+                  MaterialPageRoute(builder: (context) => const DeclarationHistoryScreen()),
                 );
               },
             ),
@@ -499,10 +501,10 @@ class CGUDialogContent extends StatelessWidget {
           crossAxisAlignment: CrossAxisAlignment.start,
           children: [
             const Text(
-              'Likelemba agit en tant que prestataire technique, pas une banque ni un émetteur de monnaie électronique. '
+              'Likelemba est un registre partagé : l’application ne détient, ne reçoit et ne transfère jamais l’argent des membres. '
+              'Chacun verse sa cotisation par ses propres moyens et la déclare ; l’administrateur du groupe la valide. '
               'Les tontines sont gérées par les membres eux-mêmes, qui restent responsables de leurs engagements. '
-              'Le service est gratuit pour les groupes de 4 membres ou moins ; '
-              'une commission de 2% est prélevée sur le pot au moment du versement pour les groupes de 5 membres ou plus.',
+              'Aucun frais n’est facturé pendant la phase pilote.',
               style: TextStyle(fontSize: 14),
             ),
             const SizedBox(height: 20),
@@ -560,12 +562,13 @@ class AboutDialogContent extends StatelessWidget {
               style: TextStyle(fontSize: 22, fontWeight: FontWeight.bold, letterSpacing: 2),
             ),
             const Text(
-              'Version 1.0.0',
+              'Version pilote 0.1.0',
               style: TextStyle(color: Colors.grey, fontSize: 12),
             ),
             const SizedBox(height: 20),
             const Text(
-              'Digitalisez vos groupes de solidarité. Gérez vos cotisations et recevez vos pots directement sur votre Mobile Money.',
+              'Organisez vos tontines entre proches, ici ou dans la diaspora : chacun déclare ses versements, '
+              'le groupe voit qui a payé, et l’argent reste entre vos mains.',
               textAlign: TextAlign.center,
               style: TextStyle(fontSize: 14),
             ),
@@ -799,14 +802,15 @@ class _NotificationSettingsDialogState extends State<NotificationSettingsDialog>
   }
 }
 
-class TransactionHistoryScreen extends ConsumerStatefulWidget {
-  const TransactionHistoryScreen({super.key});
+/// Historique de mes versements déclarés, filtrable par année, exportable en PDF.
+class DeclarationHistoryScreen extends ConsumerStatefulWidget {
+  const DeclarationHistoryScreen({super.key});
 
   @override
-  ConsumerState<TransactionHistoryScreen> createState() => _TransactionHistoryScreenState();
+  ConsumerState<DeclarationHistoryScreen> createState() => _DeclarationHistoryScreenState();
 }
 
-class _TransactionHistoryScreenState extends ConsumerState<TransactionHistoryScreen> {
+class _DeclarationHistoryScreenState extends ConsumerState<DeclarationHistoryScreen> {
   // null = toutes les années (pas de filtre / pas d'archivage)
   int? _year;
   final TextEditingController _searchController = TextEditingController();
@@ -819,26 +823,22 @@ class _TransactionHistoryScreenState extends ConsumerState<TransactionHistoryScr
     super.dispose();
   }
 
-  static String _txTitle(dynamic tx) {
-    return tx['type'] == 'CONTRIBUTION'
-        ? 'Cotisation - ${tx['cycle']?['tontine']?['name'] ?? 'Tontine'}'
-        : 'Versement Pot - ${tx['cycle']?['tontine']?['name'] ?? 'Tontine'}';
-  }
+  static String _tontineName(dynamic d) => d['tontine']?['name'] as String? ?? 'Tontine';
 
-  List _filterBySearch(List transactions) {
-    if (_search.isEmpty) return transactions;
+  List _filterBySearch(List declarations) {
+    if (_search.isEmpty) return declarations;
     final query = _search.toLowerCase();
-    return transactions.where((tx) => _txTitle(tx).toLowerCase().contains(query)).toList();
+    return declarations.where((d) => _tontineName(d).toLowerCase().contains(query)).toList();
   }
 
-  static List<Map<String, dynamic>> _formatForPdf(List transactions) {
-    return transactions.map((tx) {
+  static List<Map<String, String>> _formatForPdf(List declarations) {
+    return declarations.map((d) {
+      final paidOn = parseApiDate(d['paid_on']);
       return {
-        'title': _txTitle(tx),
-        'amount': double.tryParse(tx['amount'].toString()) ?? 0.0,
-        'date': tx['created_at'].toString().split('T')[0],
-        'status': tx['status'],
-        'currency': tx['currency'],
+        'date': paidOn != null ? formatDayMonthYear(paidOn) : '',
+        'title': '${_tontineName(d)} · ${paymentMethodLabel(d['method'] as String?)}',
+        'amount': formatMoney(d['amount'], d['currency'] as String?),
+        'status': declarationStatusStyle(d['status'] as String?).label,
       };
     }).toList();
   }
@@ -846,7 +846,7 @@ class _TransactionHistoryScreenState extends ConsumerState<TransactionHistoryScr
   @override
   Widget build(BuildContext context) {
     final userAsync = ref.watch(userProfileProvider);
-    final resultAsync = ref.watch(transactionsByYearProvider(_year));
+    final resultAsync = ref.watch(myDeclarationsByYearProvider(_year));
     final currentYear = DateTime.now().year;
 
     return Scaffold(
@@ -861,9 +861,10 @@ class _TransactionHistoryScreenState extends ConsumerState<TransactionHistoryScr
                 ),
                 onChanged: (value) => setState(() => _search = value),
               )
-            : const Text('Historique'),
+            : const Text('Mes versements'),
         actions: [
           IconButton(
+            tooltip: 'Rechercher',
             icon: Icon(_showSearch ? Icons.close : Icons.search),
             onPressed: () => setState(() {
               _showSearch = !_showSearch;
@@ -875,37 +876,24 @@ class _TransactionHistoryScreenState extends ConsumerState<TransactionHistoryScr
           ),
           PopupMenuButton<int?>(
             icon: const Icon(Icons.calendar_month_outlined),
-            tooltip: 'Filtrer / archiver par année',
+            tooltip: 'Filtrer par année',
             onSelected: (value) => setState(() => _year = value),
             itemBuilder: (context) => [
               const PopupMenuItem(value: null, child: Text('Toutes les années')),
-              for (int y = currentYear; y >= currentYear - 5; y--)
-                PopupMenuItem(value: y, child: Text('$y')),
+              for (int y = currentYear; y >= currentYear - 5; y--) PopupMenuItem(value: y, child: Text('$y')),
             ],
           ),
           IconButton(
             icon: const Icon(Icons.picture_as_pdf),
-            tooltip: _year == null
-                ? 'Télécharger le relevé PDF complet'
-                : 'Télécharger le relevé PDF de $_year (archivage)',
+            tooltip: _year == null ? 'Télécharger le relevé PDF' : 'Télécharger le relevé PDF de $_year',
             onPressed: resultAsync.when(
               data: (result) => () {
-                final transactions = _filterBySearch(result['data'] as List);
-                final userName = userAsync.when(
-                  data: (user) => user['full_name'] as String? ?? 'Utilisateur',
-                  loading: () => 'Utilisateur',
-                  error: (_, __) => 'Utilisateur',
-                );
-                final phoneNumber = userAsync.when(
-                  data: (user) => user['phone_number'] as String? ?? 'Non renseigné',
-                  loading: () => 'Chargement...',
-                  error: (_, __) => 'Erreur',
-                );
-
+                final declarations = _filterBySearch(result['data'] as List);
+                final user = userAsync.value;
                 PdfService.generateAndPrintHistory(
-                  userName,
-                  phoneNumber,
-                  _formatForPdf(transactions),
+                  user?['full_name'] as String? ?? 'Utilisateur',
+                  user?['phone_number'] as String? ?? '',
+                  _formatForPdf(declarations),
                 );
               },
               loading: () => null,
@@ -941,37 +929,33 @@ class _TransactionHistoryScreenState extends ConsumerState<TransactionHistoryScr
           Expanded(
             child: resultAsync.when(
               data: (result) {
-                final transactions = _filterBySearch(result['data'] as List);
-                if (transactions.isEmpty) {
-                  return const Center(child: Text('Aucune transaction trouvée'));
+                final declarations = _filterBySearch(result['data'] as List);
+                if (declarations.isEmpty) {
+                  return const Center(child: Text('Aucun versement déclaré pour le moment'));
                 }
                 return ListView.separated(
-                  itemCount: transactions.length,
+                  itemCount: declarations.length,
                   separatorBuilder: (context, index) => const Divider(height: 1),
                   itemBuilder: (context, index) {
-                    final tx = transactions[index];
-                    final isCredit = tx['type'] == 'PAYOUT';
-
+                    final d = declarations[index];
+                    final style = declarationStatusStyle(d['status'] as String?);
+                    final paidOn = parseApiDate(d['paid_on']);
                     return ListTile(
-                      leading: Icon(
-                        isCredit ? Icons.arrow_downward : Icons.arrow_upward,
-                        color: isCredit ? Colors.green : Colors.red,
+                      leading: Icon(style.icon, color: style.color),
+                      title: Text(_tontineName(d)),
+                      subtitle: Text(
+                        '${paidOn != null ? formatDayMonthYear(paidOn) : ''} · ${style.label}',
                       ),
-                      title: Text(_txTitle(tx)),
-                      subtitle: Text(tx['created_at'].toString().split('T')[0]),
                       trailing: Text(
-                        formatSignedMoney(tx['amount'], tx['currency'] as String?, isCredit: isCredit),
-                        style: TextStyle(
-                          fontWeight: FontWeight.bold,
-                          color: isCredit ? Colors.green : Colors.red,
-                        ),
+                        formatMoney(d['amount'], d['currency'] as String?),
+                        style: const TextStyle(fontWeight: FontWeight.bold),
                       ),
                     );
                   },
                 );
               },
               loading: () => const Center(child: CircularProgressIndicator()),
-              error: (err, stack) => Center(child: Text('Erreur: $err')),
+              error: (err, stack) => Center(child: Text(apiErrorMessage(err, fallback: 'Chargement impossible.'))),
             ),
           ),
         ],

@@ -26,10 +26,10 @@ import type {
   WebhookResult,
 } from '../../common/interfaces/payment-provider.interface';
 
-// Constantes de monétisation
-const LIKELEMBA_FEE_RATE = 0.02; // 2% de commission Likelemba
-const FREE_MEMBER_THRESHOLD = 4; // Gratuit pour 4 membres ou moins
-
+/**
+ * Module de paiement intégré (agrégateur), désactivé par défaut depuis
+ * l'étape 3b (PAYMENT_MODE=declarative). Aucune commission n'est prélevée.
+ */
 @Injectable()
 export class PaymentsService {
   private readonly logger = new Logger(PaymentsService.name);
@@ -239,12 +239,6 @@ export class PaymentsService {
       );
     }
 
-    // Calcule les frais Likelemba (2% si > 4 membres, sinon gratuit)
-    const likelembaFee =
-      memberCount > FREE_MEMBER_THRESHOLD
-        ? Math.round(totalAmount * LIKELEMBA_FEE_RATE * 100) / 100
-        : 0;
-
     // Estime les frais de l'agrégateur
     const aggregatorFee = this.paymentProvider.estimateFee(
       totalAmount,
@@ -252,7 +246,7 @@ export class PaymentsService {
     );
 
     // Montant net à verser
-    const netAmount = totalAmount - likelembaFee - aggregatorFee;
+    const netAmount = totalAmount - aggregatorFee;
 
     // Génère une référence unique
     const reference = `LIKELEMBA-PAYOUT-${cycleId}-${beneficiaryId}-${Date.now()}`;
@@ -264,31 +258,12 @@ export class PaymentsService {
       type: TransactionType.PAYOUT,
       amount: netAmount,
       currency: cycle?.tontine?.currency,
-      fee_amount: likelembaFee,
+      fee_amount: 0,
       aggregator_fee: aggregatorFee,
       status: TransactionStatus.PENDING,
     });
 
     await this.transactionRepository.save(payoutTransaction);
-
-    // Si des frais Likelemba sont prélevés, crée une transaction FEE
-    if (likelembaFee > 0) {
-      const feeTransaction = this.transactionRepository.create({
-        cycle_id: cycleId,
-        user_id: beneficiaryId, // Associé au bénéficiaire pour traçabilité
-        type: TransactionType.FEE,
-        amount: likelembaFee,
-        currency: cycle?.tontine?.currency,
-        fee_amount: 0,
-        aggregator_fee: 0,
-        status: TransactionStatus.SUCCESS, // Les frais sont automatiquement validés
-      });
-      await this.transactionRepository.save(feeTransaction);
-
-      this.logger.log(
-        `Frais Likelemba prélevés: ${likelembaFee} (${memberCount} membres > ${FREE_MEMBER_THRESHOLD})`,
-      );
-    }
 
     // Initie le paiement via le provider
     const paymentResult = await this.paymentProvider.initiatePayout({
@@ -297,7 +272,7 @@ export class PaymentsService {
       reference,
       cycleId,
       beneficiaryId,
-      likelembaFee,
+      likelembaFee: 0,
       currency: cycle?.tontine?.currency || Currency.USD,
       aggregatorFee,
     });
@@ -410,29 +385,5 @@ export class PaymentsService {
       limit,
       totalPages: Math.max(1, Math.ceil(total / limit)),
     };
-  }
-
-  /**
-   * Estime les frais totaux pour une transaction
-   */
-  estimateTotalFees(
-    amount: number,
-    type: 'CONTRIBUTION' | 'PAYOUT',
-    memberCount: number,
-  ): {
-    aggregatorFee: number;
-    likelembaFee: number;
-    totalFees: number;
-    netAmount: number;
-  } {
-    const aggregatorFee = this.paymentProvider.estimateFee(amount, type);
-    const likelembaFee =
-      type === 'PAYOUT' && memberCount > FREE_MEMBER_THRESHOLD
-        ? Math.round(amount * LIKELEMBA_FEE_RATE * 100) / 100
-        : 0;
-    const totalFees = aggregatorFee + likelembaFee;
-    const netAmount = amount - totalFees;
-
-    return { aggregatorFee, likelembaFee, totalFees, netAmount };
   }
 }
