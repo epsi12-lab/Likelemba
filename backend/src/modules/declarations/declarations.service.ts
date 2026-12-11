@@ -25,6 +25,9 @@ import { CyclesService } from '../cycles/cycles.service';
 import { localDate } from '../cycles/schedule';
 import { ProofsService } from './proofs.service';
 import { ReliabilityService } from '../reliability/reliability.service';
+import { NotificationsService } from '../notifications/notifications.service';
+import { NotificationType } from '../../common/entities/notification.entity';
+import { money } from '../notifications/texts';
 import {
   CreateDeclarationDto,
   UpdateDeclarationDto,
@@ -62,6 +65,7 @@ export class DeclarationsService {
     private readonly cyclesService: CyclesService,
     private readonly proofsService: ProofsService,
     private readonly reliability: ReliabilityService,
+    private readonly notifications: NotificationsService,
   ) {}
 
   // ------------------------------------------------------------------
@@ -123,6 +127,12 @@ export class DeclarationsService {
     }
     declaration.computeAmount();
 
+    await this.notifyValidators(
+      declaration,
+      cycle,
+      `Versement à valider · ${cycle.tontine.name}`,
+      `${membership.user?.full_name ?? 'Un membre'} a déclaré ${money(declaration.amount, declaration.currency)} pour le tour de ${cycle.beneficiary?.full_name ?? 'ce tour'}.`,
+    );
     await this.activity.record(
       cycle.tontine_id,
       userId,
@@ -170,6 +180,13 @@ export class DeclarationsService {
       ActivityType.DECLARATION_UPDATED,
       { declaration_id: id, cycle_id: declaration.cycle_id },
     );
+    const author = (await this.notifications.names([userId])).get(userId);
+    await this.notifyValidators(
+      declaration,
+      cycle,
+      `Déclaration complétée · ${cycle.tontine.name}`,
+      `${author} a complété sa déclaration : elle attend votre décision.`,
+    );
     return this.view(await this.findDeclaration(id));
   }
 
@@ -207,6 +224,14 @@ export class DeclarationsService {
         on_time: onTime,
       },
     );
+    await this.notifyDeclarant(
+      declaration,
+      cycle,
+      NotificationType.DECLARATION_VALIDATED,
+      `Versement validé · ${cycle.tontine.name}`,
+      `Votre versement de ${money(fromMinor(declaration.amount_minor), declaration.currency)} est validé.`,
+    );
+    await this.notifyIfComplete(cycle);
     return this.view(await this.findDeclaration(id));
   }
 
@@ -234,6 +259,13 @@ export class DeclarationsService {
         member_id: declaration.user_id,
       },
     );
+    await this.notifyDeclarant(
+      declaration,
+      cycle,
+      NotificationType.DECLARATION_REFUSED,
+      `Déclaration refusée · ${cycle.tontine.name}`,
+      `Motif : ${reason}. Vous pouvez déclarer à nouveau votre versement.`,
+    );
     return this.view(await this.findDeclaration(id));
   }
 
@@ -259,6 +291,13 @@ export class DeclarationsService {
         cycle_id: cycle.id,
         member_id: declaration.user_id,
       },
+    );
+    await this.notifyDeclarant(
+      declaration,
+      cycle,
+      NotificationType.INFO_REQUESTED,
+      `Précision demandée · ${cycle.tontine.name}`,
+      `${reason}. Complétez votre déclaration dans l'app.`,
     );
     return this.view(await this.findDeclaration(id));
   }
@@ -304,6 +343,24 @@ export class DeclarationsService {
         member_id: declaration.user_id,
       },
     );
+    const declarantName = (
+      await this.notifications.names([declaration.user_id])
+    ).get(declaration.user_id);
+    await this.notifications.notify({
+      userIds: await this.notifications.adminsOf(cycle.tontine_id),
+      type: NotificationType.DECLARATION_DISPUTED,
+      tontineId: cycle.tontine_id,
+      title: `Versement contesté · ${cycle.tontine.name}`,
+      body: `Le bénéficiaire dit ne pas avoir reçu le versement de ${declarantName} : ${reason}`,
+      data: { cycle_id: cycle.id, declaration_id: id },
+    });
+    await this.notifyDeclarant(
+      declaration,
+      cycle,
+      NotificationType.DECLARATION_DISPUTED,
+      `Versement contesté · ${cycle.tontine.name}`,
+      `Le bénéficiaire dit ne pas avoir reçu votre versement : ${reason}. L'administrateur va trancher.`,
+    );
     return this.view(await this.findDeclaration(id));
   }
 
@@ -339,6 +396,14 @@ export class DeclarationsService {
       ActivityType.RECEIPT_CONFIRMED,
       { cycle_id: cycle.id, pot: board.pot, currency: board.currency },
     );
+    await this.notifications.notify({
+      userIds: await this.notifications.adminsOf(cycle.tontine_id),
+      type: NotificationType.RECEIPT_CONFIRMED,
+      tontineId: cycle.tontine_id,
+      title: `Réception confirmée · ${cycle.tontine.name}`,
+      body: `${cycle.beneficiary?.full_name ?? 'Le bénéficiaire'} a confirmé avoir reçu ${money(board.pot, board.currency)}. Vous pouvez clôturer le tour.`,
+      data: { cycle_id: cycle.id },
+    });
     return this.board(cycleId, userId);
   }
 
@@ -369,12 +434,21 @@ export class DeclarationsService {
     );
 
     const next = await this.cyclesService.advanceCycle(cycle.tontine_id);
-    if (!next) {
+    if (next) {
+      await this.cyclesService.announceCycle(cycle.tontine, next);
+    } else {
       await this.activity.record(
         cycle.tontine_id,
         userId,
         ActivityType.TONTINE_COMPLETED,
       );
+      await this.notifications.notify({
+        userIds: await this.notifications.membersOf(cycle.tontine_id),
+        type: NotificationType.TONTINE_COMPLETED,
+        tontineId: cycle.tontine_id,
+        title: `${cycle.tontine.name} est terminée`,
+        body: 'Chaque membre a reçu son tour. L’historique reste consultable dans l’app.',
+      });
     }
     return {
       closed_cycle_id: cycle.id,
@@ -582,11 +656,85 @@ export class DeclarationsService {
     const comment = await this.comments.save(
       this.comments.create({ declaration_id: id, author_id: userId, body }),
     );
+    const participants = [
+      declaration.user_id,
+      cycle.beneficiary_id,
+      ...(await this.notifications.adminsOf(declaration.tontine_id)),
+    ].filter((p) => p !== userId);
+    const author = (await this.notifications.names([userId])).get(userId);
+    await this.notifications.notify({
+      userIds: participants,
+      type: NotificationType.NEW_COMMENT,
+      tontineId: declaration.tontine_id,
+      title: `Message de ${author}`,
+      body: body.length > 140 ? `${body.slice(0, 137)}…` : body,
+      data: { cycle_id: declaration.cycle_id, declaration_id: id },
+    });
     return {
       id: comment.id,
       body: comment.body,
       created_at: comment.created_at,
     };
+  }
+
+  // ------------------------------------------------------------------
+  // Notifications
+  // ------------------------------------------------------------------
+
+  /** Prévient qui doit trancher : l'admin, ou le bénéficiaire si l'admin a versé. */
+  private async notifyValidators(
+    declaration: Declaration,
+    cycle: Cycle,
+    title: string,
+    body: string,
+  ) {
+    const admins = await this.notifications.adminsOf(cycle.tontine_id);
+    const recipients = admins.includes(declaration.user_id)
+      ? [cycle.beneficiary_id]
+      : admins;
+    await this.notifications.notify({
+      userIds: recipients,
+      type: NotificationType.DECLARATION_TO_REVIEW,
+      tontineId: cycle.tontine_id,
+      title,
+      body,
+      data: { cycle_id: cycle.id, declaration_id: declaration.id },
+    });
+  }
+
+  private notifyDeclarant(
+    declaration: Declaration,
+    cycle: Cycle,
+    type: NotificationType,
+    title: string,
+    body: string,
+  ) {
+    return this.notifications.notify({
+      userIds: [declaration.user_id],
+      type,
+      tontineId: cycle.tontine_id,
+      title,
+      body,
+      data: { cycle_id: cycle.id, declaration_id: declaration.id },
+    });
+  }
+
+  /** Tous les versements validés : le bénéficiaire peut confirmer la réception. */
+  private async notifyIfComplete(cycle: Cycle) {
+    const memberships = await this.memberships.find({
+      where: { tontine_id: cycle.tontine_id },
+    });
+    const { summary, pot, currency } = await this.summarize(cycle, memberships);
+    if (summary.expected === 0 || summary.validated < summary.expected) return;
+    await this.notifications.notify({
+      userIds: [cycle.beneficiary_id],
+      type: NotificationType.ALL_VALIDATED,
+      tontineId: cycle.tontine_id,
+      title: `Tous les versements sont validés · ${cycle.tontine.name}`,
+      body: `Vérifiez que vous avez bien reçu ${money(pot, currency)}, puis confirmez la réception dans l'app.`,
+      data: { cycle_id: cycle.id },
+      dedupeKey: `all-validated:${cycle.id}`,
+    });
   }
 
   // ------------------------------------------------------------------
