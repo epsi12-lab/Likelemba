@@ -10,6 +10,7 @@ import '../../utils/currency.dart';
 import '../../utils/reliability.dart';
 import '../tontine/to_review_screen.dart';
 import '../notifications/notifications_screen.dart';
+import '../../services/push_service.dart';
 import '../profile/profile_screen.dart' show DeclarationHistoryScreen;
 
 class HomeScreen extends ConsumerWidget {
@@ -20,7 +21,8 @@ class HomeScreen extends ConsumerWidget {
     final userAsync = ref.watch(userProfileProvider);
     final tontinesAsync = ref.watch(userTontinesProvider);
 
-    return Scaffold(
+    return PushGate(
+      child: Scaffold(
       appBar: AppBar(
         leading: Padding(
           padding: const EdgeInsets.only(left: 16.0, top: 8.0, bottom: 8.0),
@@ -97,6 +99,7 @@ class HomeScreen extends ConsumerWidget {
           ),
         ),
       ),
+    ),
     );
   }
 

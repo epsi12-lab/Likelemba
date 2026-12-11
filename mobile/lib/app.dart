@@ -1,5 +1,6 @@
 import 'package:flutter/material.dart';
 import 'package:flutter_localizations/flutter_localizations.dart';
+import 'services/push_service.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'utils/theme.dart';
 import 'utils/router.dart';
@@ -18,6 +19,7 @@ class LikelembaApp extends ConsumerWidget {
       darkTheme: AppTheme.darkTheme,
       themeMode: ThemeMode.light,
       routerConfig: router,
+      scaffoldMessengerKey: rootScaffoldMessengerKey,
       // Textes système (calendrier, boutons de dialogue…) en français.
       locale: const Locale('fr', 'FR'),
       supportedLocales: const [Locale('fr', 'FR')],
