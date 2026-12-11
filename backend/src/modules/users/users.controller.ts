@@ -1,4 +1,20 @@
-import { Body, Controller, Get, Patch, UseGuards } from '@nestjs/common';
+import {
+  Body,
+  Controller,
+  Delete,
+  Get,
+  Header,
+  Param,
+  ParseUUIDPipe,
+  Patch,
+  Put,
+  StreamableFile,
+  UploadedFile,
+  UseGuards,
+  UseInterceptors,
+} from '@nestjs/common';
+import { FileInterceptor } from '@nestjs/platform-express';
+import { MAX_UPLOAD_BYTES } from '../storage/image.service';
 import { AuthGuard } from '@nestjs/passport';
 import { UsersService } from './users.service';
 import { AuthService } from '../auth/auth.service';
@@ -25,6 +41,39 @@ export class UsersController {
   @Patch('me')
   updateMe(@CurrentUser() user: AuthUser, @Body() dto: UpdateProfileDto) {
     return this.usersService.updateProfile(user.userId, dto);
+  }
+
+  /** Nouvelle photo de profil (champ multipart « file »). */
+  @Put('me/avatar')
+  @UseInterceptors(
+    FileInterceptor('file', {
+      limits: { fileSize: MAX_UPLOAD_BYTES, files: 1 },
+    }),
+  )
+  setAvatar(
+    @CurrentUser() user: AuthUser,
+    @UploadedFile() file: Express.Multer.File | undefined,
+  ) {
+    return this.usersService.setAvatar(user.userId, file?.buffer);
+  }
+
+  @Delete('me/avatar')
+  removeAvatar(@CurrentUser() user: AuthUser) {
+    return this.usersService.removeAvatar(user.userId);
+  }
+
+  /**
+   * Photo d'un membre, relayée par l'API (jamais de lien public). L'app la
+   * met en cache selon avatar_key, qui change à chaque nouvelle photo.
+   */
+  @Get(':id/avatar')
+  @Header('Cache-Control', 'private, max-age=86400')
+  async avatar(
+    @Param('id', ParseUUIDPipe) id: string,
+    @CurrentUser() user: AuthUser,
+  ) {
+    const { data } = await this.usersService.getAvatar(user.userId, id);
+    return new StreamableFile(data, { type: 'image/webp' });
   }
 
   /** Renvoie un nouveau jeton : les autres sessions sont déconnectées. */

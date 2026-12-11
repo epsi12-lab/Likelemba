@@ -10,6 +10,9 @@ Catégories : Ajouté, Modifié, Obsolète, Retiré, Corrigé, Sécurité.
 
 ### Ajouté
 
+- Preuves jointes aux déclarations (`POST/GET /declarations/:id/proofs`, `DELETE /declarations/:id/proofs/:proofId`) : 3 photos au plus, stockées dans Supabase Storage (dossier privé), lisibles par les membres via des liens de 10 minutes.
+- Vraie photo de profil (`PUT/DELETE /users/me/avatar`, `GET /users/:id/avatar`), visible seulement par la personne et les membres de ses tontines.
+- Traitement des images par l'API : format vérifié d'après le contenu, conversion en WebP, réduction, suppression des métadonnées (dont la position GPS).
 - Registre déclaratif : chaque membre déclare son versement (`POST /cycles/:id/declarations` : moyen, date, référence, note). Le montant et la devise sont ceux de la tontine.
 - Validation des versements (`POST /declarations/:id/validate`, `/refuse`, `/request-info`) par l'administrateur ; les versements de l'administrateur sont validés par le bénéficiaire du tour.
 - Contestation d'un versement validé par le bénéficiaire (`/dispute`), tranchée par l'administrateur.
@@ -54,6 +57,7 @@ Catégories : Ajouté, Modifié, Obsolète, Retiré, Corrigé, Sécurité.
 
 ### Retiré
 
+- **Rupture** : `profile_photo_url`, qui acceptait n'importe quel lien (risque de pistage des membres) et n'était jamais réellement rempli par l'app.
 - **Rupture** : commission Likelemba de 2 % et `GET /payments/estimate-fees`.
 - **Rupture** : le module de paiement intégré (`/payments/*`) est désactivé par défaut (`PAYMENT_MODE=declarative`).
 - Variables `COMMISSION_RATE` et `FREE_MEMBER_THRESHOLD` du modèle `.env.example` : elles n'étaient lues nulle part (constat C13 de l'audit).

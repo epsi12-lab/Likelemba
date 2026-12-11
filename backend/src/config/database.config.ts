@@ -7,6 +7,7 @@ import { Transaction } from '../common/entities/transaction.entity';
 import { Declaration } from '../common/entities/declaration.entity';
 import { DeclarationComment } from '../common/entities/declaration-comment.entity';
 import { ActivityEvent } from '../common/entities/activity-event.entity';
+import { DeclarationProof } from '../common/entities/declaration-proof.entity';
 
 export const ENTITIES = [
   User,
@@ -17,6 +18,7 @@ export const ENTITIES = [
   Declaration,
   DeclarationComment,
   ActivityEvent,
+  DeclarationProof,
 ];
 const MIGRATIONS = [__dirname + '/../migrations/*.{ts,js}'];
 

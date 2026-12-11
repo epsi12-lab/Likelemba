@@ -1,5 +1,6 @@
 import { randomInt } from 'crypto';
 import {
+  Inject,
   Injectable,
   NotFoundException,
   BadRequestException,
@@ -32,6 +33,12 @@ import {
   ActivityType,
 } from '../../common/entities/activity-event.entity';
 import { ActivityService } from '../activity/activity.service';
+import { DeclarationProof } from '../../common/entities/declaration-proof.entity';
+import {
+  Bucket,
+  FILE_STORAGE,
+  type FileStorage,
+} from '../storage/file-storage';
 import { CreateTontineDto } from './dto/create-tontine.dto';
 import { UpdateTontineDto } from './dto/tontine-actions.dto';
 
@@ -57,6 +64,9 @@ export class TontinesService {
     @InjectRepository(ActivityEvent)
     private activityRepository: Repository<ActivityEvent>,
     private activity: ActivityService,
+    @InjectRepository(DeclarationProof)
+    private proofRepository: Repository<DeclarationProof>,
+    @Inject(FILE_STORAGE) private storage: FileStorage,
   ) {}
 
   async create(
@@ -591,8 +601,18 @@ export class TontinesService {
       }
     }
 
+    // Fichiers des preuves à retirer du stockage une fois la base nettoyée.
+    const proofPaths = (
+      await this.proofRepository
+        .createQueryBuilder('p')
+        .innerJoin('p.declaration', 'd')
+        .select('p.storage_path', 'path')
+        .where('d.tontine_id = :id', { id })
+        .getRawMany<{ path: string }>()
+    ).map((r) => r.path);
+
     try {
-      // Les messages des déclarations partent avec elles (ON DELETE CASCADE).
+      // Messages et preuves partent avec les déclarations (ON DELETE CASCADE).
       await this.declarationRepository.delete({ tontine_id: id });
       await this.activityRepository.delete({ tontine_id: id });
       for (const cycle of cycles) {
@@ -607,6 +627,15 @@ export class TontinesService {
       throw new BadRequestException(
         'Erreur lors de la suppression de la tontine',
       );
+    }
+    if (proofPaths.length > 0) {
+      await this.storage
+        .remove(Bucket.PROOFS, proofPaths)
+        .catch(() =>
+          this.logger.warn(
+            `${proofPaths.length} preuve(s) de la tontine ${id} à supprimer manuellement`,
+          ),
+        );
     }
   }
 }
