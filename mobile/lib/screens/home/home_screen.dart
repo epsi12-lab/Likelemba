@@ -8,9 +8,12 @@ import '../../providers/user_provider.dart';
 import '../../providers/tontine_provider.dart';
 import '../../utils/api_error.dart';
 import '../../utils/currency.dart';
-import '../../utils/reliability.dart';
 import '../../utils/theme.dart';
 import '../../utils/tontine_settings.dart';
+import '../../utils/my_turn.dart';
+import '../../utils/declarations.dart';
+import '../../widgets/ui.dart';
+import '../../widgets/turn_style.dart';
 import '../tontine/to_review_screen.dart';
 import '../notifications/notifications_screen.dart';
 import '../../services/push_service.dart';
@@ -23,319 +26,307 @@ class HomeScreen extends ConsumerWidget {
   Widget build(BuildContext context, WidgetRef ref) {
     final userAsync = ref.watch(userProfileProvider);
     final tontinesAsync = ref.watch(userTontinesProvider);
+    final toReview = ref.watch(toReviewProvider).value?.length ?? 0;
+    final colors = context.appColors;
+
+    Future<void> refresh() async {
+      ref.invalidate(userProfileProvider);
+      ref.invalidate(userTontinesProvider);
+      ref.invalidate(toReviewProvider);
+      ref.invalidate(unreadNotificationsProvider);
+    }
 
     return PushGate(
       child: Scaffold(
-      appBar: AppBar(
-        leading: Padding(
-          padding: const EdgeInsets.only(left: 16, top: 12, bottom: 12),
-          child: SvgPicture.asset('assets/images/logo_mark_white.svg', semanticsLabel: 'Likelemba'),
+        appBar: AppBar(
+          centerTitle: false,
+          titleSpacing: 0,
+          leading: Padding(
+            padding: const EdgeInsets.only(left: 16, top: 14, bottom: 14),
+            child: SvgPicture.asset('assets/images/logo_mark_white.svg', semanticsLabel: 'Likelemba'),
+          ),
+          title: const Text('likelemba'),
+          actions: const [NotificationBell()],
         ),
-        title: const Text('Likelemba'),
-        actions: [
-          const NotificationBell(),
-        ],
-      ),
-      body: RefreshIndicator(
-        onRefresh: () async {
-          ref.invalidate(userProfileProvider);
-          ref.invalidate(userTontinesProvider);
-          ref.invalidate(toReviewProvider);
-          ref.invalidate(unreadNotificationsProvider);
-        },
-        child: SingleChildScrollView(
-          physics: const AlwaysScrollableScrollPhysics(),
-          padding: const EdgeInsets.all(16),
-          child: Column(
-            crossAxisAlignment: CrossAxisAlignment.start,
+        body: RefreshIndicator(
+          onRefresh: refresh,
+          child: ListView(
+            physics: const AlwaysScrollableScrollPhysics(),
+            padding: EdgeInsets.zero,
             children: [
-              // Carte de bienvenue
-              userAsync.when(
-                data: (user) => _buildWelcomeCard(context, user),
-                loading: () => const Card(child: Padding(padding: EdgeInsets.all(20), child: Center(child: CircularProgressIndicator()))),
-                error: (err, _) => _buildWelcomeCard(context, {'full_name': 'Utilisateur'}),
+              _HomeHeader(
+                name: userAsync.value?['full_name'] as String?,
+                tontines: tontinesAsync.value,
+                toReview: toReview,
+                colors: colors,
               ),
-              const SizedBox(height: 16),
-
-              // Versements qui attendent ma décision
-              const ToReviewBanner(),
-              const SizedBox(height: 8),
-
-              // Statistiques rapides
-              tontinesAsync.when(
-                data: (tontines) => _buildQuickStats(context, tontines, userAsync.value?['id'] ?? ''),
-                loading: () => const Center(child: CircularProgressIndicator()),
-                error: (err, _) => _buildQuickStats(context, [], ''),
-              ),
-              const SizedBox(height: 24),
-              
-              // Actions rapides
-              Text(
-                'Actions rapides',
-                style: Theme.of(context).textTheme.titleLarge,
-              ),
-              const SizedBox(height: 12),
-              _buildQuickActions(context),
-              const SizedBox(height: 24),
-              
-              // Tontines actives
-              Row(
-                mainAxisAlignment: MainAxisAlignment.spaceBetween,
-                children: [
-                  Text(
-                    'Mes tontines actives',
-                    style: Theme.of(context).textTheme.titleLarge,
-                  ),
-                  TextButton(
-                    onPressed: () => context.goNamed('tontines'),
-                    child: const Text('Voir tout'),
-                  ),
-                ],
-              ),
-              const SizedBox(height: 12),
-              tontinesAsync.when(
-                data: (tontines) => _buildActiveTontines(context, tontines),
-                loading: () => const Center(child: CircularProgressIndicator()),
-                error: (err, _) => const Center(child: Text('Erreur lors du chargement')),
+              Padding(
+                padding: const EdgeInsets.fromLTRB(16, 16, 16, 24),
+                child: Column(
+                  crossAxisAlignment: CrossAxisAlignment.stretch,
+                  children: [
+                    const ToReviewBanner(),
+                    SectionHeader(
+                      'Mes tours en cours',
+                      trailing: TextButton(
+                        onPressed: () => context.goNamed('tontines'),
+                        child: const Text('Toutes mes tontines'),
+                      ),
+                    ),
+                    tontinesAsync.when(
+                      data: (tontines) => _buildTurns(context, tontines),
+                      loading: () => const SkeletonList(count: 2, shrinkWrap: true),
+                      error: (e, _) => ErrorState(
+                        message: apiErrorMessage(e, fallback: 'Vérifiez votre connexion.'),
+                        onRetry: refresh,
+                      ),
+                    ),
+                    const SectionHeader('Actions rapides'),
+                    _buildQuickActions(context),
+                  ],
+                ),
               ),
             ],
           ),
         ),
       ),
-    ),
     );
   }
 
-  Widget _buildWelcomeCard(BuildContext context, Map<String, dynamic> user) {
-    final name = user['full_name'] ?? 'Utilisateur';
-    final reliability = Reliability.fromJson(user['reliability']);
+  Widget _buildTurns(BuildContext context, List<dynamic> tontines) {
+    final turns = sortByUrgency([
+      for (final t in tontines)
+        if (t is Map && t['status'] == 'ACTIVE') MyTurn.fromTontine(t),
+    ].whereType<MyTurn>().toList());
+    final pending = tontines.where((t) => t is Map && t['status'] == 'PENDING').toList();
 
-    return Card(
-      child: Padding(
-        padding: const EdgeInsets.all(20),
-        child: Row(
+    if (turns.isEmpty && pending.isEmpty) {
+      return Card(
+        child: EmptyState(
+          icon: Icons.groups_outlined,
+          title: 'Lancez votre première tontine',
+          message: 'Créez une tontine pour vos proches, ou rejoignez-en une avec un code d’invitation.',
+          action: FilledButton.icon(
+            onPressed: () => context.goNamed('create-tontine'),
+            icon: const Icon(Icons.add),
+            label: const Text('Créer une tontine'),
+          ),
+        ),
+      );
+    }
+
+    return Column(
+      children: [
+        for (final t in turns) _TurnCard(turn: t),
+        for (final t in pending)
+          Card(
+            child: ListTile(
+              leading: CircleAvatar(
+                backgroundColor: Theme.of(context).colorScheme.surfaceContainerHighest,
+                child: Icon(Icons.hourglass_empty, color: Theme.of(context).colorScheme.onSurfaceVariant),
+              ),
+              title: Text(t['name'] as String? ?? 'Tontine'),
+              subtitle: Text('En préparation · ${t['member_count'] ?? 0} membre${((t['member_count'] as num?) ?? 0) > 1 ? 's' : ''}'),
+              trailing: const Icon(Icons.chevron_right),
+              onTap: () => context.goNamed('tontine-detail', pathParameters: {'id': t['id'] as String}),
+            ),
+          ),
+      ],
+    );
+  }
+
+  Widget _buildQuickActions(BuildContext context) {
+    Widget action(IconData icon, String label, VoidCallback onTap) => Expanded(
+          child: Card(
+            margin: EdgeInsets.zero,
+            clipBehavior: Clip.antiAlias,
+            child: InkWell(
+              onTap: () {
+                Haptics.tap();
+                onTap();
+              },
+              child: Padding(
+                padding: const EdgeInsets.symmetric(vertical: 16, horizontal: 8),
+                child: Column(
+                  children: [
+                    Icon(icon, color: Theme.of(context).colorScheme.primary, size: 26),
+                    const SizedBox(height: 8),
+                    Text(label, style: Theme.of(context).textTheme.labelMedium, textAlign: TextAlign.center),
+                  ],
+                ),
+              ),
+            ),
+          ),
+        );
+
+    return Row(
+      children: [
+        action(Icons.add_circle_outline, 'Créer une tontine', () => context.goNamed('create-tontine')),
+        const SizedBox(width: 10),
+        action(Icons.group_add_outlined, 'Rejoindre', () {
+          showDialog(context: context, builder: (context) => const JoinTontineDialog());
+        }),
+        const SizedBox(width: 10),
+        action(Icons.receipt_long_outlined, 'Mes versements', () {
+          Navigator.push(context, MaterialPageRoute(builder: (context) => const DeclarationHistoryScreen()));
+        }),
+      ],
+    );
+  }
+}
+
+/// En-tête ardoise : salutation selon l'heure, résumé de la journée et
+/// totaux par devise.
+class _HomeHeader extends StatelessWidget {
+  const _HomeHeader({required this.name, required this.tontines, required this.toReview, required this.colors});
+
+  final String? name;
+  final List<dynamic>? tontines;
+  final int toReview;
+  final AppColors colors;
+
+  @override
+  Widget build(BuildContext context) {
+    final text = Theme.of(context).textTheme;
+    final now = DateTime.now();
+    final turns = [
+      for (final t in tontines ?? const [])
+        if (t is Map && t['status'] == 'ACTIVE') MyTurn.fromTontine(t),
+    ].whereType<MyTurn>().toList();
+    final totals = MoneyTotals.of(turns);
+    final hello = name == null ? greeting(now) : '${greeting(now)}, ${firstName(name)}';
+
+    String show(Map<String, double> map) =>
+        map.isEmpty ? 'Rien' : map.entries.map((e) => formatMoney(e.value, e.key)).join('\n');
+
+    return Container(
+      padding: const EdgeInsets.fromLTRB(20, 4, 20, 22),
+      decoration: BoxDecoration(
+        color: colors.header,
+        borderRadius: const BorderRadius.vertical(bottom: Radius.circular(28)),
+      ),
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.start,
+        children: [
+          Text(hello, style: text.headlineSmall?.copyWith(color: colors.onHeader)),
+          const SizedBox(height: 4),
+          tontines == null
+              ? const SkeletonBox(width: 180, height: 14)
+              : Text(
+                  daySummary(turns, toReview: toReview, now: now),
+                  style: text.bodyMedium?.copyWith(color: colors.onHeader.withAlpha(200)),
+                ),
+          const SizedBox(height: 18),
+          Row(
+            crossAxisAlignment: CrossAxisAlignment.start,
+            children: [
+              _HeaderTile(label: 'À verser', value: show(totals.toPay), colors: colors, loading: tontines == null),
+              const SizedBox(width: 10),
+              _HeaderTile(label: 'En attente', value: show(totals.awaitingValidation), colors: colors, loading: tontines == null),
+              const SizedBox(width: 10),
+              _HeaderTile(label: 'À recevoir', value: show(totals.toReceive), colors: colors, loading: tontines == null, accent: true),
+            ],
+          ),
+        ],
+      ),
+    );
+  }
+}
+
+class _HeaderTile extends StatelessWidget {
+  const _HeaderTile({required this.label, required this.value, required this.colors, required this.loading, this.accent = false});
+
+  final String label;
+  final String value;
+  final AppColors colors;
+  final bool loading;
+  final bool accent;
+
+  @override
+  Widget build(BuildContext context) {
+    final text = Theme.of(context).textTheme;
+    return Expanded(
+      child: Container(
+        padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 12),
+        decoration: BoxDecoration(
+          color: colors.onHeader.withAlpha(22),
+          borderRadius: BorderRadius.circular(16),
+        ),
+        child: Column(
+          crossAxisAlignment: CrossAxisAlignment.start,
           children: [
-            CircleAvatar(
-              radius: 30,
-              backgroundColor: Theme.of(context).colorScheme.primary,
-              child: Text(
-                name.substring(0, 1).toUpperCase(),
-                style: TextStyle(color: Theme.of(context).colorScheme.onPrimary, fontSize: 24, fontWeight: FontWeight.w700),
-              ),
-            ),
-            const SizedBox(width: 16),
-            Expanded(
-              child: Column(
-                crossAxisAlignment: CrossAxisAlignment.start,
-                children: [
-                  Text(
-                    'Bonjour, $name !',
-                    style: Theme.of(context).textTheme.titleLarge,
+            Text(label, style: text.labelMedium?.copyWith(color: colors.onHeader.withAlpha(190))),
+            const SizedBox(height: 6),
+            loading
+                ? const SkeletonBox(width: 60, height: 16)
+                : Text(
+                    value,
+                    style: text.titleSmall?.copyWith(color: accent ? colors.gold : colors.onHeader),
                   ),
-                  const SizedBox(height: 4),
-                  Row(
-                    children: [
-                      Icon(
-                        Icons.schedule,
-                        size: 16,
-                        color: reliability.color(context),
-                      ),
-                      const SizedBox(width: 4),
-                      Flexible(
-                        child: Text(
-                          reliability.label,
-                          style: Theme.of(context).textTheme.bodyMedium,
-                        ),
-                      ),
-                    ],
-                  ),
-                ],
-              ),
-            ),
           ],
         ),
       ),
     );
   }
+}
 
-  Widget _buildQuickStats(BuildContext context, List<dynamic> tontines, String currentUserId) {
-    int activeTontinesCount = 0;
-    Map<String, double> toPayMap = {};
-    Map<String, double> toReceiveMap = {};
+/// Une tontine dans « Mes tours en cours » : progression du tour et ce que
+/// l'utilisateur doit faire.
+class _TurnCard extends StatelessWidget {
+  const _TurnCard({required this.turn});
 
-    for (var tontine in tontines) {
-      if (tontine['status'] == 'ACTIVE') {
-        activeTontinesCount++;
-        final amount = double.tryParse(tontine['amount_per_member'].toString()) ?? 0.0;
-        final currency = tontine['currency'] as String? ?? 'USD';
-        final cycles = tontine['cycles'] as List? ?? [];
-        final activeCycle = cycles.firstWhere(
-          (c) => (c['status'] == 'ACTIVE' || c['status'] == 'DELAYED') && c['closed_at'] == null,
-          orElse: () => null,
-        );
-        if (activeCycle != null) {
-          final beneficiaryId = activeCycle['beneficiary_id'] ?? activeCycle['beneficiary']?['id'];
-          if (beneficiaryId == currentUserId) {
-             // Le bénéficiaire reçoit la cotisation de tous les AUTRES membres.
-             final memberCount = (tontine['member_count'] as num?)?.toInt() ?? 0;
-             final contributors = memberCount > 0 ? memberCount - 1 : 0;
-             toReceiveMap[currency] = (toReceiveMap[currency] ?? 0) + (amount * contributors);
-          } else {
-             toPayMap[currency] = (toPayMap[currency] ?? 0) + amount;
-          }
-        }
-      }
-    }
-    String formatTotal(Map<String, double> map) {
-      if (map.isEmpty) return '---';
-      return map.entries.map((e) => formatMoney(e.value, e.key)).join('\n');
-    }
-    return Row(children: [
-      Expanded(child: _buildStatCard(context, icon: Icons.groups, label: 'Tontines', value: '$activeTontinesCount', color: Theme.of(context).colorScheme.primary, onTap: () => context.goNamed('tontines'),)),
-      const SizedBox(width: 12),
-      Expanded(child: _buildStatCard(context, icon: Icons.payments, label: 'À verser', value: formatTotal(toPayMap), color: context.appColors.warning, onTap: () => context.goNamed('tontines'))),
-      const SizedBox(width: 12),
-      Expanded(child: _buildStatCard(context, icon: Icons.account_balance_wallet, label: 'À recevoir', value: formatTotal(toReceiveMap), color: context.appColors.gold, onTap: () => context.goNamed('tontines'))),
-    ]);
-  }
+  final MyTurn turn;
 
-  Widget _buildStatCard(
-    BuildContext context, {
-    required IconData icon,
-    required String label,
-    required String value,
-    required Color color,
-    VoidCallback? onTap,
-  }) {
+  @override
+  Widget build(BuildContext context) {
+    final scheme = Theme.of(context).colorScheme;
+    final text = Theme.of(context).textTheme;
+    final style = turnStyle(turn);
     return Card(
+      clipBehavior: Clip.antiAlias,
       child: InkWell(
-        onTap: onTap,
+        onTap: () => context.goNamed('tontine-detail', pathParameters: {'id': turn.tontineId}),
         child: Padding(
-          padding: const EdgeInsets.all(16),
-          child: Column(
+          padding: const EdgeInsets.all(14),
+          child: Row(
             children: [
-              Icon(icon, color: color, size: 28),
-              const SizedBox(height: 8),
-              Text(
-                value,
-                style: Theme.of(context).textTheme.titleLarge?.copyWith(
-                      fontWeight: FontWeight.bold,
+              ProgressRing(
+                value: turn.progress,
+                size: 50,
+                stroke: 5,
+                color: turn.isBeneficiary ? context.appColors.gold : scheme.primary,
+                center: Text('${turn.validated}/${turn.expected}', style: text.labelSmall),
+              ),
+              const SizedBox(width: 14),
+              Expanded(
+                child: Column(
+                  crossAxisAlignment: CrossAxisAlignment.start,
+                  children: [
+                    Text(turn.tontineName, style: text.titleSmall, maxLines: 1, overflow: TextOverflow.ellipsis),
+                    const SizedBox(height: 2),
+                    Text(
+                      'Tour ${turn.number} · ${style.sentence}',
+                      style: text.bodySmall?.copyWith(color: scheme.onSurfaceVariant),
+                      maxLines: 2,
+                      overflow: TextOverflow.ellipsis,
                     ),
+                    if (turn.pendingReview > 0) ...[
+                      const SizedBox(height: 6),
+                      StatusPill(
+                        label: '${turn.pendingReview} à valider',
+                        tone: StatusTone.info,
+                        icon: Icons.fact_check_outlined,
+                      ),
+                    ],
+                  ],
+                ),
               ),
-              Text(
-                label,
-                style: Theme.of(context).textTheme.bodySmall,
-              ),
+              const SizedBox(width: 8),
+              StatusPill(label: style.label, tone: style.tone),
             ],
           ),
         ),
       ),
-    );
-  }
-
-  Widget _buildQuickActions(BuildContext context) {
-    return Row(
-      children: [
-        Expanded(
-          child: _buildActionButton(
-            context,
-            icon: Icons.add_circle_outline,
-            label: 'Créer une tontine',
-            onTap: () => context.goNamed('create-tontine'),
-          ),
-        ),
-        const SizedBox(width: 12),
-        Expanded(
-          child: _buildActionButton(
-            context,
-            icon: Icons.group_add_outlined,
-            label: 'Rejoindre',
-            onTap: () {
-              showDialog(
-                context: context,
-                builder: (context) => const JoinTontineDialog(),
-              );
-            },
-          ),
-        ),
-        const SizedBox(width: 12),
-        Expanded(
-          child: _buildActionButton(
-            context,
-            icon: Icons.receipt_long_outlined,
-            label: 'Mes versements',
-            onTap: () {
-              Navigator.push(
-                context,
-                MaterialPageRoute(builder: (context) => const DeclarationHistoryScreen()),
-              );
-            },
-          ),
-        ),
-      ],
-    );
-  }
-
-  Widget _buildActionButton(
-    BuildContext context, {
-    required IconData icon,
-    required String label,
-    required VoidCallback onTap,
-  }) {
-    return InkWell(
-      onTap: onTap,
-      borderRadius: BorderRadius.circular(12),
-      child: Card(
-        child: Padding(
-          padding: const EdgeInsets.symmetric(vertical: 16, horizontal: 8),
-          child: Column(
-            children: [
-              Icon(
-                icon,
-                color: Theme.of(context).colorScheme.primary,
-                size: 28,
-              ),
-              const SizedBox(height: 8),
-              Text(
-                label,
-                style: Theme.of(context).textTheme.bodySmall,
-                textAlign: TextAlign.center,
-              ),
-            ],
-          ),
-        ),
-      ),
-    );
-  }
-
-  Widget _buildActiveTontines(BuildContext context, List<dynamic> tontines) {
-    final activeTontines = tontines.where((t) => t['status'] == 'ACTIVE').take(3).toList();
-
-    if (activeTontines.isEmpty) {
-      return const Center(child: Text('Aucune tontine active'));
-    }
-
-    return Column(
-      children: activeTontines.map((tontine) {
-        return Card(
-          margin: const EdgeInsets.only(bottom: 12),
-          child: ListTile(
-            leading: CircleAvatar(
-              backgroundColor: Theme.of(context).colorScheme.primaryContainer,
-              child: Icon(
-                Icons.groups,
-                color: Theme.of(context).colorScheme.primary,
-              ),
-            ),
-            title: Text(tontine['name'] as String),
-            subtitle: Text(
-              '${formatMoney(tontine['amount_per_member'], tontine['currency'] as String?)}/tour • ${frequencyLabel(tontine['frequency'] as String?)}',
-            ),
-            trailing: const Icon(Icons.chevron_right),
-            onTap: () => context.goNamed('tontine-detail', pathParameters: {'id': tontine['id'] as String}),
-          ),
-        );
-      }).toList(),
     );
   }
 }

@@ -15,6 +15,9 @@ import '../../utils/reliability.dart';
 import '../../widgets/member_avatar.dart';
 import '../../utils/links.dart';
 import '../../utils/tontine_settings.dart';
+import '../../utils/theme.dart';
+import '../../utils/declarations.dart';
+import '../../widgets/ui.dart';
 
 class TontineDetailScreen extends ConsumerWidget {
   final String tontineId;
@@ -30,15 +33,16 @@ class TontineDetailScreen extends ConsumerWidget {
       appBar: AppBar(
         title: tontineAsync.when(
           data: (tontine) => Text(tontine['name'] as String),
-          loading: () => const Text('Chargement...'),
-          error: (_, __) => const Text('Erreur'),
+          loading: () => const SkeletonBox(width: 140, height: 18),
+          error: (_, __) => const Text('Tontine'),
         ),
         actions: [
           tontineAsync.when(
             data: (tontine) {
               final isCreator = tontine['creator_id'] == userProfile?['id'];
               return IconButton(
-                icon: const Icon(Icons.settings),
+                tooltip: 'Réglages et invitation',
+                icon: const Icon(Icons.more_horiz),
                 onPressed: () {
                   showModalBottomSheet(
                     context: context,
@@ -55,7 +59,13 @@ class TontineDetailScreen extends ConsumerWidget {
       body: tontineAsync.when(
         data: (tontine) {
           final activeCycle = openCycleOf(tontine);
-          return SingleChildScrollView(
+          return RefreshIndicator(
+            onRefresh: () async {
+              ref.invalidate(tontineDetailsProvider(tontineId));
+              if (activeCycle != null) ref.invalidate(cycleBoardProvider(activeCycle['id'] as String));
+            },
+            child: SingleChildScrollView(
+            physics: const AlwaysScrollableScrollPhysics(),
             child: Column(
               crossAxisAlignment: CrossAxisAlignment.start,
               children: [
@@ -80,24 +90,21 @@ class TontineDetailScreen extends ConsumerWidget {
 
                 // Fil d'activité de la tontine
                 ActivitySection(tontine: tontine),
-                const SizedBox(height: 16),
+                const SizedBox(height: 24),
               ],
             ),
+          ),
           );
         },
-        loading: () => const Center(child: CircularProgressIndicator()),
-        error: (error, stack) => Center(
-          child: Column(
-            mainAxisAlignment: MainAxisAlignment.center,
-            children: [
-              Text('Erreur: $error'),
-              const SizedBox(height: 16),
-              ElevatedButton(
-                onPressed: () => ref.invalidate(tontineDetailsProvider(tontineId)),
-                child: const Text('Réessayer'),
-              ),
-            ],
-          ),
+        loading: () => ListView(
+          children: [
+            Container(height: 90, color: context.appColors.header),
+            const SkeletonList(count: 4, padding: EdgeInsets.all(16), shrinkWrap: true),
+          ],
+        ),
+        error: (error, stack) => ErrorState(
+          message: apiErrorMessage(error, fallback: 'Vérifiez votre connexion.'),
+          onRetry: () => ref.invalidate(tontineDetailsProvider(tontineId)),
         ),
       ),
       bottomNavigationBar: tontineAsync.when(
@@ -109,41 +116,39 @@ class TontineDetailScreen extends ConsumerWidget {
   }
 
   Widget _buildHeader(BuildContext context, Map<String, dynamic> tontine) {
+    final colors = context.appColors;
+    final text = Theme.of(context).textTheme;
+    final members = (tontine['members'] as List?)?.length ?? 0;
+    final status = tontine['status'] as String?;
+    final (tone, label) = switch (status) {
+      'ACTIVE' => (StatusTone.success, 'En cours'),
+      'PENDING' => (StatusTone.warning, 'En préparation'),
+      'COMPLETED' => (StatusTone.info, 'Terminée'),
+      _ => (StatusTone.neutral, _statusLabel(status)),
+    };
+    final description = (tontine['description'] as String?)?.trim();
     return Container(
-      padding: const EdgeInsets.all(20),
-      color: Theme.of(context).colorScheme.primaryContainer.withAlpha(77),
+      width: double.infinity,
+      margin: const EdgeInsets.only(bottom: 16),
+      padding: const EdgeInsets.fromLTRB(20, 4, 20, 20),
+      decoration: BoxDecoration(
+        color: colors.header,
+        borderRadius: const BorderRadius.vertical(bottom: Radius.circular(28)),
+      ),
       child: Column(
+        crossAxisAlignment: CrossAxisAlignment.start,
         children: [
-          Row(
-            mainAxisAlignment: MainAxisAlignment.spaceAround,
-            children: [
-              _buildHeaderStat(
-                context,
-                label: 'Cotisation',
-                value: formatMoney(tontine['amount_per_member'], tontine['currency'] as String?),
-                icon: Icons.payments_outlined,
-              ),
-              _buildHeaderStat(
-                context,
-                label: 'Fréquence',
-                value: _frequencyLabel(tontine['frequency'] as String?),
-                icon: Icons.calendar_today,
-              ),
-              _buildHeaderStat(
-                context,
-                label: 'Statut',
-                value: _statusLabel(tontine['status'] as String?),
-                icon: Icons.info_outline,
-              ),
-            ],
+          Text(
+            '${formatMoney(tontine['amount_per_member'], tontine['currency'] as String?)} par membre · '
+            '${_frequencyLabel(tontine['frequency'] as String?)} · '
+            '$members membre${members > 1 ? 's' : ''}',
+            style: text.bodyMedium?.copyWith(color: colors.onHeader.withAlpha(210)),
           ),
-          if (tontine['description'] != null) ...[
-            const SizedBox(height: 16),
-            Text(
-              tontine['description'] as String,
-              style: Theme.of(context).textTheme.bodyMedium,
-              textAlign: TextAlign.center,
-            ),
+          const SizedBox(height: 10),
+          StatusPill(label: label, tone: tone),
+          if (description != null && description.isNotEmpty) ...[
+            const SizedBox(height: 12),
+            Text(description, style: text.bodyMedium?.copyWith(color: colors.onHeader)),
           ],
         ],
       ),
@@ -159,30 +164,6 @@ class TontineDetailScreen extends ConsumerWidget {
         _ => value ?? '',
       };
 
-  Widget _buildHeaderStat(
-    BuildContext context, {
-    required String label,
-    required String value,
-    required IconData icon,
-  }) {
-    return Column(
-      children: [
-        Icon(icon, color: Theme.of(context).colorScheme.primary),
-        const SizedBox(height: 4),
-        Text(
-          value,
-          style: Theme.of(context).textTheme.titleMedium?.copyWith(
-                fontWeight: FontWeight.bold,
-              ),
-        ),
-        Text(
-          label,
-          style: Theme.of(context).textTheme.bodySmall,
-        ),
-      ],
-    );
-  }
-
   Widget _buildCycleProgress(BuildContext context, Map<String, dynamic> tontine) {
     final members = (tontine['members'] as List?) ?? [];
     final cycles = (tontine['cycles'] as List?) ?? [];
@@ -191,7 +172,7 @@ class TontineDetailScreen extends ConsumerWidget {
 
     if (tontine['status'] == 'COMPLETED') {
       return const Padding(
-        padding: EdgeInsets.all(16),
+        padding: EdgeInsets.fromLTRB(16, 0, 16, 8),
         child: Card(
           child: ListTile(
             leading: Icon(Icons.celebration_outlined),
@@ -203,16 +184,49 @@ class TontineDetailScreen extends ConsumerWidget {
     }
 
     if (tontine['status'] == 'PENDING' || total == 0) {
+      final code = tontine['invite_code'] as String?;
+      final text = Theme.of(context).textTheme;
+      final scheme = Theme.of(context).colorScheme;
       return Padding(
-        padding: const EdgeInsets.all(16),
+        padding: const EdgeInsets.fromLTRB(16, 0, 16, 8),
         child: Card(
           child: Padding(
             padding: const EdgeInsets.all(16),
-            child: Row(
+            child: Column(
+              crossAxisAlignment: CrossAxisAlignment.start,
               children: [
-                Icon(Icons.hourglass_empty, color: Theme.of(context).colorScheme.onSurfaceVariant),
-                const SizedBox(width: 12),
-                const Expanded(child: Text('La rotation démarrera une fois la tontine lancée.')),
+                Text('Invitez vos proches', style: text.titleMedium),
+                const SizedBox(height: 4),
+                Text(
+                  'Partagez ce code. Les tours commenceront quand l’administrateur démarrera la tontine.',
+                  style: text.bodyMedium?.copyWith(color: scheme.onSurfaceVariant),
+                ),
+                if (code != null) ...[
+                  const SizedBox(height: 12),
+                  Container(
+                    padding: const EdgeInsets.fromLTRB(16, 6, 6, 6),
+                    decoration: BoxDecoration(
+                      color: scheme.surfaceContainerHighest,
+                      borderRadius: BorderRadius.circular(14),
+                    ),
+                    child: Row(
+                      children: [
+                        Expanded(
+                          child: SelectableText(code, style: text.titleLarge?.copyWith(letterSpacing: 2)),
+                        ),
+                        IconButton(
+                          tooltip: 'Copier le code',
+                          icon: const Icon(Icons.copy),
+                          onPressed: () {
+                            Clipboard.setData(ClipboardData(text: code));
+                            Haptics.tap();
+                            ScaffoldMessenger.of(context).showSnackBar(const SnackBar(content: Text('Code copié')));
+                          },
+                        ),
+                      ],
+                    ),
+                  ),
+                ],
               ],
             ),
           ),
@@ -308,8 +322,6 @@ class TontineDetailScreen extends ConsumerWidget {
     final status = tontine['status'] as String;
     final userProfile = ref.read(userProfileProvider).value;
     final isCreator = tontine['creator_id'] == userProfile?['id'];
-    final activeCycle = openCycleOf(tontine);
-
     final Widget action;
     if (status == 'PENDING') {
       action = isCreator
@@ -319,9 +331,8 @@ class TontineDetailScreen extends ConsumerWidget {
               label: const Text('Démarrer la tontine'),
             )
           : const Text('En attente du démarrage par l’administrateur', textAlign: TextAlign.center);
-    } else if (activeCycle != null) {
-      action = CycleActionBar(cycleId: activeCycle['id'] as String, tontineId: tontine['id'] as String);
     } else {
+      // Tour en cours : l'action du moment est une carte dans le tableau.
       return const SizedBox.shrink();
     }
 
