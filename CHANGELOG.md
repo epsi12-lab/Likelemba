@@ -62,6 +62,7 @@ Catégories : Ajouté, Modifié, Obsolète, Retiré, Corrigé, Sécurité.
 
 ### Modifié
 
+- App : relevé PDF de mes versements refait aux couleurs de la marque : en-tête ardoise avec la période et le nombre de versements, totaux validés et en attente par devise, statuts en pastilles, versements refusés barrés et exclus des totaux, police Plus Jakarta Sans, pages numérotées.
 - App : thème entièrement revu (boutons, cartes, champs, onglets, dialogues) ; couleurs de statut et de ponctualité lisibles en mode clair comme en mode sombre ; plus aucune couleur écrite en dur dans les écrans, hors visionneuse de preuves et code QR.
 - Site public réécrit pour le modèle déclaratif (accueil, FAQ, guide, CGU, à propos) : aucun argent détenu, preuves, ponctualité, gratuit pendant le pilote, RDC et diaspora.
 - README, SPECS et ROADMAP réécrits pour le modèle déclaratif.
@@ -97,6 +98,8 @@ Catégories : Ajouté, Modifié, Obsolète, Retiré, Corrigé, Sécurité.
 
 ### Corrigé
 
+- App : le relevé PDF tenait sur une seule page et échouait au-delà d'une vingtaine de versements ; il ne reprenait que les 100 plus récents. Il couvre désormais toute la période, sur autant de pages que nécessaire.
+- App : l'historique indique quand seuls les 100 versements les plus récents sont affichés.
 - App : le message « Demande d'adhésion envoyée » s'affichait alors que la personne était déjà membre ; il correspond maintenant à une vraie demande.
 - App : « À verser » comptait encore un versement déjà déclaré ou validé, et « À recevoir » une cagnotte déjà reçue.
 - App : un membre à qui l'on demandait une précision n'avait pas de bouton pour compléter sa déclaration.

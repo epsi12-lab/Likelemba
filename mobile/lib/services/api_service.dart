@@ -426,6 +426,20 @@ class ApiService {
     return Map<String, dynamic>.from(response.data as Map);
   }
 
+  /// Toutes mes déclarations d'une année (ou de tout l'historique), page
+  /// après page : l'API en renvoie 100 au plus par appel.
+  Future<List<dynamic>> getAllMyDeclarations({int? year}) async {
+    final all = <dynamic>[];
+    for (var page = 1; page <= 50; page++) {
+      final result = await getMyDeclarations(page: page, limit: 100, year: year);
+      final data = (result['data'] as List?) ?? const [];
+      all.addAll(data);
+      final total = (result['total'] as num?)?.toInt() ?? all.length;
+      if (data.isEmpty || all.length >= total) break;
+    }
+    return all;
+  }
+
   // ==================== PREUVES ET PHOTOS ====================
 
   /// Le Content-Type JSON par défaut ne convient pas à un envoi de fichier.

@@ -5,6 +5,7 @@ import 'package:go_router/go_router.dart';
 import 'package:image_picker/image_picker.dart';
 import '../../services/api_service.dart';
 import '../../services/pdf_service.dart';
+import '../../utils/statement.dart';
 import '../../providers/user_provider.dart';
 import '../../utils/api_error.dart';
 import '../../utils/currency.dart';
@@ -833,16 +834,23 @@ class _DeclarationHistoryScreenState extends ConsumerState<DeclarationHistoryScr
     return declarations.where((d) => _tontineName(d).toLowerCase().contains(query)).toList();
   }
 
-  static List<Map<String, String>> _formatForPdf(List declarations) {
-    return declarations.map((d) {
-      final paidOn = parseApiDate(d['paid_on']);
-      return {
-        'date': paidOn != null ? formatDayMonthYear(paidOn) : '',
-        'title': '${_tontineName(d)} · ${paymentMethodLabel(d['method'] as String?)}',
-        'amount': formatMoney(d['amount'], d['currency'] as String?),
-        'status': declarationStatusStyle(d['status'] as String?).label,
-      };
-    }).toList();
+  /// Relevé PDF : tout l'historique de la période (toutes les pages de
+  /// l'API, pas seulement les 100 lignes affichées), avec la recherche en cours.
+  Future<void> _exportPdf(Map<String, dynamic>? user) async {
+    final messenger = ScaffoldMessenger.of(context);
+    messenger.showSnackBar(const SnackBar(content: Text('Préparation du relevé…')));
+    try {
+      final all = await ref.read(apiServiceProvider).getAllMyDeclarations(year: _year);
+      final lines = _filterBySearch(all).cast<Map>().map(StatementLine.fromDeclaration).toList();
+      await PdfService.generateAndPrintHistory(
+        userName: (user?['full_name'] as String?) ?? 'Utilisateur',
+        phoneNumber: (user?['phone_number'] as String?) ?? '',
+        period: statementPeriod(year: _year, search: _search),
+        lines: lines,
+      );
+    } catch (e) {
+      messenger.showSnackBar(SnackBar(content: Text(apiErrorMessage(e, fallback: 'Impossible de préparer le relevé.'))));
+    }
   }
 
   @override
@@ -889,15 +897,7 @@ class _DeclarationHistoryScreenState extends ConsumerState<DeclarationHistoryScr
             icon: const Icon(Icons.picture_as_pdf),
             tooltip: _year == null ? 'Télécharger le relevé PDF' : 'Télécharger le relevé PDF de $_year',
             onPressed: resultAsync.when(
-              data: (result) => () {
-                final declarations = _filterBySearch(result['data'] as List);
-                final user = userAsync.value;
-                PdfService.generateAndPrintHistory(
-                  user?['full_name'] as String? ?? 'Utilisateur',
-                  user?['phone_number'] as String? ?? '',
-                  _formatForPdf(declarations),
-                );
-              },
+              data: (result) => () => _exportPdf(userAsync.value),
               loading: () => null,
               error: (_, __) => null,
             ),
@@ -943,10 +943,25 @@ class _DeclarationHistoryScreenState extends ConsumerState<DeclarationHistoryScr
                     ),
                   ]);
                 }
+                final total = (result['total'] as num?)?.toInt() ?? 0;
+                final truncated = _search.isEmpty && total > declarations.length;
                 return ListView.builder(
                   padding: const EdgeInsets.all(16),
-                  itemCount: declarations.length,
+                  itemCount: declarations.length + (truncated ? 1 : 0),
                   itemBuilder: (context, index) {
+                    if (index == declarations.length) {
+                      return Padding(
+                        padding: const EdgeInsets.all(12),
+                        child: Text(
+                          'Les ${declarations.length} versements les plus récents sur $total sont affichés. '
+                          'Le relevé PDF les contient tous.',
+                          textAlign: TextAlign.center,
+                          style: Theme.of(context).textTheme.bodySmall?.copyWith(
+                                color: Theme.of(context).colorScheme.onSurfaceVariant,
+                              ),
+                        ),
+                      );
+                    }
                     final d = declarations[index];
                     final style = declarationStatusStyle(d['status'] as String?);
                     final paidOn = parseApiDate(d['paid_on']);
