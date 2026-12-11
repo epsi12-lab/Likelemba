@@ -42,3 +42,13 @@ W('icon_rounded.svg', svg(1024,1024,f'<rect width="1024" height="1024" rx="230" 
 # Écran de démarrage iOS : marque blanche et or
 W('splash_mark.svg', svg(48,48,mark(WHITE)))
 print('ok', round(ww))
+
+# Logo empilé : points au-dessus du nom (écrans de démarrage, présentation)
+for name,dot,txt in [('logo_stacked.svg',GREEN,INK),('logo_stacked_white.svg',WHITE,WHITE)]:
+    _,w=word('likelemba',40,0,0,'#000')
+    W_=w+24
+    p,_=word('likelemba',40,(W_-w)/2,162,txt)
+    W(name, svg(round(W_),174,mark(dot,tx=(W_-105.6)/2,ty=0,s=2.2)+p))
+# Nom seul, blanc, pour l'image de marque d'Android 12 (200 x 80 dp)
+p,w=word('likelemba',40,(200-188)/2,52,WHITE)
+W('splash_branding.svg', svg(200,80,p))

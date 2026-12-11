@@ -145,10 +145,9 @@ class _Illustration extends StatelessWidget {
 
     final Widget content = switch (index) {
       0 => SvgPicture.asset(
-          dark ? 'assets/images/logo_mark_white.svg' : 'assets/images/logo_mark.svg',
-          width: 120,
-          height: 120,
-          semanticsLabel: 'Logo Likelemba',
+          dark ? 'assets/images/logo_stacked_white.svg' : 'assets/images/logo_stacked.svg',
+          width: 170,
+          semanticsLabel: 'Likelemba',
         ),
       1 => Container(
           padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 14),

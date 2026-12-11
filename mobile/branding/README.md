@@ -14,7 +14,9 @@ Quatre points blancs et un point or plus grand, disposés en cercle : les membre
 | `logo_icon.svg` | Icône arrondie sur fond vert (favicon) |
 | `icon_square.svg` | Icône carrée sans transparence (iOS, stores) |
 | `icon_rounded.svg` | Icône arrondie (Android avant 8, web) |
-| `splash_mark.svg` | Écran de démarrage |
+| `logo_stacked.svg`, `logo_stacked_white.svg` | Points au-dessus du nom : écrans de démarrage, première page de présentation |
+| `splash_branding.svg` | Nom seul, en bas de l'écran de démarrage d'Android 12 et plus (image de marque, 200 × 80 dp) |
+| `splash_mark.svg` | Points seuls (icône centrale du démarrage d'Android 12 et plus) |
 
 ## Couleurs
 

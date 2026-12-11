@@ -90,6 +90,7 @@ Catégories : Ajouté, Modifié, Obsolète, Retiré, Corrigé, Sécurité.
 
 ### Corrigé
 
+- App : le nom « likelemba » manquait sous le logo de l'écran de démarrage et de la première page de présentation.
 - App : fréquence et ordre de passage affichés en français (« Mensuelle », « Ordre fixe ») au lieu des codes de l'API.
 - App : barre de l'écran d'inscription illisible (texte blanc sur fond blanc) ; indicateur de chargement invisible dans les boutons désactivés.
 - App : les chiffres du profil affichaient toujours 0 (champs absents de l'API).
