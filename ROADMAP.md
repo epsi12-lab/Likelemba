@@ -16,7 +16,8 @@ Comptes par téléphone et PIN, tontines, cycles, historique, export PDF, site v
 | 3d | Ponctualité et échanges de tours | Fait (#18) |
 | 3e | Centre de notifications, rappels à l'heure locale, push Firebase | Fait (#19 à #22) |
 | 3f | Site public, FAQ, CGU, politique de confidentialité, suppression du compte, page « Mon profil », documents | Fait (#25, #26) |
-| 3g | Système de design : palette, typographie, mode clair et sombre, logo, écran d'ouverture, refonte visuelle de l'app et du site | Fait (#27) |
+| 3g | Système de design : palette, typographie, mode clair et sombre, logo, écran d'ouverture, refonte visuelle de l'app et du site | Fait (#27, #28) |
+| 3h | Finitions : accueil, détail d'une tontine, tableau du tour et autres écrans ; squelettes, états vides ; audit de cohérence avec l'API | Fait (#29) |
 
 ## Version 0.1.0 et pilote
 

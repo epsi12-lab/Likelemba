@@ -29,21 +29,24 @@ Color statusToneColor(BuildContext context, StatusTone tone) {
 
 /// Libellé, teinte et icône d'un versement, y compris « pas encore déclaré ».
 class DeclarationStatusStyle {
-  const DeclarationStatusStyle(this.label, this.tone, this.icon);
+  const DeclarationStatusStyle(this.label, this.tone, this.icon, this.short);
   final String label;
   final StatusTone tone;
   final IconData icon;
+
+  /// Libellé court pour les pastilles (« À valider »).
+  final String short;
 
   Color colorOf(BuildContext context) => statusToneColor(context, tone);
 }
 
 DeclarationStatusStyle declarationStatusStyle(String? status) => switch (status) {
-      'DECLARED' => const DeclarationStatusStyle('Déclaré, à valider', StatusTone.info, Icons.hourglass_top),
-      'NEEDS_INFO' => const DeclarationStatusStyle('Précision demandée', StatusTone.warning, Icons.help_outline),
-      'VALIDATED' => const DeclarationStatusStyle('Validé', StatusTone.success, Icons.check_circle),
-      'REFUSED' => const DeclarationStatusStyle('Refusé, à déclarer à nouveau', StatusTone.danger, Icons.cancel_outlined),
-      'DISPUTED' => const DeclarationStatusStyle('Contesté par le bénéficiaire', StatusTone.disputed, Icons.report_outlined),
-      _ => const DeclarationStatusStyle('Pas encore déclaré', StatusTone.neutral, Icons.radio_button_unchecked),
+      'DECLARED' => const DeclarationStatusStyle('Déclaré, à valider', StatusTone.info, Icons.hourglass_top, 'À valider'),
+      'NEEDS_INFO' => const DeclarationStatusStyle('Précision demandée', StatusTone.warning, Icons.help_outline, 'Précision'),
+      'VALIDATED' => const DeclarationStatusStyle('Validé', StatusTone.success, Icons.check_circle, 'Validé'),
+      'REFUSED' => const DeclarationStatusStyle('Refusé, à déclarer à nouveau', StatusTone.danger, Icons.cancel_outlined, 'Refusé'),
+      'DISPUTED' => const DeclarationStatusStyle('Contesté par le bénéficiaire', StatusTone.disputed, Icons.report_outlined, 'Contesté'),
+      _ => const DeclarationStatusStyle('Pas encore déclaré', StatusTone.neutral, Icons.radio_button_unchecked, 'À déclarer'),
     };
 
 /// Phrase du fil d'activité. [names] associe un identifiant de membre à son nom.

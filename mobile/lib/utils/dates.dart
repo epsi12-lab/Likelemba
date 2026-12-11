@@ -32,3 +32,21 @@ String formatRelative(DateTime date, {DateTime? now}) {
   if (diff.inDays < 7) return 'il y a ${diff.inDays} jours';
   return formatDayMonthYear(date.toLocal());
 }
+
+const _weekdays = ['lundi', 'mardi', 'mercredi', 'jeudi', 'vendredi', 'samedi', 'dimanche'];
+
+/// Échéance lisible d'un coup d'œil : « aujourd'hui », « demain », « jeudi »,
+/// puis « 15 janv. » au-delà d'une semaine. Comparé en jours calendaires
+/// sur l'heure de l'appareil.
+String formatDeadline(DateTime due, {DateTime? now}) {
+  final local = due.toLocal();
+  final ref = (now ?? DateTime.now()).toLocal();
+  final days = DateTime(local.year, local.month, local.day)
+      .difference(DateTime(ref.year, ref.month, ref.day))
+      .inDays;
+  if (days < 0) return 'le ${local.day} ${_months[local.month - 1]}';
+  if (days == 0) return 'aujourd’hui';
+  if (days == 1) return 'demain';
+  if (days < 7) return _weekdays[local.weekday - 1];
+  return 'le ${local.day} ${_months[local.month - 1]}';
+}

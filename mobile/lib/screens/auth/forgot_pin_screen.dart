@@ -5,6 +5,7 @@ import '../../services/api_service.dart';
 import '../../utils/api_error.dart';
 import '../../widgets/phone_input.dart';
 import '../../utils/pin_validator.dart';
+import '../../utils/links.dart';
 
 class ForgotPinScreen extends ConsumerStatefulWidget {
   const ForgotPinScreen({super.key});
@@ -59,9 +60,9 @@ class _ForgotPinScreenState extends ConsumerState<ForgotPinScreen> {
   Widget build(BuildContext context) {
     return Scaffold(
       appBar: AppBar(
-        title: const Text('Récupération PIN'),
+        title: const Text('Code PIN oublié'),
       ),
-      body: Padding(
+      body: SingleChildScrollView(
         padding: const EdgeInsets.all(24.0),
         child: Form(
           key: _formKey,
@@ -81,6 +82,8 @@ class _ForgotPinScreenState extends ConsumerState<ForgotPinScreen> {
                     ? const SizedBox(height: 20, width: 20, child: CircularProgressIndicator(strokeWidth: 2))
                     : const Text('Envoyer le code'),
               ),
+              const SizedBox(height: 24),
+              const SupportHint(),
             ],
           ),
         ),
@@ -216,9 +219,47 @@ class _ResetPinScreenState extends ConsumerState<ResetPinScreen> {
                     ? const SizedBox(height: 20, width: 20, child: CircularProgressIndicator(strokeWidth: 2))
                     : const Text('Réinitialiser le PIN'),
               ),
+              const SizedBox(height: 24),
+              const SupportHint(),
             ],
           ),
         ),
+      ),
+    );
+  }
+}
+
+/// Recours quand le code n'arrive pas (pendant le pilote, aucun SMS n'est
+/// encore envoyé) : écrire à l'équipe, sans jamais donner son PIN.
+class SupportHint extends StatelessWidget {
+  const SupportHint({super.key});
+
+  @override
+  Widget build(BuildContext context) {
+    final scheme = Theme.of(context).colorScheme;
+    return Container(
+      padding: const EdgeInsets.all(14),
+      decoration: BoxDecoration(
+        color: scheme.surfaceContainerHighest,
+        borderRadius: BorderRadius.circular(16),
+      ),
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.start,
+        children: [
+          Text('Vous ne recevez pas de code ?', style: Theme.of(context).textTheme.titleSmall),
+          const SizedBox(height: 4),
+          Text(
+            'Écrivez-nous depuis votre adresse habituelle en indiquant votre numéro. '
+            'Nous ne vous demanderons jamais votre code PIN.',
+            style: Theme.of(context).textTheme.bodySmall?.copyWith(color: scheme.onSurfaceVariant),
+          ),
+          TextButton.icon(
+            style: TextButton.styleFrom(padding: EdgeInsets.zero),
+            onPressed: () => openLink(context, 'mailto:${SiteLinks.supportEmail}?subject=Code%20PIN%20oubli%C3%A9'),
+            icon: const Icon(Icons.mail_outline),
+            label: const Text(SiteLinks.supportEmail),
+          ),
+        ],
       ),
     );
   }

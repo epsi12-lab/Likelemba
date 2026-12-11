@@ -14,7 +14,7 @@ import {
   Tontine,
   TontineStatus,
 } from '../../common/entities/tontine.entity';
-import { toMinor } from '../../common/money';
+import { fromMinor, toMinor } from '../../common/money';
 import {
   Membership,
   MembershipRole,
@@ -347,14 +347,15 @@ export class TontinesService {
     const data = await Promise.all(
       memberships.map(async (m) => {
         const tontine = m.tontine as any;
-        const [cycles, memberCount] = await Promise.all([
+        const [cycles, members] = await Promise.all([
           this.cycleRepository.find({
             where: { tontine_id: tontine.id },
             relations: ['beneficiary'],
             order: { start_date: 'ASC' },
           }),
-          this.membershipRepository.count({
+          this.membershipRepository.find({
             where: { tontine_id: tontine.id },
+            select: { user_id: true, role: true },
           }),
         ]);
         // Assigner le numéro à chaque cycle
@@ -362,7 +363,8 @@ export class TontinesService {
           (cycle as any).number = index + 1;
         });
         tontine.cycles = cycles;
-        tontine.member_count = memberCount;
+        tontine.member_count = members.length;
+        tontine.my_turn = await this.myTurn(tontine, cycles, members, userId);
         return tontine;
       }),
     );
@@ -373,6 +375,77 @@ export class TontinesService {
       page,
       limit,
       totalPages: Math.max(1, Math.ceil(total / limit)),
+    };
+  }
+
+  /**
+   * Où en est l'utilisateur dans le tour en cours d'une tontine : ce qu'il
+   * doit verser ou recevoir, l'état de sa déclaration et ce qui attend sa
+   * décision. Null si aucun tour n'est ouvert. Mêmes règles que le tableau
+   * du tour : la déclaration en cours est la plus récente non refusée,
+   * sinon le dernier refus ; la cagnotte vaut cotisation × (membres − 1).
+   */
+  private async myTurn(
+    tontine: Tontine,
+    cycles: Cycle[],
+    members: Pick<Membership, 'user_id' | 'role'>[],
+    userId: string,
+  ) {
+    const index = cycles.findIndex(
+      (c) =>
+        !c.closed_at &&
+        (c.status === CycleStatus.ACTIVE || c.status === CycleStatus.DELAYED),
+    );
+    if (index < 0) return null;
+    const cycle = cycles[index];
+    const declarations = await this.declarationRepository.find({
+      where: { cycle_id: cycle.id },
+      select: { id: true, user_id: true, status: true, created_at: true },
+      order: { created_at: 'DESC' },
+    });
+    const roleOf = new Map(members.map((m) => [m.user_id, m.role]));
+    const currentOf = (memberId: string) => {
+      const own = declarations.filter((d) => d.user_id === memberId);
+      return (
+        own.find((d) => d.status !== DeclarationStatus.REFUSED) ??
+        own[0] ??
+        null
+      );
+    };
+    const contributors = members.filter(
+      (m) => m.user_id !== cycle.beneficiary_id,
+    );
+    const currents = contributors.map((m) => currentOf(m.user_id));
+    const validated = currents.filter(
+      (d) => d?.status === DeclarationStatus.VALIDATED,
+    ).length;
+    const isBeneficiary = cycle.beneficiary_id === userId;
+    const iAmAdmin = roleOf.get(userId) === MembershipRole.ADMIN;
+    // Ce qui attend ma décision : comme la file « à valider ».
+    const pendingReview = currents.filter(
+      (d) =>
+        d &&
+        d.user_id !== userId &&
+        ((d.status === DeclarationStatus.DECLARED &&
+          (roleOf.get(d.user_id) === MembershipRole.ADMIN
+            ? isBeneficiary
+            : iAmAdmin)) ||
+          (d.status === DeclarationStatus.DISPUTED && iAmAdmin)),
+    ).length;
+
+    return {
+      cycle_id: cycle.id,
+      number: index + 1,
+      role: isBeneficiary ? 'BENEFICIARY' : 'PAYER',
+      due_at: cycle.due_at,
+      grace_until: cycle.grace_until,
+      amount: fromMinor(tontine.contribution_minor),
+      pot: fromMinor(tontine.contribution_minor * contributors.length),
+      my_status: isBeneficiary ? null : (currentOf(userId)?.status ?? null),
+      validated,
+      expected: contributors.length,
+      receipt_confirmed: !!cycle.receipt_confirmed_at,
+      pending_review: pendingReview,
     };
   }
 

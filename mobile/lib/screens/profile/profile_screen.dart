@@ -10,6 +10,7 @@ import '../../utils/api_error.dart';
 import '../../utils/currency.dart';
 import '../../utils/dates.dart';
 import '../../utils/links.dart';
+import '../../utils/theme.dart';
 import '../../providers/settings_provider.dart';
 import '../../widgets/brand_logo.dart';
 import '../../utils/declarations.dart';
@@ -17,6 +18,7 @@ import '../../utils/pin_validator.dart';
 import '../../widgets/member_avatar.dart';
 import '../notifications/notifications_screen.dart';
 import '../../services/push_service.dart';
+import '../../widgets/ui.dart';
 import '../../utils/reliability.dart';
 
 class ProfileScreen extends ConsumerWidget {
@@ -70,19 +72,10 @@ class ProfileScreen extends ConsumerWidget {
             ],
           ),
         ),
-        loading: () => const Center(child: CircularProgressIndicator()),
-        error: (error, stack) => Center(
-          child: Column(
-            mainAxisAlignment: MainAxisAlignment.center,
-            children: [
-              Text('Erreur: $error'),
-              const SizedBox(height: 16),
-              ElevatedButton(
-                onPressed: () => ref.refresh(userProfileProvider),
-                child: const Text('Réessayer'),
-              ),
-            ],
-          ),
+        loading: () => const SkeletonList(count: 4, padding: EdgeInsets.all(16)),
+        error: (error, stack) => ErrorState(
+          message: apiErrorMessage(error, fallback: 'Vérifiez votre connexion.'),
+          onRetry: () => ref.invalidate(userProfileProvider),
         ),
       ),
     );
@@ -92,10 +85,14 @@ class ProfileScreen extends ConsumerWidget {
     final name = user['full_name'] ?? 'Utilisateur';
     final phone = user['phone_number'] ?? '';
 
+    final colors = context.appColors;
     return Container(
       width: double.infinity,
-      padding: const EdgeInsets.all(24),
-      color: Theme.of(context).colorScheme.primaryContainer.withAlpha(77),
+      padding: const EdgeInsets.fromLTRB(24, 8, 24, 28),
+      decoration: BoxDecoration(
+        color: colors.header,
+        borderRadius: const BorderRadius.vertical(bottom: Radius.circular(28)),
+      ),
       child: Column(
         children: [
           Stack(
@@ -126,16 +123,12 @@ class ProfileScreen extends ConsumerWidget {
           const SizedBox(height: 16),
           Text(
             name,
-            style: Theme.of(context).textTheme.headlineSmall?.copyWith(
-                  fontWeight: FontWeight.bold,
-                ),
+            style: Theme.of(context).textTheme.headlineSmall?.copyWith(color: colors.onHeader),
           ),
           const SizedBox(height: 4),
           Text(
             phone,
-            style: Theme.of(context).textTheme.bodyMedium?.copyWith(
-                  color: Theme.of(context).colorScheme.onSurfaceVariant,
-                ),
+            style: Theme.of(context).textTheme.bodyMedium?.copyWith(color: colors.onHeader.withAlpha(200)),
           ),
         ],
       ),
@@ -940,31 +933,58 @@ class _DeclarationHistoryScreenState extends ConsumerState<DeclarationHistoryScr
               data: (result) {
                 final declarations = _filterBySearch(result['data'] as List);
                 if (declarations.isEmpty) {
-                  return const Center(child: Text('Aucun versement déclaré pour le moment'));
+                  return ListView(children: [
+                    EmptyState(
+                      icon: Icons.receipt_long_outlined,
+                      title: _search.isNotEmpty || _year != null ? 'Aucun résultat' : 'Aucun versement pour l’instant',
+                      message: _search.isNotEmpty || _year != null
+                          ? 'Essayez une autre recherche ou une autre année.'
+                          : 'Vos versements déclarés apparaîtront ici, avec leur statut. Vous pourrez les exporter en PDF.',
+                    ),
+                  ]);
                 }
-                return ListView.separated(
+                return ListView.builder(
+                  padding: const EdgeInsets.all(16),
                   itemCount: declarations.length,
-                  separatorBuilder: (context, index) => const Divider(height: 1),
                   itemBuilder: (context, index) {
                     final d = declarations[index];
                     final style = declarationStatusStyle(d['status'] as String?);
                     final paidOn = parseApiDate(d['paid_on']);
-                    return ListTile(
-                      leading: Icon(style.icon, color: style.colorOf(context)),
-                      title: Text(_tontineName(d)),
-                      subtitle: Text(
-                        '${paidOn != null ? formatDayMonthYear(paidOn) : ''} · ${style.label}',
-                      ),
-                      trailing: Text(
-                        formatMoney(d['amount'], d['currency'] as String?),
-                        style: const TextStyle(fontWeight: FontWeight.bold),
+                    return Card(
+                      child: ListTile(
+                        contentPadding: const EdgeInsets.symmetric(horizontal: 16, vertical: 6),
+                        title: Text(_tontineName(d), style: Theme.of(context).textTheme.titleSmall),
+                        subtitle: Padding(
+                          padding: const EdgeInsets.only(top: 4),
+                          child: Text(
+                            [
+                              if (paidOn != null) 'Payé le ${formatDayMonthYear(paidOn)}',
+                              paymentMethodLabel(d['method'] as String?).split(' (').first,
+                            ].join(' · '),
+                          ),
+                        ),
+                        trailing: Column(
+                          mainAxisAlignment: MainAxisAlignment.center,
+                          crossAxisAlignment: CrossAxisAlignment.end,
+                          children: [
+                            Text(
+                              formatMoney(d['amount'], d['currency'] as String?),
+                              style: Theme.of(context).textTheme.titleSmall,
+                            ),
+                            const SizedBox(height: 4),
+                            StatusPill(label: style.short, tone: style.tone),
+                          ],
+                        ),
                       ),
                     );
                   },
                 );
               },
-              loading: () => const Center(child: CircularProgressIndicator()),
-              error: (err, stack) => Center(child: Text(apiErrorMessage(err, fallback: 'Chargement impossible.'))),
+              loading: () => const SkeletonList(padding: EdgeInsets.all(16)),
+              error: (err, stack) => ErrorState(
+                message: apiErrorMessage(err, fallback: 'Chargement impossible.'),
+                onRetry: () => ref.invalidate(myDeclarationsByYearProvider(_year)),
+              ),
             ),
           ),
         ],

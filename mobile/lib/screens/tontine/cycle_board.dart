@@ -11,6 +11,10 @@ import '../../utils/api_error.dart';
 import '../../utils/currency.dart';
 import '../../utils/dates.dart';
 import '../../utils/declarations.dart';
+import '../../utils/reliability.dart';
+import '../../utils/theme.dart';
+import '../../widgets/member_avatar.dart';
+import '../../widgets/ui.dart';
 
 /// Recharge tout ce qui dépend d'un tour après une action.
 void refreshCycle(WidgetRef ref, {required String cycleId, required String tontineId}) {
@@ -161,21 +165,14 @@ class CycleBoardSection extends ConsumerWidget {
   Widget build(BuildContext context, WidgetRef ref) {
     final boardAsync = ref.watch(cycleBoardProvider(cycleId));
     return Padding(
-      padding: const EdgeInsets.all(16),
+      padding: const EdgeInsets.fromLTRB(16, 0, 16, 8),
       child: boardAsync.when(
-        data: (board) => _BoardCard(board: board, cycleId: cycleId, tontineId: tontineId),
-        loading: () => const Card(
-          child: Padding(padding: EdgeInsets.all(32), child: Center(child: CircularProgressIndicator())),
-        ),
+        data: (board) => _Board(board: board, cycleId: cycleId, tontineId: tontineId),
+        loading: () => const _BoardSkeleton(),
         error: (e, _) => Card(
-          child: ListTile(
-            leading: const Icon(Icons.error_outline),
-            title: const Text('Impossible de charger le tour en cours'),
-            subtitle: Text(apiErrorMessage(e, fallback: 'Vérifiez votre connexion.')),
-            trailing: TextButton(
-              onPressed: () => ref.invalidate(cycleBoardProvider(cycleId)),
-              child: const Text('Réessayer'),
-            ),
+          child: ErrorState(
+            message: apiErrorMessage(e, fallback: 'Vérifiez votre connexion.'),
+            onRetry: () => ref.invalidate(cycleBoardProvider(cycleId)),
           ),
         ),
       ),
@@ -183,8 +180,45 @@ class CycleBoardSection extends ConsumerWidget {
   }
 }
 
-class _BoardCard extends ConsumerWidget {
-  const _BoardCard({required this.board, required this.cycleId, required this.tontineId});
+class _BoardSkeleton extends StatelessWidget {
+  const _BoardSkeleton();
+
+  @override
+  Widget build(BuildContext context) {
+    return const Column(
+      children: [
+        Card(
+          child: Padding(
+            padding: EdgeInsets.all(16),
+            child: Row(
+              children: [
+                SkeletonBox(width: 72, height: 72, radius: 36),
+                SizedBox(width: 16),
+                Expanded(
+                  child: Column(
+                    crossAxisAlignment: CrossAxisAlignment.start,
+                    children: [
+                      SkeletonBox(width: 100, height: 12),
+                      SizedBox(height: 10),
+                      SkeletonBox(width: 140, height: 22),
+                      SizedBox(height: 10),
+                      SkeletonBox(width: 160, height: 12),
+                    ],
+                  ),
+                ),
+              ],
+            ),
+          ),
+        ),
+        SkeletonList(count: 3, shrinkWrap: true),
+      ],
+    );
+  }
+}
+
+/// Tour en cours : cagnotte, action du moment, versements de chacun.
+class _Board extends ConsumerWidget {
+  const _Board({required this.board, required this.cycleId, required this.tontineId});
 
   final Map<String, dynamic> board;
   final String cycleId;
@@ -193,6 +227,8 @@ class _BoardCard extends ConsumerWidget {
   @override
   Widget build(BuildContext context, WidgetRef ref) {
     final theme = Theme.of(context);
+    final scheme = theme.colorScheme;
+    final colors = context.appColors;
     final cycle = Map<String, dynamic>.from(board['cycle'] as Map);
     final summary = Map<String, dynamic>.from(board['summary'] as Map);
     final me = Map<String, dynamic>.from(board['me'] as Map);
@@ -201,107 +237,147 @@ class _BoardCard extends ConsumerWidget {
     final userId = ref.watch(userProfileProvider).value?['id'] as String?;
     final expected = (summary['expected'] as num).toInt();
     final validated = (summary['validated'] as num).toInt();
+    final missing = (summary['missing'] as num?)?.toInt() ?? 0;
     final dueAt = parseApiDate(cycle['due_at']);
     final graceUntil = parseApiDate(cycle['grace_until']);
-    final isLate = cycle['status'] == 'DELAYED';
-    final beneficiaryName = me['is_beneficiary'] == true ? 'Vous' : (cycle['beneficiary']?['full_name'] ?? 'Bénéficiaire');
+    final now = DateTime.now();
+    // En retard seulement s'il manque vraiment un versement après le délai de
+    // grâce (l'API marque le tour « DELAYED » même quand tout est payé).
+    final late = missing > 0 && graceUntil != null && now.isAfter(graceUntil);
+    final isBeneficiary = me['is_beneficiary'] == true;
+    final beneficiaryName = (cycle['beneficiary']?['full_name'] as String?) ?? 'Le bénéficiaire';
 
-    return Card(
-      child: Padding(
-        padding: const EdgeInsets.fromLTRB(16, 16, 16, 8),
-        child: Column(
-          crossAxisAlignment: CrossAxisAlignment.start,
-          children: [
-            Row(
+    // Photos des membres, connues par le détail de la tontine.
+    final members = (ref.watch(tontineDetailsProvider(tontineId)).value?['members'] as List? ?? const []).cast<Map>();
+    final avatarOf = {for (final m in members) m['user_id']: m['user']?['avatar_key'] as String?};
+
+    // Mon versement d'abord, puis ce qui attend une décision, puis le reste.
+    int rank(Map<String, dynamic> c) {
+      if (c['user_id'] == userId) return 0;
+      return switch (c['declaration']?['status']) {
+        'DECLARED' || 'DISPUTED' => 1,
+        'NEEDS_INFO' => 2,
+        null || 'REFUSED' => 3,
+        _ => 4,
+      };
+    }
+
+    contributors.sort((a, b) => rank(a).compareTo(rank(b)));
+
+    return Column(
+      crossAxisAlignment: CrossAxisAlignment.stretch,
+      children: [
+        Card(
+          child: Padding(
+            padding: const EdgeInsets.all(16),
+            child: Row(
               children: [
-                Expanded(child: Text('Tour ${cycle['number']} sur ${cycle['total']}', style: theme.textTheme.titleMedium)),
-                if (isLate)
-                  Chip(
-                    label: const Text('En retard'),
-                    visualDensity: VisualDensity.compact,
-                    backgroundColor: theme.colorScheme.errorContainer,
-                    labelStyle: TextStyle(color: theme.colorScheme.onErrorContainer),
+                ProgressRing(
+                  value: expected == 0 ? 1 : validated / expected,
+                  size: 76,
+                  stroke: 8,
+                  center: Column(
+                    mainAxisSize: MainAxisSize.min,
+                    children: [
+                      Text('$validated/$expected', style: theme.textTheme.titleMedium),
+                      Text('validés', style: theme.textTheme.labelSmall?.copyWith(color: scheme.onSurfaceVariant)),
+                    ],
                   ),
-              ],
-            ),
-            const SizedBox(height: 8),
-            Text(
-              me['is_beneficiary'] == true ? 'Vous recevez la cagnotte de ce tour' : '$beneficiaryName reçoit la cagnotte de ce tour',
-              style: theme.textTheme.bodyMedium,
-            ),
-            const SizedBox(height: 12),
-            Row(
-              crossAxisAlignment: CrossAxisAlignment.end,
-              children: [
-                Text(formatMoney(board['pot'], currency), style: theme.textTheme.headlineSmall?.copyWith(fontWeight: FontWeight.bold)),
-                const SizedBox(width: 8),
-                Flexible(
-                  child: Text(
-                    '${formatMoney(board['contribution'], currency)} × $expected',
-                    style: theme.textTheme.bodySmall,
+                ),
+                const SizedBox(width: 16),
+                Expanded(
+                  child: Column(
+                    crossAxisAlignment: CrossAxisAlignment.start,
+                    children: [
+                      Text(
+                        'Cagnotte du tour ${cycle['number']} sur ${cycle['total']}',
+                        style: theme.textTheme.labelMedium?.copyWith(color: scheme.onSurfaceVariant),
+                      ),
+                      const SizedBox(height: 2),
+                      Text(formatMoney(board['pot'], currency), style: theme.textTheme.headlineSmall),
+                      const SizedBox(height: 6),
+                      Row(
+                        children: [
+                          CircleAvatar(
+                            radius: 10,
+                            backgroundColor: colors.gold,
+                            child: Icon(Icons.star_rounded, size: 13, color: scheme.onSecondary),
+                          ),
+                          const SizedBox(width: 6),
+                          Flexible(
+                            child: Text(
+                              isBeneficiary ? 'Pour vous' : 'Pour $beneficiaryName',
+                              style: theme.textTheme.bodyMedium?.copyWith(color: colors.onGoldContainer),
+                              overflow: TextOverflow.ellipsis,
+                            ),
+                          ),
+                        ],
+                      ),
+                      if (dueAt != null) ...[
+                        const SizedBox(height: 6),
+                        Text(
+                          'Échéance ${formatDeadline(dueAt, now: now)}, ${formatDayTime(dueAt).split(' à ').last}'
+                          '${graceUntil != null && graceUntil.isAfter(dueAt) ? ' · grâce jusqu’au ${formatDayTime(graceUntil)}' : ''}',
+                          style: theme.textTheme.bodySmall?.copyWith(color: scheme.onSurfaceVariant),
+                        ),
+                      ],
+                      if (late) ...[
+                        const SizedBox(height: 6),
+                        StatusPill(
+                          label: '$missing versement${missing > 1 ? 's' : ''} en retard',
+                          tone: StatusTone.danger,
+                          icon: Icons.schedule,
+                        ),
+                      ],
+                    ],
                   ),
                 ),
               ],
             ),
-            if (dueAt != null) ...[
-              const SizedBox(height: 8),
-              Row(
-                children: [
-                  Icon(Icons.event, size: 16, color: theme.colorScheme.onSurfaceVariant),
-                  const SizedBox(width: 6),
-                  Expanded(
-                    child: Text(
-                      'Échéance le ${formatDayTime(dueAt)}'
-                      '${graceUntil != null && graceUntil.isAfter(dueAt) ? ', délai de grâce jusqu’au ${formatDayTime(graceUntil)}' : ''}',
-                      style: theme.textTheme.bodySmall,
-                    ),
-                  ),
-                ],
-              ),
-            ],
-            const SizedBox(height: 16),
-            ClipRRect(
-              borderRadius: BorderRadius.circular(6),
-              child: LinearProgressIndicator(
-                value: expected == 0 ? 1 : validated / expected,
-                minHeight: 8,
-                semanticsLabel: 'Versements validés',
-                semanticsValue: '$validated sur $expected',
-              ),
-            ),
-            const SizedBox(height: 6),
-            Text('$validated versement${validated > 1 ? 's' : ''} validé${validated > 1 ? 's' : ''} sur $expected', style: theme.textTheme.bodySmall),
-            if (cycle['receipt_confirmed_at'] != null) ...[
-              const SizedBox(height: 12),
-              _Banner(
-                icon: Icons.verified,
-                text: me['is_admin'] == true
-                    ? 'Le bénéficiaire a confirmé la réception. Vous pouvez clôturer le tour.'
-                    : 'Le bénéficiaire a confirmé la réception de la cagnotte.',
-              ),
-            ],
-            const Divider(height: 24),
-            for (final c in contributors)
-              _ContributorTile(
-                contributor: c,
-                isMe: c['user_id'] == userId,
-                currency: currency,
-                onTap: c['declaration'] == null
-                    ? null
-                    : () => showModalBottomSheet(
-                          context: context,
-                          isScrollControlled: true,
-                          useSafeArea: true,
-                          builder: (_) => DeclarationSheet(
-                            cycleId: cycleId,
-                            tontineId: tontineId,
-                            contributorId: c['user_id'] as String,
-                          ),
-                        ),
-              ),
-          ],
+          ),
         ),
-      ),
+        CycleActionBar(cycleId: cycleId, tontineId: tontineId),
+        if (cycle['receipt_confirmed_at'] != null && me['can_close'] != true)
+          _Banner(
+            icon: Icons.verified,
+            text: '${isBeneficiary ? 'Vous avez' : '$beneficiaryName a'} confirmé la réception de la cagnotte. '
+                'L’administrateur va clôturer le tour.',
+          ),
+        SectionHeader(
+          'Versements du tour',
+          trailing: Text(
+            '$validated validé${validated > 1 ? 's' : ''} sur $expected',
+            style: theme.textTheme.bodySmall?.copyWith(color: scheme.onSurfaceVariant),
+          ),
+        ),
+        Card(
+          child: Column(
+            children: [
+              for (var i = 0; i < contributors.length; i++) ...[
+                if (i > 0) const Divider(indent: 64),
+                _ContributorTile(
+                  contributor: contributors[i],
+                  avatarKey: avatarOf[contributors[i]['user_id']],
+                  isMe: contributors[i]['user_id'] == userId,
+                  currency: currency,
+                  onTap: contributors[i]['declaration'] == null
+                      ? null
+                      : () => showModalBottomSheet(
+                            context: context,
+                            isScrollControlled: true,
+                            useSafeArea: true,
+                            builder: (_) => DeclarationSheet(
+                              cycleId: cycleId,
+                              tontineId: tontineId,
+                              contributorId: contributors[i]['user_id'] as String,
+                            ),
+                          ),
+                ),
+              ],
+            ],
+          ),
+        ),
+      ],
     );
   }
 }
@@ -313,16 +389,17 @@ class _Banner extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    final scheme = Theme.of(context).colorScheme;
+    final colors = context.appColors;
     return Container(
       width: double.infinity,
-      padding: const EdgeInsets.all(12),
-      decoration: BoxDecoration(color: scheme.secondaryContainer, borderRadius: BorderRadius.circular(8)),
+      margin: const EdgeInsets.only(top: 6),
+      padding: const EdgeInsets.all(14),
+      decoration: BoxDecoration(color: colors.goldContainer, borderRadius: BorderRadius.circular(16)),
       child: Row(
         children: [
-          Icon(icon, color: scheme.onSecondaryContainer),
-          const SizedBox(width: 8),
-          Expanded(child: Text(text, style: TextStyle(color: scheme.onSecondaryContainer))),
+          Icon(icon, color: colors.onGoldContainer),
+          const SizedBox(width: 10),
+          Expanded(child: Text(text, style: TextStyle(color: colors.onGoldContainer))),
         ],
       ),
     );
@@ -330,49 +407,63 @@ class _Banner extends StatelessWidget {
 }
 
 class _ContributorTile extends StatelessWidget {
-  const _ContributorTile({required this.contributor, required this.isMe, required this.currency, this.onTap});
+  const _ContributorTile({
+    required this.contributor,
+    required this.avatarKey,
+    required this.isMe,
+    required this.currency,
+    this.onTap,
+  });
 
   final Map<String, dynamic> contributor;
+  final String? avatarKey;
   final bool isMe;
   final String? currency;
   final VoidCallback? onTap;
 
   @override
   Widget build(BuildContext context) {
+    final scheme = Theme.of(context).colorScheme;
     final declaration = contributor['declaration'] as Map?;
     final style = declarationStatusStyle(declaration?['status'] as String?);
-    final name = '${contributor['full_name'] ?? 'Membre'}${isMe ? ' (vous)' : ''}';
+    final fullName = (contributor['full_name'] as String?) ?? 'Membre';
     final byBeneficiary = contributor['validator'] == 'BENEFICIARY';
     final proofs = (declaration?['proof_count'] as num?)?.toInt() ?? 0;
+    final reliability = Reliability.fromJson(contributor['reliability']);
+    final paidOn = parseApiDate(declaration?['paid_on']);
+
+    final details = <String>[
+      if (declaration != null && declaration['status'] != 'REFUSED') ...[
+        if (paidOn != null) 'payé le ${formatDayMonthYear(paidOn)}',
+        paymentMethodLabel(declaration['method'] as String?).split(' (').first,
+        if (proofs > 0) '$proofs preuve${proofs > 1 ? 's' : ''}',
+      ] else
+        reliability.shortLabel,
+      if (byBeneficiary) 'validé par le bénéficiaire',
+    ];
+
     return ListTile(
-      contentPadding: EdgeInsets.zero,
       onTap: onTap,
-      leading: Icon(style.icon, color: style.colorOf(context)),
-      title: Text(name),
+      contentPadding: const EdgeInsets.symmetric(horizontal: 14, vertical: 4),
+      leading: MemberAvatar(userId: contributor['user_id'] as String?, name: fullName, avatarKey: avatarKey),
+      title: Text(isMe ? 'Vous' : fullName, style: Theme.of(context).textTheme.titleSmall),
       subtitle: Text(
-        byBeneficiary ? '${style.label} · validé par le bénéficiaire' : style.label,
-        style: TextStyle(color: style.colorOf(context)),
+        details.join(' · '),
+        style: Theme.of(context).textTheme.bodySmall?.copyWith(color: scheme.onSurfaceVariant),
+        maxLines: 2,
+        overflow: TextOverflow.ellipsis,
       ),
-      trailing: onTap == null
-          ? null
-          : Row(
-              mainAxisSize: MainAxisSize.min,
-              children: [
-                if (proofs > 0) ...[
-                  Icon(Icons.attach_file, size: 16, semanticLabel: '$proofs preuve(s)'),
-                  Text('$proofs'),
-                ],
-                const Icon(Icons.chevron_right),
-              ],
-            ),
+      trailing: StatusPill(label: style.short, tone: style.tone),
     );
   }
 }
 
 // ---------------------------------------------------------------------------
-// Actions principales du tour (barre du bas)
+// Action du moment (carte verte en tête du tour)
 // ---------------------------------------------------------------------------
 
+/// Ce que l'utilisateur doit faire maintenant dans ce tour : déclarer,
+/// compléter, confirmer la réception ou clôturer. Rien si tout est fait.
 class CycleActionBar extends ConsumerWidget {
   const CycleActionBar({super.key, required this.cycleId, required this.tontineId});
 
@@ -384,49 +475,79 @@ class CycleActionBar extends ConsumerWidget {
     final board = ref.watch(cycleBoardProvider(cycleId)).value;
     if (board == null) return const SizedBox.shrink();
     final me = Map<String, dynamic>.from(board['me'] as Map);
-    final summary = Map<String, dynamic>.from(board['summary'] as Map);
+    final cycle = Map<String, dynamic>.from(board['cycle'] as Map);
     final currency = board['currency'] as String?;
     final userId = ref.watch(userProfileProvider).value?['id'];
     final mine = (board['contributors'] as List).cast<Map>().where((c) => c['user_id'] == userId).firstOrNull;
-    final myStatus = mine?['declaration']?['status'] as String?;
+    final myDeclaration = mine?['declaration'] as Map?;
+    final myStatus = myDeclaration?['status'] as String?;
+    final beneficiary = (cycle['beneficiary']?['full_name'] as String?) ?? 'le bénéficiaire';
+    final dueAt = parseApiDate(cycle['due_at']);
+    final pot = formatMoney(board['pot'], currency);
 
     if (me['can_declare'] == true) {
-      return FilledButton.icon(
+      final refused = myStatus == 'REFUSED';
+      return _ActionCard(
+        title: refused ? 'Votre versement a été refusé' : 'À vous de verser ${formatMoney(board['contribution'], currency)}',
+        body: refused
+            ? (myDeclaration?['review_reason'] as String?) ?? 'Vérifiez le motif, puis déclarez à nouveau.'
+            : 'Versez à $beneficiary, puis déclarez avec une capture.'
+                '${dueAt != null ? ' Échéance ${formatDeadline(dueAt)}.' : ''}',
+        icon: Icons.receipt_long_outlined,
+        label: refused ? 'Déclarer à nouveau' : 'Déclarer mon versement',
         onPressed: () => showModalBottomSheet(
           context: context,
           isScrollControlled: true,
           useSafeArea: true,
           builder: (_) => DeclareSheet(cycleId: cycleId, tontineId: tontineId, board: board),
         ),
-        icon: const Icon(Icons.task_alt),
-        label: Text(myStatus == 'REFUSED' ? 'Déclarer à nouveau mon versement' : 'Déclarer mon versement'),
+      );
+    }
+    if (myStatus == 'NEEDS_INFO') {
+      return _ActionCard(
+        title: 'Précision demandée',
+        body: (myDeclaration?['review_reason'] as String?) ?? 'L’administrateur attend une précision sur votre versement.',
+        icon: Icons.help_outline,
+        label: 'Compléter ma déclaration',
+        onPressed: () => showModalBottomSheet(
+          context: context,
+          isScrollControlled: true,
+          useSafeArea: true,
+          builder: (_) => DeclarationSheet(cycleId: cycleId, tontineId: tontineId, contributorId: userId as String),
+        ),
       );
     }
     if (me['can_confirm_receipt'] == true) {
-      return FilledButton.icon(
+      return _ActionCard(
+        title: 'Tous les versements sont validés',
+        body: 'Vérifiez que vous avez bien reçu $pot au total, puis confirmez.',
+        icon: Icons.savings_outlined,
+        label: 'Confirmer la réception',
         onPressed: () async {
           final ok = await _confirm(
             context,
             title: 'Confirmer la réception',
-            body: 'Confirmez-vous avoir reçu ${formatMoney(board['pot'], currency)} au total ? '
-                "L'administrateur pourra ensuite clôturer le tour.",
+            body: 'Confirmez-vous avoir reçu $pot au total ? L’administrateur pourra ensuite clôturer le tour.',
             action: 'Je confirme',
           );
           if (!ok || !context.mounted) return;
           try {
             await ref.read(apiServiceProvider).confirmReceipt(cycleId);
+            Haptics.success();
             if (context.mounted) _snack(context, 'Réception confirmée.');
           } catch (e) {
             if (context.mounted) _snack(context, apiErrorMessage(e, fallback: 'Confirmation impossible.'), error: true);
           }
           if (context.mounted) refreshCycle(ref, cycleId: cycleId, tontineId: tontineId);
         },
-        icon: const Icon(Icons.inventory_2_outlined),
-        label: const Text('Confirmer la réception'),
       );
     }
     if (me['can_close'] == true) {
-      return FilledButton.icon(
+      return _ActionCard(
+        title: 'Réception confirmée',
+        body: 'Clôturez le tour pour lancer le suivant. Cette action est définitive.',
+        icon: Icons.flag_outlined,
+        label: 'Clôturer le tour',
         onPressed: () async {
           final ok = await _confirm(
             context,
@@ -437,6 +558,7 @@ class CycleActionBar extends ConsumerWidget {
           if (!ok || !context.mounted) return;
           try {
             final result = await ref.read(apiServiceProvider).closeCycle(cycleId);
+            Haptics.success();
             if (context.mounted) {
               _snack(context, result['tontine_completed'] == true ? 'Dernier tour clôturé : la tontine est terminée.' : 'Tour clôturé. Le tour suivant commence.');
             }
@@ -445,20 +567,64 @@ class CycleActionBar extends ConsumerWidget {
           }
           if (context.mounted) refreshCycle(ref, cycleId: cycleId, tontineId: tontineId);
         },
-        icon: const Icon(Icons.flag_outlined),
-        label: const Text('Clôturer le tour'),
       );
     }
+    return const SizedBox.shrink();
+  }
+}
 
-    final String message;
-    if (me['is_beneficiary'] == true) {
-      message = '${summary['validated']} versement(s) validé(s) sur ${summary['expected']}';
-    } else if (myStatus != null) {
-      message = 'Votre versement : ${declarationStatusStyle(myStatus).label.toLowerCase()}';
-    } else {
-      message = 'En attente des versements';
-    }
-    return Text(message, textAlign: TextAlign.center, style: Theme.of(context).textTheme.bodyMedium);
+class _ActionCard extends StatelessWidget {
+  const _ActionCard({
+    required this.title,
+    required this.body,
+    required this.icon,
+    required this.label,
+    required this.onPressed,
+  });
+
+  final String title;
+  final String body;
+  final IconData icon;
+  final String label;
+  final VoidCallback onPressed;
+
+  @override
+  Widget build(BuildContext context) {
+    final scheme = Theme.of(context).colorScheme;
+    final text = Theme.of(context).textTheme;
+    final dark = Theme.of(context).brightness == Brightness.dark;
+    // Toujours le vert profond de la marque, en clair comme en sombre.
+    final background = dark ? scheme.primaryContainer : scheme.primary;
+    final foreground = dark ? scheme.onPrimaryContainer : scheme.onPrimary;
+    return Card(
+      color: background,
+      margin: const EdgeInsets.only(top: 6),
+      shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(20)),
+      child: Padding(
+        padding: const EdgeInsets.all(16),
+        child: Column(
+          crossAxisAlignment: CrossAxisAlignment.stretch,
+          children: [
+            Text(title, style: text.titleMedium?.copyWith(color: foreground)),
+            const SizedBox(height: 4),
+            Text(body, style: text.bodyMedium?.copyWith(color: foreground.withAlpha(215))),
+            const SizedBox(height: 14),
+            FilledButton.icon(
+              style: FilledButton.styleFrom(
+                backgroundColor: dark ? scheme.primary : scheme.onPrimary,
+                foregroundColor: dark ? scheme.onPrimary : scheme.primary,
+              ),
+              onPressed: () {
+                Haptics.tap();
+                onPressed();
+              },
+              icon: Icon(icon),
+              label: Text(label),
+            ),
+          ],
+        ),
+      ),
+    );
   }
 }
 
