@@ -11,6 +11,7 @@ import '../../utils/currency.dart';
 import '../../utils/dates.dart';
 import '../../utils/declarations.dart';
 import '../../utils/pin_validator.dart';
+import '../../widgets/member_avatar.dart';
 
 class ProfileScreen extends ConsumerWidget {
   const ProfileScreen({super.key});
@@ -80,7 +81,6 @@ class ProfileScreen extends ConsumerWidget {
   Widget _buildProfileHeader(BuildContext context, Map<String, dynamic> user, WidgetRef ref) {
     final name = user['full_name'] ?? 'Utilisateur';
     final phone = user['phone_number'] ?? '';
-    final photoUrl = user['profile_photo_url'] as String?;
 
     return Container(
       width: double.infinity,
@@ -90,20 +90,13 @@ class ProfileScreen extends ConsumerWidget {
         children: [
           Stack(
             children: [
-              CircleAvatar(
+              MemberAvatar(
+                userId: user['id'] as String?,
+                name: name.toString(),
+                avatarKey: user['avatar_key'] as String?,
                 radius: 50,
                 backgroundColor: Theme.of(context).colorScheme.primary,
-                backgroundImage: photoUrl != null && photoUrl.isNotEmpty ? NetworkImage(photoUrl) : null,
-                child: photoUrl == null || photoUrl.isEmpty
-                    ? Text(
-                        name.isNotEmpty ? name.substring(0, name.length >= 2 ? 2 : 1).toUpperCase() : '?',
-                        style: const TextStyle(
-                          fontSize: 32,
-                          fontWeight: FontWeight.bold,
-                          color: Colors.white,
-                        ),
-                      )
-                    : null,
+                foregroundColor: Colors.white,
               ),
               Positioned(
                 bottom: 0,
@@ -112,8 +105,9 @@ class ProfileScreen extends ConsumerWidget {
                   radius: 18,
                   backgroundColor: Theme.of(context).colorScheme.secondary,
                   child: IconButton(
+                    tooltip: 'Changer la photo de profil',
                     icon: const Icon(Icons.camera_alt, size: 18, color: Colors.white),
-                    onPressed: () => _pickAndUploadImage(context, ref),
+                    onPressed: () => _showPhotoOptions(context, ref, hasPhoto: user['avatar_key'] != null),
                   ),
                 ),
               ),
@@ -138,30 +132,64 @@ class ProfileScreen extends ConsumerWidget {
     );
   }
 
-  Future<void> _pickAndUploadImage(BuildContext context, WidgetRef ref) async {
-    final picker = ImagePicker();
-    final XFile? image = await picker.pickImage(source: ImageSource.gallery);
-
-    if (image != null) {
-      try {
-        // Dans un vrai projet, on uploaderait le fichier vers un S3/Cloudinary.
-        // Ici, pour le MVP, on simule l'URL par le chemin local ou une URL de test
-        // car on n'a pas encore de service de stockage de fichiers.
-        final fakeUrl = "https://ui-avatars.com/api/?name=User&background=random"; 
-        
-        await ref.read(apiServiceProvider).updateProfile(profilePhotoUrl: fakeUrl);
-        ref.invalidate(userProfileProvider);
-
-        if (!context.mounted) return;
-        ScaffoldMessenger.of(context).showSnackBar(
-          const SnackBar(content: Text('Photo de profil mise à jour')),
+  Future<void> _showPhotoOptions(BuildContext context, WidgetRef ref, {required bool hasPhoto}) async {
+    final choice = await showModalBottomSheet<String>(
+      context: context,
+      builder: (sheetContext) => SafeArea(
+        child: Column(
+          mainAxisSize: MainAxisSize.min,
+          children: [
+            const ListTile(
+              title: Text('Photo de profil'),
+              subtitle: Text('Visible uniquement par les membres de vos tontines.'),
+            ),
+            ListTile(
+              leading: const Icon(Icons.photo_library_outlined),
+              title: const Text('Choisir dans la galerie'),
+              onTap: () => Navigator.pop(sheetContext, 'gallery'),
+            ),
+            ListTile(
+              leading: const Icon(Icons.photo_camera_outlined),
+              title: const Text('Prendre une photo'),
+              onTap: () => Navigator.pop(sheetContext, 'camera'),
+            ),
+            if (hasPhoto)
+              ListTile(
+                leading: Icon(Icons.delete_outline, color: Theme.of(sheetContext).colorScheme.error),
+                title: Text('Retirer la photo', style: TextStyle(color: Theme.of(sheetContext).colorScheme.error)),
+                onTap: () => Navigator.pop(sheetContext, 'remove'),
+              ),
+          ],
+        ),
+      ),
+    );
+    if (choice == null || !context.mounted) return;
+    final api = ref.read(apiServiceProvider);
+    try {
+      if (choice == 'remove') {
+        await api.deleteAvatar();
+      } else {
+        // Réduite sur le téléphone avant l'envoi ; l'API la recadre et
+        // retire ses métadonnées (position GPS comprise).
+        final image = await ImagePicker().pickImage(
+          source: choice == 'camera' ? ImageSource.camera : ImageSource.gallery,
+          maxWidth: 1024,
+          maxHeight: 1024,
+          imageQuality: 85,
         );
-      } catch (e) {
-        if (!context.mounted) return;
-        ScaffoldMessenger.of(context).showSnackBar(
-          SnackBar(content: Text(apiErrorMessage(e, fallback: 'Erreur lors de l\'envoi de la photo.'))),
-        );
+        if (image == null) return;
+        await api.uploadAvatar(await image.readAsBytes(), filename: image.name);
       }
+      ref.invalidate(userProfileProvider);
+      if (!context.mounted) return;
+      ScaffoldMessenger.of(context).showSnackBar(
+        SnackBar(content: Text(choice == 'remove' ? 'Photo retirée' : 'Photo de profil mise à jour')),
+      );
+    } catch (e) {
+      if (!context.mounted) return;
+      ScaffoldMessenger.of(context).showSnackBar(
+        SnackBar(content: Text(apiErrorMessage(e, fallback: 'Erreur lors de l\'envoi de la photo.'))),
+      );
     }
   }
 

@@ -1,3 +1,4 @@
+import 'dart:typed_data';
 import 'package:dio/dio.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_secure_storage/flutter_secure_storage.dart';
@@ -187,11 +188,9 @@ class ApiService {
   /// Mettre à jour le profil
   Future<Map<String, dynamic>> updateProfile({
     String? fullName,
-    String? profilePhotoUrl,
   }) async {
     final response = await _dio.patch('/users/me', data: {
       if (fullName != null) 'full_name': fullName,
-      if (profilePhotoUrl != null) 'profile_photo_url': profilePhotoUrl,
     });
     return response.data;
   }
@@ -409,6 +408,50 @@ class ApiService {
       if (year != null) 'year': year,
     });
     return Map<String, dynamic>.from(response.data as Map);
+  }
+
+  // ==================== PREUVES ET PHOTOS ====================
+
+  /// Le Content-Type JSON par défaut ne convient pas à un envoi de fichier.
+  Options _multipart(FormData form) => Options(contentType: 'multipart/form-data; boundary=${form.boundary}');
+
+  /// Joint une photo à une déclaration (l'API la convertit et retire ses métadonnées).
+  Future<Map<String, dynamic>> uploadProof(String declarationId, Uint8List bytes, {String filename = 'preuve.jpg'}) async {
+    final form = FormData.fromMap({'file': MultipartFile.fromBytes(bytes, filename: filename)});
+    final response = await _dio.post('/declarations/$declarationId/proofs', data: form, options: _multipart(form));
+    return Map<String, dynamic>.from(response.data as Map);
+  }
+
+  /// Preuves d'une déclaration, avec des liens valables 10 minutes.
+  Future<List<dynamic>> getProofs(String declarationId) async {
+    final response = await _dio.get('/declarations/$declarationId/proofs');
+    return response.data as List<dynamic>;
+  }
+
+  Future<void> deleteProof(String declarationId, String proofId) =>
+      _dio.delete('/declarations/$declarationId/proofs/$proofId');
+
+  Future<Map<String, dynamic>> uploadAvatar(Uint8List bytes, {String filename = 'photo.jpg'}) async {
+    final form = FormData.fromMap({'file': MultipartFile.fromBytes(bytes, filename: filename)});
+    final response = await _dio.put('/users/me/avatar', data: form, options: _multipart(form));
+    return Map<String, dynamic>.from(response.data as Map);
+  }
+
+  Future<void> deleteAvatar() => _dio.delete('/users/me/avatar');
+
+  /// Photo de profil d'un membre, relayée par l'API (null si aucune).
+  Future<Uint8List?> getAvatarBytes(String userId) async {
+    try {
+      final response = await _dio.get<List<int>>(
+        '/users/$userId/avatar',
+        options: Options(responseType: ResponseType.bytes),
+      );
+      final data = response.data;
+      return data == null ? null : Uint8List.fromList(data);
+    } on DioException catch (e) {
+      if (e.response?.statusCode == 404) return null;
+      rethrow;
+    }
   }
 
   /// Fil d'activité d'une tontine, du plus récent au plus ancien.

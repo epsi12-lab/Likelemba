@@ -1,3 +1,4 @@
+import 'dart:typed_data';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import '../services/api_service.dart';
 
@@ -53,4 +54,15 @@ final tontineActivityProvider = FutureProvider.autoDispose.family<List<dynamic>,
 /// Fil d'échanges d'une déclaration.
 final declarationCommentsProvider = FutureProvider.autoDispose.family<List<dynamic>, String>((ref, declarationId) async {
   return ref.read(apiServiceProvider).getDeclarationComments(declarationId);
+});
+
+/// Preuves d'une déclaration (liens valables 10 minutes : rechargées à l'ouverture).
+final declarationProofsProvider = FutureProvider.autoDispose.family<List<dynamic>, String>((ref, declarationId) async {
+  return ref.read(apiServiceProvider).getProofs(declarationId);
+});
+
+/// Photo de profil d'un membre. La clé change à chaque nouvelle photo :
+/// l'ancienne version n'est plus demandée et sort du cache.
+final avatarProvider = FutureProvider.family<Uint8List?, ({String userId, String avatarKey})>((ref, key) async {
+  return ref.read(apiServiceProvider).getAvatarBytes(key.userId);
 });

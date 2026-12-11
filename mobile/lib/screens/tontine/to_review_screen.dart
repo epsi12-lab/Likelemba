@@ -63,6 +63,7 @@ class ToReviewScreen extends ConsumerWidget {
                       subtitle: Text(
                         '${d['tontine']?['name'] ?? ''}\n'
                         '${paymentMethodLabel(d['method'] as String?)}${paidOn != null ? ', payé le ${formatDayMonthYear(paidOn)}' : ''}'
+                        '${(d['proof_count'] as num? ?? 0) > 0 ? ', ${d['proof_count']} preuve(s)' : ', sans preuve'}'
                         '${d['status'] == 'DISPUTED' ? '\nContesté par le bénéficiaire' : ''}',
                       ),
                       isThreeLine: true,
