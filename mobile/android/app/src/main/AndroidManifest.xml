@@ -7,6 +7,11 @@
         android:icon="@mipmap/ic_launcher"
         android:roundIcon="@mipmap/ic_launcher_round"
         android:enableOnBackInvokedCallback="true">
+        <!-- Firebase Messaging 17 : inscription par identifiant d'installation
+             (FID), renvoyé par onRegistered. Sans cette ligne, register() échoue. -->
+        <meta-data
+            android:name="firebase_messaging_installation_id_enabled"
+            android:value="true" />
         <activity
             android:name=".MainActivity"
             android:exported="true"

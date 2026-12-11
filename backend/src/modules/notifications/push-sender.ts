@@ -10,8 +10,12 @@ export interface PushMessage {
   data: Record<string, string>;
 }
 
+/**
+ * Les « jetons » enregistrés sont des identifiants d'installation Firebase
+ * (FID), que l'app reçoit par onRegistered depuis firebase_messaging 17.
+ */
 export interface PushSender {
-  /** Envoie à des jetons ; renvoie ceux que FCM déclare invalides. */
+  /** Envoie à des appareils ; renvoie ceux que FCM déclare invalides. */
   send(tokens: string[], message: PushMessage): Promise<string[]>;
 }
 
@@ -61,7 +65,7 @@ export class FcmPushSender implements PushSender {
   async send(tokens: string[], message: PushMessage): Promise<string[]> {
     if (tokens.length === 0) return [];
     const result = await getMessaging(this.app).sendEachForMulticast({
-      tokens,
+      fids: tokens,
       notification: { title: message.title, body: message.body },
       data: message.data,
       android: { priority: 'high' },
