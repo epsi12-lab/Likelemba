@@ -105,18 +105,48 @@ DATABASE_URL="..." DATABASE_SSL_CA="$(cat prod-ca.crt)" npm run migration:run
 ## 6. Sauvegardes tant que le projet est en Free
 
 Le plan gratuit n'a pas de sauvegarde automatique. Chaque dimanche, et avant
-toute migration :
+toute migration (donc avant chaque mise en production), depuis le terminal
+d'un poste et non depuis le SQL Editor de Supabase.
+
+`pg_dump` doit être de la même version majeure que le serveur, ou plus
+récente, sinon il s'arrête sur « server version mismatch ». Vérifier la
+version dans le SQL Editor (`show server_version;`), puis installer le client
+correspondant depuis le dépôt officiel PostgreSQL (Ubuntu 24.04 fournit la
+version 16) :
 
 ```bash
-pg_dump "$DATABASE_URL" --format=custom --no-owner --file="likelemba-$(date +%F).dump"
+sudo apt install -y postgresql-common
+sudo /usr/share/postgresql-common/pgdg/apt.postgresql.org.sh
+sudo apt install -y postgresql-client-17
 ```
 
-Conserver les fichiers sur un support chiffré, au moins les 4 derniers.
-Restauration :
+Charger la connexion sans que le mot de passe apparaisse à l'écran ni dans
+l'historique, puis sauvegarder :
 
 ```bash
-pg_restore --clean --if-exists --no-owner --dbname="$DATABASE_URL" likelemba-AAAA-MM-JJ.dump
+read -rs DB_PASS   # coller le mot de passe de la base, puis Entrée
+export DATABASE_URL="postgresql://postgres.<PROJECT-REF>:${DB_PASS}@<HÔTE-DU-POOLER>:5432/postgres"
+/usr/lib/postgresql/17/bin/psql "$DATABASE_URL" -c "select 1"
+/usr/lib/postgresql/17/bin/pg_dump "$DATABASE_URL" --format=custom --no-owner --file="likelemba-$(date +%F).dump"
+/usr/lib/postgresql/17/bin/pg_restore --list likelemba-*.dump | grep "TABLE DATA public"
+unset DATABASE_URL DB_PASS
 ```
+
+La liste doit contenir les tables de l'application (`users`, `tontines`,
+`memberships`, `cycles`, `migrations`…). Le fichier contient aussi les
+schémas internes de Supabase (`auth`, `storage`, `realtime`, `vault`) : c'est
+normal. Il contient des numéros de téléphone : le conserver sur un support
+chiffré, au moins les 4 derniers.
+
+Restauration, limitée aux tables de l'application pour ne pas toucher aux
+schémas gérés par Supabase :
+
+```bash
+/usr/lib/postgresql/17/bin/pg_restore --clean --if-exists --no-owner --schema=public --dbname="$DATABASE_URL" likelemba-AAAA-MM-JJ.dump
+```
+
+Les fichiers du stockage (preuves, photos) ne sont pas dans ce fichier : ils
+sont dans Supabase Storage, sauvegardé à part.
 
 Une restauration doit être testée au moins une fois sur `likelemba-recette`
 avant le test en famille.
