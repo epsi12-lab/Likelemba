@@ -40,7 +40,7 @@ export class CyclesService implements OnModuleInit {
     try {
       // Migration automatique des anciens statuts 'OPEN' vers 'ACTIVE'
       const result = await this.cycleRepository.update(
-        { status: CycleStatus.OPEN } as any,
+        { status: CycleStatus.OPEN },
         { status: CycleStatus.ACTIVE },
       );
       if (result.affected && result.affected > 0) {
