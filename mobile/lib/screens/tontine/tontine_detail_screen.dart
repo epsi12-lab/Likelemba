@@ -62,6 +62,7 @@ class TontineDetailScreen extends ConsumerWidget {
           return RefreshIndicator(
             onRefresh: () async {
               ref.invalidate(tontineDetailsProvider(tontineId));
+              ref.invalidate(joinRequestsProvider(tontineId));
               if (activeCycle != null) ref.invalidate(cycleBoardProvider(activeCycle['id'] as String));
             },
             child: SingleChildScrollView(
@@ -79,6 +80,10 @@ class TontineDetailScreen extends ConsumerWidget {
                   _buildCycleProgress(context, tontine),
 
                 // Liste des membres
+                // Demandes d'adhésion, à accepter ou refuser avant le démarrage
+                if (tontine['status'] == 'PENDING' && tontine['creator_id'] == userProfile?['id'])
+                  JoinRequestsSection(tontineId: tontineId),
+
                 // Échanges de tours en attente d'une réponse
                 SwapsSection(tontine: tontine),
 
@@ -367,6 +372,7 @@ class PreStartCheckSheet extends ConsumerWidget {
   @override
   Widget build(BuildContext context, WidgetRef ref) {
     final members = (tontine['members'] as List? ?? []).cast<Map<String, dynamic>>();
+    final pendingRequests = ref.watch(joinRequestsProvider(tontine['id'] as String)).value?.length ?? 0;
 
     return DraggableScrollableSheet(
       initialChildSize: 0.7,
@@ -384,6 +390,16 @@ class PreStartCheckSheet extends ConsumerWidget {
               'Consultez la ponctualité de chacun dans ses autres tontines. Vous pouvez encore retirer un membre maintenant ; ce sera impossible une fois la rotation lancée.',
               style: Theme.of(context).textTheme.bodySmall,
             ),
+            if (pendingRequests > 0) ...[
+              const SizedBox(height: 12),
+              StatusPill(
+                label: pendingRequests == 1
+                    ? '1 demande d’adhésion sans réponse sera annulée'
+                    : '$pendingRequests demandes d’adhésion sans réponse seront annulées',
+                tone: StatusTone.warning,
+                icon: Icons.info_outline,
+              ),
+            ],
             const SizedBox(height: 12),
             Expanded(
               child: ListView.separated(

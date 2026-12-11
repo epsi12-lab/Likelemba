@@ -13,6 +13,7 @@ import { Cycle, CycleStatus } from '../../common/entities/cycle.entity';
 import { DeclarationProof } from '../../common/entities/declaration-proof.entity';
 import { DeviceToken } from '../../common/entities/device-token.entity';
 import { Notification } from '../../common/entities/notification.entity';
+import { JoinRequest } from '../../common/entities/join-request.entity';
 import { Tontine, TontineStatus } from '../../common/entities/tontine.entity';
 import { Membership } from '../../common/entities/membership.entity';
 import { User } from '../../common/entities/user.entity';
@@ -134,6 +135,7 @@ export class UsersService {
           await m.delete(DeclarationProof, { id: In(proofs.map((p) => p.id)) });
         }
         await m.delete(Notification, { user_id: userId });
+        await m.delete(JoinRequest, { user_id: userId });
         await m.delete(DeviceToken, { user_id: userId });
         await m
           .createQueryBuilder()

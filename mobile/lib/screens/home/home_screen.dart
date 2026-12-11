@@ -34,6 +34,7 @@ class HomeScreen extends ConsumerWidget {
       ref.invalidate(userTontinesProvider);
       ref.invalidate(toReviewProvider);
       ref.invalidate(unreadNotificationsProvider);
+      ref.invalidate(myJoinRequestsProvider);
     }
 
     return PushGate(
@@ -66,6 +67,7 @@ class HomeScreen extends ConsumerWidget {
                   crossAxisAlignment: CrossAxisAlignment.stretch,
                   children: [
                     const ToReviewBanner(),
+                    const _MyJoinRequests(),
                     SectionHeader(
                       'Mes tours en cours',
                       trailing: TextButton(
@@ -170,6 +172,35 @@ class HomeScreen extends ConsumerWidget {
         action(Icons.receipt_long_outlined, 'Mes versements', () {
           Navigator.push(context, MaterialPageRoute(builder: (context) => const DeclarationHistoryScreen()));
         }),
+      ],
+    );
+  }
+}
+
+/// Mes demandes d'adhésion en attente de l'administrateur.
+class _MyJoinRequests extends ConsumerWidget {
+  const _MyJoinRequests();
+
+  @override
+  Widget build(BuildContext context, WidgetRef ref) {
+    final requests = ref.watch(myJoinRequestsProvider).value ?? const [];
+    if (requests.isEmpty) return const SizedBox.shrink();
+    return Column(
+      crossAxisAlignment: CrossAxisAlignment.stretch,
+      children: [
+        const SectionHeader('Demandes envoyées'),
+        for (final r in requests.cast<Map>())
+          Card(
+            child: ListTile(
+              leading: CircleAvatar(
+                backgroundColor: context.appColors.infoContainer,
+                child: Icon(Icons.hourglass_top, color: context.appColors.info),
+              ),
+              title: Text((r['tontine']?['name'] as String?) ?? 'Tontine'),
+              subtitle: const Text('En attente de l’administrateur'),
+              trailing: const StatusPill(label: 'En attente', tone: StatusTone.info),
+            ),
+          ),
       ],
     );
   }
@@ -353,7 +384,7 @@ class _JoinTontineDialogState extends ConsumerState<JoinTontineDialog> {
             controller: _codeController,
             decoration: InputDecoration(
               labelText: 'Code d\'invitation',
-              hintText: 'EX: LIK-XXXX',
+              hintText: 'LIK-XXXX-XXXX',
               suffixIcon: IconButton(
                 icon: const Icon(Icons.qr_code_scanner),
                 onPressed: () async {
@@ -396,14 +427,23 @@ class _JoinTontineDialogState extends ConsumerState<JoinTontineDialog> {
                 if (confirmed != true) return;
               }
 
-              await ref.read(apiServiceProvider).joinTontine(code);
+              final result = await ref.read(apiServiceProvider).joinTontine(code);
+              Haptics.success();
               if (context.mounted) {
+                final router = GoRouter.of(context);
+                final messenger = ScaffoldMessenger.of(context);
                 Navigator.pop(context);
                 ref.invalidate(userTontinesProvider);
                 ref.invalidate(tontineListProvider);
-                ScaffoldMessenger.of(context).showSnackBar(
-                  const SnackBar(content: Text('Demande d\'adhésion envoyée !')),
-                );
+                ref.invalidate(myJoinRequestsProvider);
+                if (result['status'] == 'MEMBER') {
+                  messenger.showSnackBar(const SnackBar(content: Text('Vous faites déjà partie de cette tontine.')));
+                  router.goNamed('tontine-detail', pathParameters: {'id': result['tontine_id'] as String});
+                } else {
+                  messenger.showSnackBar(const SnackBar(
+                    content: Text('Demande envoyée. Vous serez prévenu dès que l’administrateur l’aura acceptée.'),
+                  ));
+                }
               }
             } catch (e) {
               if (context.mounted) {
@@ -437,11 +477,16 @@ class _JoinTontineDialogState extends ConsumerState<JoinTontineDialog> {
             const SizedBox(height: 8),
             Text('Cotisation : $amount (${frequencyLabel(preview['frequency'] as String?).toLowerCase()})'),
             Text('Membres actuels : ${preview['member_count']}'),
+            const SizedBox(height: 12),
+            Text(
+              'Votre demande sera envoyée à l’administrateur, qui l’acceptera ou la refusera.',
+              style: Theme.of(context).textTheme.bodySmall,
+            ),
           ],
         ),
         actions: [
           TextButton(onPressed: () => Navigator.pop(context, false), child: const Text('Annuler')),
-          ElevatedButton(onPressed: () => Navigator.pop(context, true), child: const Text('Confirmer')),
+          ElevatedButton(onPressed: () => Navigator.pop(context, true), child: const Text('Envoyer la demande')),
         ],
       ),
     );

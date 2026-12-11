@@ -11,6 +11,8 @@ import { ActivityModule } from '../activity/activity.module';
 import { Declaration } from '../../common/entities/declaration.entity';
 import { ActivityEvent } from '../../common/entities/activity-event.entity';
 import { DeclarationProof } from '../../common/entities/declaration-proof.entity';
+import { JoinRequest } from '../../common/entities/join-request.entity';
+import { InviteAttemptsGuard } from './invite-attempts.guard';
 import { TurnSwap } from '../../common/entities/turn-swap.entity';
 
 @Module({
@@ -24,12 +26,13 @@ import { TurnSwap } from '../../common/entities/turn-swap.entity';
       ActivityEvent,
       DeclarationProof,
       TurnSwap,
+      JoinRequest,
     ]),
     CyclesModule,
     ActivityModule,
   ],
   controllers: [TontinesController],
-  providers: [TontinesService],
+  providers: [TontinesService, InviteAttemptsGuard],
   exports: [TontinesService],
 })
 export class TontinesModule {}

@@ -14,7 +14,8 @@ IconData notificationIcon(String? type) => switch (type) {
       'TONTINE_STARTED' || 'CYCLE_STARTED' => Icons.play_circle_outline,
       'TONTINE_COMPLETED' => Icons.celebration_outlined,
       'SWAP_REQUESTED' || 'SWAP_TO_APPROVE' || 'SWAP_DECIDED' => Icons.swap_vert,
-      'MEMBER_JOINED' => Icons.person_add_alt,
+      'MEMBER_JOINED' || 'JOIN_REQUESTED' || 'JOIN_ACCEPTED' => Icons.person_add_alt,
+      'JOIN_DECLINED' => Icons.person_off_outlined,
       _ => Icons.notifications_none,
     };
 

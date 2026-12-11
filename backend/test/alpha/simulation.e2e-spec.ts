@@ -3,6 +3,7 @@ import { INestApplication } from '@nestjs/common';
 import { DataSource } from 'typeorm';
 import * as supertest from 'supertest';
 import { configureApp } from '../../src/app.setup';
+import { joinAndAccept } from '../helpers/join';
 import { AppModule } from '../../src/app.module';
 
 const request = (supertest as any).default || supertest;
@@ -116,11 +117,12 @@ describe('Likelemba Alpha Simulation (e2e)', () => {
 
   it("3. Les autres membres rejoignent la tontine via le code d'invitation", async () => {
     for (let i = 1; i < tokens.length; i++) {
-      await request(app.getHttpServer())
-        .post('/tontines/join')
-        .set('Authorization', `Bearer ${tokens[i]}`)
-        .send({ inviteCode })
-        .expect(201);
+      await joinAndAccept(
+        app.getHttpServer(),
+        { Authorization: `Bearer ${tokens[i]}` },
+        { Authorization: `Bearer ${tokens[0]}` },
+        inviteCode,
+      );
     }
   });
 

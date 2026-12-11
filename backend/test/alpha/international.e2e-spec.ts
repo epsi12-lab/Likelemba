@@ -4,6 +4,7 @@ import { DataSource } from 'typeorm';
 import request from 'supertest';
 import { App } from 'supertest/types';
 import { configureApp } from '../../src/app.setup';
+import { joinAndAccept } from '../helpers/join';
 import { AppModule } from '../../src/app.module';
 
 /** Étape 3a : devises, montants, numéros internationaux, fuseau, délai de grâce. */
@@ -119,11 +120,12 @@ describe('Fondations internationales (e2e)', () => {
       })
       .expect(201);
     memberToken = memberResponse.body.access_token;
-    await request(app.getHttpServer())
-      .post('/tontines/join')
-      .set('Authorization', `Bearer ${memberToken}`)
-      .send({ inviteCode })
-      .expect(201);
+    await joinAndAccept(
+      app.getHttpServer(),
+      { Authorization: `Bearer ${memberToken}` },
+      { Authorization: `Bearer ${token}` },
+      inviteCode,
+    );
 
     const cycle = await request(app.getHttpServer())
       .post(`/tontines/${tontineId}/start`)
