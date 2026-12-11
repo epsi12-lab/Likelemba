@@ -4,6 +4,7 @@ import 'services/push_service.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'utils/theme.dart';
 import 'utils/router.dart';
+import 'providers/settings_provider.dart';
 
 class LikelembaApp extends ConsumerWidget {
   const LikelembaApp({super.key});
@@ -17,7 +18,7 @@ class LikelembaApp extends ConsumerWidget {
       debugShowCheckedModeBanner: false,
       theme: AppTheme.lightTheme,
       darkTheme: AppTheme.darkTheme,
-      themeMode: ThemeMode.light,
+      themeMode: ref.watch(themeModeProvider),
       routerConfig: router,
       scaffoldMessengerKey: rootScaffoldMessengerKey,
       // Textes système (calendrier, boutons de dialogue…) en français.

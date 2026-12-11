@@ -58,7 +58,7 @@ class ToReviewScreen extends ConsumerWidget {
                     final style = declarationStatusStyle(d['status'] as String?);
                     final paidOn = parseApiDate(d['paid_on']);
                     return ListTile(
-                      leading: Icon(style.icon, color: style.color),
+                      leading: Icon(style.icon, color: style.colorOf(context)),
                       title: Text('${d['member']?['full_name'] ?? 'Membre'} · ${formatMoney(d['amount'], d['currency'] as String?)}'),
                       subtitle: Text(
                         '${d['tontine']?['name'] ?? ''}\n'

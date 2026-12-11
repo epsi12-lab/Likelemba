@@ -78,7 +78,7 @@ class _ForgotPinScreenState extends ConsumerState<ForgotPinScreen> {
               ElevatedButton(
                 onPressed: _isLoading ? null : _handleRequestOtp,
                 child: _isLoading
-                    ? const SizedBox(height: 20, width: 20, child: CircularProgressIndicator(strokeWidth: 2, color: Colors.white))
+                    ? const SizedBox(height: 20, width: 20, child: CircularProgressIndicator(strokeWidth: 2))
                     : const Text('Envoyer le code'),
               ),
             ],
@@ -213,7 +213,7 @@ class _ResetPinScreenState extends ConsumerState<ResetPinScreen> {
               ElevatedButton(
                 onPressed: _isLoading ? null : _handleReset,
                 child: _isLoading
-                    ? const SizedBox(height: 20, width: 20, child: CircularProgressIndicator(strokeWidth: 2, color: Colors.white))
+                    ? const SizedBox(height: 20, width: 20, child: CircularProgressIndicator(strokeWidth: 2))
                     : const Text('Réinitialiser le PIN'),
               ),
             ],

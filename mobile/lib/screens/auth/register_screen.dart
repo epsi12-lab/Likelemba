@@ -1,10 +1,10 @@
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
-import 'package:flutter_svg/flutter_svg.dart';
 import '../../services/api_service.dart';
 import '../../utils/api_error.dart';
 import '../../widgets/phone_input.dart';
+import '../../widgets/brand_logo.dart';
 import '../../utils/pin_validator.dart';
 
 class RegisterScreen extends ConsumerStatefulWidget {
@@ -104,10 +104,10 @@ class _RegisterScreenState extends ConsumerState<RegisterScreen> {
   @override
   Widget build(BuildContext context) {
     return Scaffold(
-      backgroundColor: Colors.white,
       appBar: AppBar(
-        backgroundColor: Colors.white,
-        elevation: 0,
+        backgroundColor: Colors.transparent,
+        foregroundColor: Theme.of(context).colorScheme.onSurface,
+        titleTextStyle: Theme.of(context).textTheme.titleLarge,
         title: const Text('Inscription'),
         leading: IconButton(
           icon: const Icon(Icons.arrow_back),
@@ -124,11 +124,8 @@ class _RegisterScreenState extends ConsumerState<RegisterScreen> {
               children: [
                 const SizedBox(height: 24),
                 
-                Center(
-                  child: SvgPicture.asset(
-                    'assets/images/logo_full.svg',
-                    height: 150,
-                  ),
+                const Center(
+                  child: BrandLogo(width: 220),
                 ),
                 const SizedBox(height: 16),
                 
@@ -244,7 +241,6 @@ class _RegisterScreenState extends ConsumerState<RegisterScreen> {
                           width: 20,
                           child: CircularProgressIndicator(
                             strokeWidth: 2,
-                            color: Colors.white,
                           ),
                         )
                       : const Text('S\'inscrire'),

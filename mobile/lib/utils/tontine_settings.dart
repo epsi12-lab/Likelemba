@@ -53,3 +53,18 @@ String? validateContribution(String? text, String currency) {
   if (amount > maxContribution) return 'Montant trop élevé';
   return null;
 }
+
+/// Fréquence d'une tontine en français (« Mensuelle »).
+String frequencyLabel(String? value) => switch (value) {
+      'DAILY' => 'Quotidienne',
+      'WEEKLY' => 'Hebdomadaire',
+      'MONTHLY' => 'Mensuelle',
+      _ => value ?? '',
+    };
+
+/// Mode de désignation du bénéficiaire (« Ordre fixe »).
+String selectionMethodLabel(String? value) => switch (value) {
+      'FIXED' => 'Ordre fixe',
+      'RANDOM' => 'Tirage au sort',
+      _ => value ?? '',
+    };

@@ -62,25 +62,24 @@ dev_dependencies:
   build_runner: ^2.4.8
   flutter_launcher_icons: ^0.13.1
 
-flutter_launcher_icons:
-  android: "ic_launcher"
-  ios: true
-  remove_alpha_ios: true
-  image_path: "assets/images/logo_icon.png"
-  adaptive_icon_background: "#FFFFFF"
-  adaptive_icon_foreground: "assets/images/logo_icon.png"
-  min_sdk_android: 21 # Support for adaptive icons
+# Les icônes (Android, iOS, web) sont générées par mobile/branding/generer_logo.py :
+# ne pas lancer flutter_launcher_icons, qui écraserait l'icône adaptative vectorielle.
 
 flutter:
   uses-material-design: true
 
   assets:
     - assets/images/
-    - assets/fonts/
 
-  # fonts:
-  #   - family: Poppins
-  #     fonts:
-  #       - asset: assets/fonts/Poppins-Regular.ttf
-  #       - asset: assets/fonts/Poppins-Bold.ttf
-  #         weight: 700
+  # Plus Jakarta Sans, licence SIL OFL 1.1 (assets/fonts/OFL.txt).
+  fonts:
+    - family: PlusJakartaSans
+      fonts:
+        - asset: assets/fonts/PlusJakartaSans-Regular.ttf
+          weight: 400
+        - asset: assets/fonts/PlusJakartaSans-Medium.ttf
+          weight: 500
+        - asset: assets/fonts/PlusJakartaSans-SemiBold.ttf
+          weight: 600
+        - asset: assets/fonts/PlusJakartaSans-Bold.ttf
+          weight: 700
