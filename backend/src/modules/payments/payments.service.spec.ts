@@ -6,7 +6,6 @@ describe('PaymentsService.initiatePayout', () => {
     tontine_id: 'tontine-1',
     status: 'ACTIVE',
     beneficiary_id: 'user-1',
-    beneficiary: { phone_number: '+243800000000' },
     tontine: { amount_per_member: 100, currency: 'USD' },
   };
 
@@ -32,6 +31,11 @@ describe('PaymentsService.initiatePayout', () => {
         .fn()
         .mockResolvedValue({ sum: overrides.sum, count: overrides.count }),
     };
+    const userRepository = {
+      findOne: jest
+        .fn()
+        .mockResolvedValue({ id: 'user-1', phone_number: '+243800000000' }),
+    };
     const transactionRepository = {
       createQueryBuilder: jest.fn().mockReturnValue(queryBuilderMock),
       create: jest.fn((data: any) => data),
@@ -53,6 +57,7 @@ describe('PaymentsService.initiatePayout', () => {
       transactionRepository as any,
       cycleRepository as any,
       membershipRepository as any,
+      userRepository as any,
       paymentProvider as any,
       cyclesService as any,
     );

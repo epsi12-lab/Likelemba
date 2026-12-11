@@ -99,6 +99,7 @@ Catégories : Ajouté, Modifié, Obsolète, Retiré, Corrigé, Sécurité.
 
 ### Sécurité
 
+- Le numéro de téléphone n'est plus transmis aux autres membres (relations membres, bénéficiaire, auteurs, activité) : il n'est chargé que pour son titulaire et pour la connexion.
 - Le code de réinitialisation n'est plus écrit dans les journaux ; les numéros y sont masqués (constat C3).
 - Blocage progressif après des échecs de PIN : 15 min, 1 h, puis 24 h ; le compteur ne repart plus à zéro au déblocage (C4).
 - Codes à usage unique limités à 5 essais et 60 s minimum entre deux envois au même numéro (C4).

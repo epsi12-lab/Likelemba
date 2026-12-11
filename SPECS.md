@@ -15,6 +15,7 @@ Pendant le pilote, aucun frais n'est affiché ni facturé. Le revenu prévu ensu
 - Blocage progressif : 15 minutes après 3 échecs, 1 heure après 6, 24 heures après 9 et au-delà.
 - Changer ou réinitialiser le PIN révoque toutes les autres sessions (`token_version`).
 - Vérification du numéro par code, activable (`PHONE_VERIFICATION=required`) quand un fournisseur SMS ou WhatsApp sera branché.
+- Le numéro n'est transmis qu'à son titulaire (profil, connexion), jamais aux autres membres.
 - Photo de profil facultative, visible seulement de la personne et des membres de ses tontines.
 - Suppression du compte par son titulaire (`DELETE /users/me`, confirmée par le PIN), refusée tant qu'il participe à une tontine en attente ou en cours. Le compte est anonymisé : nom remplacé par « Compte supprimé », numéro libéré, PIN inutilisable, sessions révoquées ; photo, preuves de ses déclarations, notifications et appareils supprimés. Ses versements dans les tontines terminées restent dans l'historique du groupe.
 
@@ -57,7 +58,7 @@ Preuves et photos de profil dans Supabase Storage (région Paris), dossiers priv
 
 ## 9. Architecture
 
-- API NestJS 11 et TypeORM 0.3 sur PostgreSQL (Supabase, pooler de session), hébergée sur Render. Montants en unités mineures (`contribution_minor`), dates d'échéance calculées avec luxon.
+- API NestJS 11 et TypeORM 0.3 sur PostgreSQL (Supabase, pooler de session), hébergée sur Render (Francfort). Montants en unités mineures (`contribution_minor`), dates d'échéance calculées avec luxon.
 - Application Flutter (Android, iOS, web) : Riverpod, GoRouter, Dio, stockage sécurisé du jeton.
 - Site public statique servi par l'API depuis `backend/public`.
 - Module de paiement intégré conservé mais désactivé (`PAYMENT_MODE=declarative` par défaut).

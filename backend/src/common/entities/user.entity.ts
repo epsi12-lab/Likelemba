@@ -16,7 +16,9 @@ export class User {
   @PrimaryGeneratedColumn('uuid')
   id: string;
 
-  @Column({ unique: true })
+  // Jamais chargé par défaut : le numéro n'est transmis qu'à son titulaire
+  // (profil, authentification), pas aux autres membres via les relations.
+  @Column({ unique: true, select: false })
   phone_number: string;
 
   @Column()

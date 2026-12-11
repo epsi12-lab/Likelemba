@@ -38,7 +38,7 @@ Likelemba/
 | Fichiers (preuves, photos) | Supabase Storage, dossiers privés |
 | Notifications push | Firebase Cloud Messaging |
 | Application | Flutter 3.38, Riverpod, GoRouter, Dio |
-| Hébergement de l'API | Render |
+| Hébergement de l'API | Render (Francfort) |
 
 ## Démarrage
 

@@ -23,6 +23,7 @@ describe('Profil et suppression du compte (e2e)', () => {
   };
   let tontineId: string;
   let declB: string;
+  let firstCycleId: string;
 
   const api = () => request(app.getHttpServer());
   const as = (who: keyof typeof people) => ({
@@ -158,6 +159,7 @@ describe('Profil et suppression du compte (e2e)', () => {
       .post(`/tontines/${tontineId}/start`)
       .set(as('A'))
       .expect(201);
+    firstCycleId = first.body.id;
     // L'admin passe en dernier : B reçoit d'abord, puis A.
     const turn1 = await playTurn(first.body.id, 'A', 'B', 'B');
     expect(turn1.next).toBeTruthy();
@@ -171,6 +173,26 @@ describe('Profil et suppression du compte (e2e)', () => {
       completed_tontines: 1,
       turns_received: 1,
     });
+  });
+
+  it("le numéro n'est transmis qu'à son titulaire", async () => {
+    const me = await api().get('/users/me').set(as('B')).expect(200);
+    expect(me.body.phone_number).toBe(people.B.phone);
+
+    const seenByA = await Promise.all([
+      api().get(`/tontines/${tontineId}`).set(as('A')).expect(200),
+      api().get('/tontines').set(as('A')).expect(200),
+      api()
+        .get(`/tontines/${tontineId}/activity`)
+        .query({ limit: 50 })
+        .set(as('A'))
+        .expect(200),
+      api().get(`/cycles/${firstCycleId}/board`).set(as('A')).expect(200),
+    ]);
+    for (const res of seenByA) {
+      expect(JSON.stringify(res.body)).not.toContain(people.B.phone);
+      expect(JSON.stringify(res.body)).not.toContain('phone_number');
+    }
   });
 
   it('supprime et anonymise le compte', async () => {
