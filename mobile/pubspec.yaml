@@ -42,6 +42,10 @@ dependencies:
   pdf: ^3.11.1
   printing: ^5.13.2
   image_picker: ^1.1.2
+  # Notifications push. firebase_messaging 17.1 exige Dart 3.12 : on reste
+  # sur 17.0 tant que Flutter est épinglé en 3.38 (voir CONTRIBUTING.md).
+  firebase_core: ^5.0.0
+  firebase_messaging: ^17.0.0
   qr_flutter: ^4.1.0
   mobile_scanner: ^6.0.0
 

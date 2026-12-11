@@ -10,6 +10,7 @@ Catégories : Ajouté, Modifié, Obsolète, Retiré, Corrigé, Sécurité.
 
 ### Ajouté
 
+- App : notifications push (Firebase Cloud Messaging) sur Android et iOS. Autorisation demandée après connexion, jeton envoyé à l'API, bandeau quand l'app est ouverte, ouverture de la tontine concernée au toucher, désinscription de l'appareil à la déconnexion. Configuration hors du dépôt (`config/firebase.json`) ; sans elle, l'app fonctionne sans push.
 - Centre de notifications (`GET /notifications`, lecture d'une ou de toutes, compteur de non lues), alimenté par tous les événements des tontines : arrivée d'un membre, démarrage et nouveau tour, versement à valider, validé, refusé, précision demandée, contestation, tous les versements validés, réception confirmée, messages, échanges de tours, fin de tontine.
 - Rappels J-3, J-1, jour J et retard à 9 h, heure locale de chaque tontine, seulement pour les membres qui n'ont pas déclaré, un seul envoi par rappel.
 - Push par Firebase Cloud Messaging (`PUSH_PROVIDER=fcm`), jetons d'appareil (`/notifications/devices`) et préférences (`/notifications/settings`).
@@ -46,6 +47,8 @@ Catégories : Ajouté, Modifié, Obsolète, Retiré, Corrigé, Sécurité.
 
 ### Modifié
 
+- **Rupture** : identifiant définitif de l'app `com.likelemba.app` (au lieu de `com.example.likelemba`) ; une version de test déjà installée doit être désinstallée.
+- App iOS : version minimale iOS 15 (exigence de Firebase).
 - Le contrôle des tours en retard passe de minuit (heure du serveur) à toutes les heures.
 - Un tour passe en retard à la fin du délai de grâce, plus à l'échéance.
 - Quitter une tontine en cours exige un versement validé pour le tour en cours.

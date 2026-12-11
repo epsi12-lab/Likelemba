@@ -13,6 +13,7 @@ import '../../utils/declarations.dart';
 import '../../utils/pin_validator.dart';
 import '../../widgets/member_avatar.dart';
 import '../notifications/notifications_screen.dart';
+import '../../services/push_service.dart';
 import '../../utils/reliability.dart';
 
 class ProfileScreen extends ConsumerWidget {
@@ -451,11 +452,14 @@ class ProfileScreen extends ConsumerWidget {
                   child: const Text('Annuler'),
                 ),
                 ElevatedButton(
-                  onPressed: () {
+                  onPressed: () async {
+                    final router = GoRouter.of(context);
                     Navigator.pop(context);
-                    // Déconnexion réelle
-                    ref.read(apiServiceProvider).logout();
-                    context.goNamed('login');
+                    // Désinscrire l'appareil tant que la session est valide,
+                    // puis effacer la session.
+                    await ref.read(pushServiceProvider).stop();
+                    await ref.read(apiServiceProvider).logout();
+                    router.goNamed('login');
                   },
                   style: ElevatedButton.styleFrom(
                     backgroundColor: Colors.red,

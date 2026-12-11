@@ -464,6 +464,14 @@ class ApiService {
     return Map<String, dynamic>.from(response.data as Map);
   }
 
+  /// Enregistre le jeton push de cet appareil pour le compte connecté.
+  Future<void> registerDevice(String token, String platform) =>
+      _dio.post('/notifications/devices', data: {'token': token, 'platform': platform});
+
+  /// À la déconnexion : l'appareil ne reçoit plus les notifications du compte.
+  Future<void> unregisterDevice(String token) =>
+      _dio.post('/notifications/devices/unregister', data: {'token': token});
+
   Future<int> getUnreadNotificationCount() async {
     final response = await _dio.get('/notifications/unread-count');
     return ((response.data as Map)['unread'] as num?)?.toInt() ?? 0;

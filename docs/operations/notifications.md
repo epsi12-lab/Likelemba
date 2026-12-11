@@ -48,10 +48,54 @@ Chaque rappel est envoyé une seule fois par personne (clé anti-doublon en base
 
 Avec `PUSH_PROVIDER=fcm` et sans compte de service, l'API refuse de démarrer.
 
-## Mettre en place Firebase (étape 3e-2)
+## Mettre en place Firebase
 
-1. Créer le projet Firebase (console.firebase.google.com), sans Google Analytics.
-2. Ajouter l'app Android avec l'identifiant définitif de l'app.
-3. Pour iOS : une clé APNs du compte Apple Developer, déposée dans Firebase (Project settings, Cloud Messaging).
-4. Project settings, Service accounts : générer une clé privée (fichier JSON). L'encoder en base64 et la mettre dans `FIREBASE_SERVICE_ACCOUNT` sur Render, puis `PUSH_PROVIDER=fcm`. Supprimer le fichier du poste ensuite.
-5. Remplacer la clé : en générer une nouvelle, mettre à jour Render, redéployer, puis supprimer l'ancienne dans Google Cloud (IAM, comptes de service).
+### 1. Projet et apps (console.firebase.google.com)
+
+1. Créer un projet nommé `likelemba`, sans Google Analytics.
+2. Ajouter une app Android : nom du paquet `com.likelemba.app`, surnom « Likelemba Android ». L'empreinte SHA-1 n'est pas nécessaire pour les notifications. Le fichier `google-services.json` proposé n'est pas utilisé (voir l'étape 3).
+3. Ajouter une app Apple : identifiant du bundle `com.likelemba.app`, surnom « Likelemba iOS ». Le fichier `GoogleService-Info.plist` n'est pas utilisé non plus.
+
+### 2. Clé de l'API (serveur)
+
+1. Project settings, Service accounts, « Generate new private key » : un fichier JSON est téléchargé. Il donne le droit d'envoyer des notifications au nom du projet : c'est un secret.
+2. L'encoder en base64 sur une seule ligne :
+   - PowerShell : `[Convert]::ToBase64String([IO.File]::ReadAllBytes("cle.json"))`
+   - macOS ou Linux : `base64 -i cle.json | tr -d '\n'`
+3. Sur Render, ajouter `FIREBASE_SERVICE_ACCOUNT` (la valeur obtenue) et `PUSH_PROVIDER=fcm`.
+4. Supprimer le fichier JSON du poste. Ne jamais le mettre dans le dépôt ni le coller dans une conversation.
+
+Pour remplacer la clé : en générer une nouvelle, mettre à jour Render, redéployer, puis supprimer l'ancienne dans Google Cloud (IAM, comptes de service, clés).
+
+### 3. Configuration de l'app (poste de développement)
+
+Les identifiants des apps clientes ne sont pas des secrets : Firebase indique qu'ils peuvent figurer dans le code. On les garde toutefois hors du dépôt, dans un fichier local, pour ne pas mélanger les projets (recette, production) :
+
+1. Copier `mobile/config/firebase.example.json` en `mobile/config/firebase.json` (ignoré par git).
+2. Le remplir depuis Project settings, General, « Your apps » :
+
+| Clé | Où la trouver |
+| --- | --- |
+| `FIREBASE_PROJECT_ID` | Project ID |
+| `FIREBASE_MESSAGING_SENDER_ID` | Project number |
+| `FIREBASE_ANDROID_API_KEY`, `FIREBASE_ANDROID_APP_ID` | App Android : Web API Key (onglet General du projet) et App ID |
+| `FIREBASE_IOS_API_KEY`, `FIREBASE_IOS_APP_ID` | App Apple : mêmes informations |
+
+3. Lancer l'app avec `flutter run --dart-define-from-file=config/firebase.json`. Dans Android Studio : Run, Edit Configurations, champ « Additional run args ».
+
+Sans ce fichier, l'app fonctionne normalement, sans push : le centre de notifications reste complet.
+
+### 4. iPhone (quand le compte Apple Developer sera actif)
+
+1. Sur developer.apple.com, Keys : créer une clé avec « Apple Push Notifications service (APNs) » et la télécharger (fichier `.p8`, téléchargeable une seule fois).
+2. Dans Firebase, Project settings, Cloud Messaging, app Apple : déposer la clé avec son Key ID et le Team ID.
+3. Dans Xcode, cible Runner, Signing & Capabilities : ajouter « Push Notifications » et « Background Modes » (case « Remote notifications »).
+
+L'app exige iOS 15 au minimum, comme Firebase.
+
+## Ce que fait l'app
+
+- Après connexion, elle demande l'autorisation (Android 13 et plus, iOS), envoie le jeton de l'appareil à l'API et le renouvelle quand Firebase le change.
+- App ouverte : un bandeau en bas de l'écran, avec « Voir » pour ouvrir la tontine ; le compteur de la cloche se met à jour.
+- Notification touchée (app en arrière-plan ou fermée) : ouverture de la tontine concernée.
+- À la déconnexion : jeton retiré de l'API puis supprimé de l'appareil.
