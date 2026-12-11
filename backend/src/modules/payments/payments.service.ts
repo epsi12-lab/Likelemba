@@ -14,6 +14,7 @@ import {
   TransactionType,
 } from '../../common/entities/transaction.entity';
 import { Cycle, CycleStatus } from '../../common/entities/cycle.entity';
+import { User } from '../../common/entities/user.entity';
 import { Currency } from '../../common/entities/tontine.entity';
 import {
   Membership,
@@ -41,6 +42,8 @@ export class PaymentsService {
     private readonly cycleRepository: Repository<Cycle>,
     @InjectRepository(Membership)
     private readonly membershipRepository: Repository<Membership>,
+    @InjectRepository(User)
+    private readonly userRepository: Repository<User>,
     @Inject('PAYMENT_PROVIDER')
     private readonly paymentProvider: IPaymentProvider,
     private readonly cyclesService: CyclesService,
@@ -200,7 +203,12 @@ export class PaymentsService {
     }
 
     const beneficiaryId = cycle.beneficiary_id;
-    const phoneNumber = cycle.beneficiary?.phone_number;
+    // Le numéro n'est pas chargé avec la relation (select: false).
+    const beneficiary = await this.userRepository.findOne({
+      where: { id: cycle.beneficiary_id },
+      select: { id: true, phone_number: true },
+    });
+    const phoneNumber = beneficiary?.phone_number;
     if (!phoneNumber) {
       throw new NotFoundException(
         'Numéro de téléphone du bénéficiaire introuvable',

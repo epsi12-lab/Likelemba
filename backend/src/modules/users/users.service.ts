@@ -45,7 +45,7 @@ export class UsersService {
   /** Profil de l'utilisateur connecté, avec sa ponctualité et ses chiffres. */
   async me(id: string) {
     const [user, reliability, stats] = await Promise.all([
-      this.findOne(id),
+      this.findOneWithPhone(id),
       this.reliability.forUser(id),
       this.stats(id),
     ]);
@@ -176,6 +176,19 @@ export class UsersService {
       }
     }
     this.logger.log(`Compte ${userId} supprimé à la demande de son titulaire`);
+  }
+
+  /** Seul le titulaire voit son numéro : il n'est pas chargé par défaut. */
+  private async findOneWithPhone(id: string): Promise<User> {
+    const user = await this.userRepository
+      .createQueryBuilder('u')
+      .addSelect('u.phone_number')
+      .where('u.id = :id', { id })
+      .getOne();
+    if (!user) {
+      throw new NotFoundException('Utilisateur introuvable');
+    }
+    return user;
   }
 
   async findOne(id: string): Promise<User> {
