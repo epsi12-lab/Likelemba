@@ -38,6 +38,10 @@ import { NotificationsService } from '../notifications/notifications.service';
 import { NotificationType } from '../../common/entities/notification.entity';
 import { computeRotation } from '../cycles/rotation';
 import { SwapStatus, TurnSwap } from '../../common/entities/turn-swap.entity';
+import {
+  JoinRequest,
+  JoinRequestStatus,
+} from '../../common/entities/join-request.entity';
 import { DeclarationProof } from '../../common/entities/declaration-proof.entity';
 import {
   Bucket,
@@ -51,6 +55,20 @@ import { UpdateTontineDto } from './dto/tontine-actions.dto';
 // régénérer (sécurité : un lien partagé il y a des mois ne doit pas rester
 // utilisable indéfiniment).
 const INVITE_CODE_TTL_DAYS = 7;
+const INVITE_ALPHABET = 'ABCDEFGHJKLMNPQRSTUVWXYZ23456789';
+
+/**
+ * Code saisi à la main : majuscules, sans espaces, tirets remis si besoin
+ * (« lik7kq2m9xa » devient « LIK-7KQ2-M9XA »). Les anciens codes à 4
+ * caractères restent acceptés jusqu'à leur expiration.
+ */
+export function normalizeInviteCode(input: string): string {
+  const compact = input.toUpperCase().replace(/[\s-]/g, '');
+  const body = compact.startsWith('LIK') ? compact.slice(3) : compact;
+  if (body.length === 8) return `LIK-${body.slice(0, 4)}-${body.slice(4)}`;
+  if (body.length === 4) return `LIK-${body}`;
+  return input.trim().toUpperCase();
+}
 
 @Injectable()
 export class TontinesService {
@@ -75,6 +93,8 @@ export class TontinesService {
     private reliability: ReliabilityService,
     @InjectRepository(TurnSwap)
     private swapRepository: Repository<TurnSwap>,
+    @InjectRepository(JoinRequest)
+    private joinRequestRepository: Repository<JoinRequest>,
     private notifications: NotificationsService,
   ) {}
 
@@ -123,18 +143,18 @@ export class TontinesService {
   }
 
   private generateInviteCode(): string {
-    // Génère un code court de type LIK-XXXX
-    const chars = 'ABCDEFGHIJKLMNOPQRSTUVWXYZ0123456789';
+    // LIK-XXXX-XXXX : 8 caractères parmi 32 (sans 0/O ni 1/I, faciles à
+    // confondre), soit 32^8 ≈ 1 100 milliards de codes. Essayer au hasard ne
+    // mène à rien, d'autant que les essais sont limités par compte.
     let code = '';
-    for (let i = 0; i < 4; i++) {
-      code += chars.charAt(randomInt(chars.length));
+    for (let i = 0; i < 8; i++) {
+      code += INVITE_ALPHABET.charAt(randomInt(INVITE_ALPHABET.length));
     }
-    return `LIK-${code}`;
+    return `LIK-${code.slice(0, 4)}-${code.slice(4)}`;
   }
 
-  // Regénère tant que le code tombe sur une collision en base (très rare vu
-  // l'espace de 36^4 combinaisons, mais un code d'invitation doit être unique
-  // sans exception : deux tontines ne peuvent jamais partager le même code).
+  // Regénère tant que le code tombe sur une collision en base : un code
+  // d'invitation doit être unique sans exception.
   private async generateUniqueInviteCode(): Promise<string> {
     for (let attempt = 0; attempt < 10; attempt++) {
       const code = this.generateInviteCode();
@@ -163,20 +183,7 @@ export class TontinesService {
   async previewByCode(
     inviteCode: string,
   ): Promise<Partial<Tontine> & { member_count: number }> {
-    const tontine = await this.tontineRepository.findOne({
-      where: { invite_code: inviteCode },
-    });
-    if (!tontine) {
-      throw new NotFoundException('Tontine non trouvée avec ce code');
-    }
-    if (
-      tontine.invite_code_expires_at &&
-      new Date(tontine.invite_code_expires_at) < new Date()
-    ) {
-      throw new BadRequestException(
-        "Ce code d'invitation a expiré. Demandez-en un nouveau à l'administrateur du groupe.",
-      );
-    }
+    const tontine = await this.findByInviteCode(inviteCode);
     const member_count = await this.membershipRepository.count({
       where: { tontine_id: tontine.id },
     });
@@ -223,13 +230,10 @@ export class TontinesService {
     return this.tontineRepository.save(tontine);
   }
 
-  async join(inviteCode: string, userId: string): Promise<Membership> {
-    // Uniquement par code d'invitation : accepter aussi l'identifiant
-    // interne de la tontine contournait le code et son expiration (C10).
+  private async findByInviteCode(inviteCode: string): Promise<Tontine> {
     const tontine = await this.tontineRepository.findOne({
-      where: { invite_code: inviteCode },
+      where: { invite_code: normalizeInviteCode(inviteCode) },
     });
-
     if (!tontine) {
       throw new NotFoundException('Tontine non trouvée avec ce code');
     }
@@ -241,15 +245,26 @@ export class TontinesService {
         "Ce code d'invitation a expiré. Demandez-en un nouveau à l'administrateur du groupe.",
       );
     }
+    return tontine;
+  }
 
-    const tontineId = tontine.id;
+  /**
+   * Demande d'adhésion avec un code d'invitation. Le code ne fait plus entrer
+   * directement : l'administrateur accepte ou refuse (le code peut circuler
+   * au-delà du groupe). Sans effet pour un membre ou une demande déjà en cours.
+   */
+  async requestJoin(inviteCode: string, userId: string) {
+    // Uniquement par code d'invitation : accepter aussi l'identifiant
+    // interne de la tontine contournait le code et son expiration (C10).
+    const tontine = await this.findByInviteCode(inviteCode);
+    const base = { tontine_id: tontine.id, tontine_name: tontine.name };
 
-    // Vérifier si déjà membre (avant le contrôle de statut : rejoindre deux
-    // fois reste sans effet, même une fois la tontine démarrée).
-    const alreadyMember = await this.membershipRepository.findOne({
-      where: { tontine_id: tontineId, user_id: userId },
+    // Déjà membre : rien à faire (avant le contrôle de statut, rejoindre deux
+    // fois reste sans effet même une fois la tontine démarrée).
+    const alreadyMember = await this.membershipRepository.exists({
+      where: { tontine_id: tontine.id, user_id: userId },
     });
-    if (alreadyMember) return alreadyMember;
+    if (alreadyMember) return { ...base, status: 'MEMBER' as const };
 
     // Une fois la rotation démarrée, le nombre de cotisants attendus et
     // l'ordre de passage sont fixés : plus personne ne peut rejoindre (C10).
@@ -258,6 +273,159 @@ export class TontinesService {
         "Cette tontine a déjà démarré : il n'est plus possible de la rejoindre.",
       );
     }
+
+    const pending = await this.joinRequestRepository.findOne({
+      where: {
+        tontine_id: tontine.id,
+        user_id: userId,
+        status: JoinRequestStatus.PENDING,
+      },
+    });
+    if (pending) {
+      return { ...base, status: 'PENDING' as const, request_id: pending.id };
+    }
+
+    const request = await this.joinRequestRepository.save(
+      this.joinRequestRepository.create({
+        tontine_id: tontine.id,
+        user_id: userId,
+      }),
+    );
+    const name = (await this.notifications.names([userId])).get(userId);
+    await this.notifications.notify({
+      userIds: await this.notifications.adminsOf(tontine.id),
+      type: NotificationType.JOIN_REQUESTED,
+      tontineId: tontine.id,
+      title: `Demande d’adhésion · ${tontine.name}`,
+      body: `${name} demande à rejoindre la tontine. Acceptez ou refusez dans l’app.`,
+    });
+    return { ...base, status: 'PENDING' as const, request_id: request.id };
+  }
+
+  /** Demandes en attente d'une tontine, pour son administrateur. */
+  async listJoinRequests(tontineId: string, adminId: string) {
+    await this.assertAdmin(tontineId, adminId);
+    const requests = await this.joinRequestRepository.find({
+      where: { tontine_id: tontineId, status: JoinRequestStatus.PENDING },
+      relations: ['user'],
+      order: { created_at: 'ASC' },
+    });
+    const reliability = await this.reliability.forUsers(
+      requests.map((r) => r.user_id),
+    );
+    return requests.map((r) => ({
+      id: r.id,
+      created_at: r.created_at,
+      user: {
+        id: r.user_id,
+        full_name: r.user?.full_name ?? null,
+        reliability: reliability.get(r.user_id),
+      },
+    }));
+  }
+
+  /** Mes demandes en attente, pour les afficher sur l'accueil. */
+  async myJoinRequests(userId: string) {
+    const requests = await this.joinRequestRepository.find({
+      where: { user_id: userId, status: JoinRequestStatus.PENDING },
+      relations: ['tontine'],
+      order: { created_at: 'DESC' },
+    });
+    return requests.map((r) => ({
+      id: r.id,
+      created_at: r.created_at,
+      tontine: {
+        id: r.tontine_id,
+        name: r.tontine?.name ?? null,
+        amount_per_member: r.tontine?.amount_per_member ?? null,
+        currency: r.tontine?.currency ?? null,
+      },
+    }));
+  }
+
+  async decideJoinRequest(requestId: string, adminId: string, accept: boolean) {
+    const request = await this.joinRequestRepository.findOne({
+      where: { id: requestId },
+      relations: ['tontine'],
+    });
+    if (!request) throw new NotFoundException('Demande introuvable');
+    await this.assertAdmin(request.tontine_id, adminId);
+    if (request.status !== JoinRequestStatus.PENDING) {
+      throw new BadRequestException('Cette demande a déjà été traitée');
+    }
+    if (accept && request.tontine.status !== TontineStatus.PENDING) {
+      throw new BadRequestException(
+        "Cette tontine a déjà démarré : il n'est plus possible de la rejoindre.",
+      );
+    }
+
+    // Décision atomique : deux clics simultanés n'ajoutent pas deux fois.
+    const result = await this.joinRequestRepository.update(
+      { id: requestId, status: JoinRequestStatus.PENDING },
+      {
+        status: accept
+          ? JoinRequestStatus.ACCEPTED
+          : JoinRequestStatus.DECLINED,
+        decided_by: adminId,
+        decided_at: new Date(),
+      },
+    );
+    if (!result.affected) {
+      throw new BadRequestException('Cette demande a déjà été traitée');
+    }
+
+    const tontine = request.tontine;
+    if (accept) {
+      await this.addMember(tontine, request.user_id);
+    }
+    await this.notifications.notify({
+      userIds: [request.user_id],
+      type: accept
+        ? NotificationType.JOIN_ACCEPTED
+        : NotificationType.JOIN_DECLINED,
+      tontineId: accept ? tontine.id : undefined,
+      title: accept
+        ? `Bienvenue · ${tontine.name}`
+        : `Demande refusée · ${tontine.name}`,
+      body: accept
+        ? 'L’administrateur a accepté votre demande : vous faites partie de la tontine.'
+        : 'L’administrateur n’a pas accepté votre demande d’adhésion.',
+    });
+    return { id: requestId, status: accept ? 'ACCEPTED' : 'DECLINED' };
+  }
+
+  /** Au démarrage, les demandes sans réponse ne peuvent plus aboutir. */
+  async expireJoinRequests(tontineId: string) {
+    await this.joinRequestRepository.update(
+      { tontine_id: tontineId, status: JoinRequestStatus.PENDING },
+      { status: JoinRequestStatus.EXPIRED, decided_at: new Date() },
+    );
+  }
+
+  private async assertAdmin(tontineId: string, userId: string) {
+    const isAdmin = await this.membershipRepository.exists({
+      where: {
+        tontine_id: tontineId,
+        user_id: userId,
+        role: MembershipRole.ADMIN,
+      },
+    });
+    if (!isAdmin) {
+      throw new ForbiddenException(
+        "Seul l'administrateur de la tontine peut traiter les demandes d'adhésion",
+      );
+    }
+  }
+
+  private async addMember(
+    tontine: Tontine,
+    userId: string,
+  ): Promise<Membership> {
+    const tontineId = tontine.id;
+    const existing = await this.membershipRepository.findOne({
+      where: { tontine_id: tontineId, user_id: userId },
+    });
+    if (existing) return existing;
 
     // Position suivante = MAX(position)+1 plutôt qu'un simple COUNT : si un
     // membre a été retiré entre-temps, un COUNT peut retomber sur une
@@ -269,25 +437,15 @@ export class TontinesService {
       .getRawOne();
     const nextPosition = (Number(maxPositionRow?.max) || 0) + 1;
 
-    const membership = this.membershipRepository.create({
-      tontine_id: tontineId,
-      user_id: userId,
-      role: MembershipRole.MEMBER,
-      position: nextPosition,
-    });
-
-    const saved = await this.membershipRepository.save(membership);
+    const saved = await this.membershipRepository.save(
+      this.membershipRepository.create({
+        tontine_id: tontineId,
+        user_id: userId,
+        role: MembershipRole.MEMBER,
+        position: nextPosition,
+      }),
+    );
     await this.activity.record(tontineId, userId, ActivityType.MEMBER_JOINED);
-    const name = (await this.notifications.names([userId])).get(userId);
-    await this.notifications.notify({
-      userIds: (await this.notifications.adminsOf(tontineId)).filter(
-        (id) => id !== userId,
-      ),
-      type: NotificationType.MEMBER_JOINED,
-      tontineId,
-      title: `Nouveau membre · ${tontine.name}`,
-      body: `${name} a rejoint la tontine.`,
-    });
     return saved;
   }
 

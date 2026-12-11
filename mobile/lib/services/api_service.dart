@@ -278,8 +278,24 @@ class ApiService {
   /// Aperçu d'une tontine à partir de son code, pour confirmation avant
   /// adhésion (nom, montant, fréquence, nombre de membres)
   Future<Map<String, dynamic>> previewTontineByCode(String inviteCode) async {
-    final response = await _dio.get('/tontines/preview/$inviteCode');
+    final response = await _dio.get('/tontines/preview/${Uri.encodeComponent(inviteCode.trim())}');
     return response.data;
+  }
+
+  /// Mes demandes d'adhésion en attente de l'administrateur.
+  Future<List<dynamic>> getMyJoinRequests() async {
+    final response = await _dio.get('/tontines/join-requests/mine');
+    return response.data as List<dynamic>;
+  }
+
+  /// Demandes d'adhésion d'une tontine (administrateur).
+  Future<List<dynamic>> getJoinRequests(String tontineId) async {
+    final response = await _dio.get('/tontines/$tontineId/join-requests');
+    return response.data as List<dynamic>;
+  }
+
+  Future<void> decideJoinRequest(String requestId, {required bool accept}) async {
+    await _dio.post('/tontines/join-requests/$requestId/${accept ? 'accept' : 'decline'}');
   }
 
   /// Régénérer le code/lien d'invitation (admin uniquement) : invalide

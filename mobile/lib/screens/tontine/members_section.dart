@@ -9,6 +9,8 @@ import '../../utils/reliability.dart';
 import '../../widgets/member_avatar.dart';
 import '../../utils/theme.dart';
 import 'cycle_board.dart' show askReason;
+import '../../utils/declarations.dart';
+import '../../widgets/ui.dart';
 
 void _snack(BuildContext context, String message, {bool error = false}) {
   ScaffoldMessenger.of(context).showSnackBar(
@@ -362,6 +364,106 @@ class _SwapCardState extends ConsumerState<_SwapCard> {
               ),
           ],
         ),
+      ),
+    );
+  }
+}
+
+// ---------------------------------------------------------------------------
+// Demandes d'adhésion (administrateur, avant le démarrage)
+// ---------------------------------------------------------------------------
+
+/// Personnes qui ont saisi le code et attendent l'accord de l'administrateur.
+class JoinRequestsSection extends ConsumerWidget {
+  const JoinRequestsSection({super.key, required this.tontineId});
+
+  final String tontineId;
+
+  @override
+  Widget build(BuildContext context, WidgetRef ref) {
+    final requests = ref.watch(joinRequestsProvider(tontineId)).value ?? const [];
+    if (requests.isEmpty) return const SizedBox.shrink();
+    final text = Theme.of(context).textTheme;
+    final scheme = Theme.of(context).colorScheme;
+
+    Future<void> decide(Map request, bool accept) async {
+      final name = (request['user']?['full_name'] as String?) ?? 'Cette personne';
+      try {
+        await ref.read(apiServiceProvider).decideJoinRequest(request['id'] as String, accept: accept);
+        Haptics.success();
+        if (context.mounted) _snack(context, accept ? '$name fait maintenant partie de la tontine.' : 'Demande de $name refusée.');
+      } catch (e) {
+        if (context.mounted) _snack(context, apiErrorMessage(e, fallback: 'Action impossible.'), error: true);
+      }
+      ref.invalidate(joinRequestsProvider(tontineId));
+      ref.invalidate(tontineDetailsProvider(tontineId));
+    }
+
+    return Padding(
+      padding: const EdgeInsets.fromLTRB(16, 0, 16, 16),
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.stretch,
+        children: [
+          SectionHeader(
+            'Demandes d’adhésion',
+            padding: const EdgeInsets.fromLTRB(4, 8, 4, 4),
+            trailing: StatusPill(label: '${requests.length}', tone: StatusTone.info),
+          ),
+          Padding(
+            padding: const EdgeInsets.fromLTRB(4, 0, 4, 8),
+            child: Text(
+              'Acceptez seulement les personnes que vous connaissez : le code a pu circuler.',
+              style: text.bodySmall?.copyWith(color: scheme.onSurfaceVariant),
+            ),
+          ),
+          for (final r in requests.cast<Map>())
+            Card(
+              child: Padding(
+                padding: const EdgeInsets.fromLTRB(14, 12, 14, 8),
+                child: Column(
+                  crossAxisAlignment: CrossAxisAlignment.start,
+                  children: [
+                    Row(
+                      children: [
+                        MemberAvatar(
+                          userId: r['user']?['id'] as String?,
+                          name: (r['user']?['full_name'] as String?) ?? 'Membre',
+                        ),
+                        const SizedBox(width: 12),
+                        Expanded(
+                          child: Column(
+                            crossAxisAlignment: CrossAxisAlignment.start,
+                            children: [
+                              Text((r['user']?['full_name'] as String?) ?? 'Membre', style: text.titleSmall),
+                              Text(
+                                Reliability.fromJson(r['user']?['reliability']).label,
+                                style: text.bodySmall?.copyWith(color: scheme.onSurfaceVariant),
+                              ),
+                            ],
+                          ),
+                        ),
+                      ],
+                    ),
+                    Row(
+                      mainAxisAlignment: MainAxisAlignment.end,
+                      children: [
+                        TextButton(
+                          style: TextButton.styleFrom(foregroundColor: scheme.error),
+                          onPressed: () => decide(r, false),
+                          child: const Text('Refuser'),
+                        ),
+                        const SizedBox(width: 8),
+                        FilledButton(
+                          onPressed: () => decide(r, true),
+                          child: const Text('Accepter'),
+                        ),
+                      ],
+                    ),
+                  ],
+                ),
+              ),
+            ),
+        ],
       ),
     );
   }

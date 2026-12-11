@@ -4,6 +4,7 @@ import { DataSource } from 'typeorm';
 import request from 'supertest';
 import { App } from 'supertest/types';
 import { configureApp } from '../../src/app.setup';
+import { joinAndAccept } from '../helpers/join';
 import { AppModule } from '../../src/app.module';
 
 /**
@@ -79,11 +80,12 @@ describe('Ma situation dans le tour en cours (e2e)', () => {
       .expect(201);
     tontineId = tontine.body.id;
     for (const who of ['B', 'C'] as const) {
-      await api()
-        .post('/tontines/join')
-        .set(as(who))
-        .send({ inviteCode: tontine.body.invite_code })
-        .expect(201);
+      await joinAndAccept(
+        app.getHttpServer(),
+        as(who),
+        as('A'),
+        tontine.body.invite_code,
+      );
     }
   });
 

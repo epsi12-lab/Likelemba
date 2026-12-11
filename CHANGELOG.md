@@ -10,6 +10,7 @@ Catégories : Ajouté, Modifié, Obsolète, Retiré, Corrigé, Sécurité.
 
 ### Ajouté
 
+- Demandes d'adhésion : saisir un code d'invitation crée une demande que l'administrateur accepte ou refuse (`POST /tontines/join` renvoie `PENDING`, `GET /tontines/:id/join-requests`, `POST /tontines/join-requests/:id/accept|decline`, `GET /tontines/join-requests/mine`). L'administrateur est prévenu de chaque demande, la personne de la décision. Les demandes sans réponse expirent au démarrage. App : section « Demandes d'adhésion » pour l'administrateur, avec la ponctualité de chacun ; « Demandes envoyées » sur l'accueil.
 - API : chaque tontine de `GET /tontines` indique où en est l'utilisateur dans le tour en cours (`my_turn` : rôle, statut de sa déclaration, échéance, montant, cagnotte, versements validés, réception confirmée, nombre de décisions qui l'attendent).
 - App (3h) : accueil refait, avec une salutation selon l'heure et le prénom, le résumé de la journée, les totaux « À verser », « En attente » et « À recevoir » par devise, et « Mes tours en cours » triés par urgence.
 - App (3h) : détail d'une tontine refait. La cagnotte s'affiche avec un anneau de progression et la bénéficiaire en or ; une carte « action du moment » propose déclarer, compléter, confirmer la réception ou clôturer ; chaque versement a sa pastille de statut. Pour une tontine en préparation, le code d'invitation est affiché.
@@ -96,6 +97,7 @@ Catégories : Ajouté, Modifié, Obsolète, Retiré, Corrigé, Sécurité.
 
 ### Corrigé
 
+- App : le message « Demande d'adhésion envoyée » s'affichait alors que la personne était déjà membre ; il correspond maintenant à une vraie demande.
 - App : « À verser » comptait encore un versement déjà déclaré ou validé, et « À recevoir » une cagnotte déjà reçue.
 - App : un membre à qui l'on demandait une précision n'avait pas de bouton pour compléter sa déclaration.
 - App : « En retard » s'affichait pour tout le tour après le délai de grâce, même quand tous les versements étaient faits ; il n'apparaît plus que s'il manque un versement.
@@ -117,6 +119,9 @@ Catégories : Ajouté, Modifié, Obsolète, Retiré, Corrigé, Sécurité.
 
 ### Sécurité
 
+- Un code d'invitation ne fait plus entrer directement dans une tontine : il faut l'accord de l'administrateur.
+- Codes d'invitation plus longs (`LIK-XXXX-XXXX`, environ 1 100 milliards de possibilités, sans caractères ambigus) ; saisie tolérante (minuscules, sans tirets). Les anciens codes restent valables jusqu'à leur expiration.
+- Essais de code limités à 5 par minute et par compte, en plus de la limite par adresse IP.
 - Le numéro de téléphone n'est plus transmis aux autres membres (relations membres, bénéficiaire, auteurs, activité) : il n'est chargé que pour son titulaire et pour la connexion.
 - Le code de réinitialisation n'est plus écrit dans les journaux ; les numéros y sont masqués (constat C3).
 - Blocage progressif après des échecs de PIN : 15 min, 1 h, puis 24 h ; le compteur ne repart plus à zéro au déblocage (C4).

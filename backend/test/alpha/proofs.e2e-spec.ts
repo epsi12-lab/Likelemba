@@ -7,6 +7,7 @@ import sharp from 'sharp';
 import { configureApp } from '../../src/app.setup';
 import { AppModule } from '../../src/app.module';
 import { FILE_STORAGE } from '../../src/modules/storage/file-storage';
+import { joinAndAccept } from '../helpers/join';
 import { MemoryFileStorage } from '../../src/modules/storage/memory-file-storage';
 
 /**
@@ -86,11 +87,12 @@ describe('Preuves et photos de profil (e2e)', () => {
       })
       .expect(201);
     for (const who of ['B', 'C'] as const) {
-      await api()
-        .post('/tontines/join')
-        .set(as(who))
-        .send({ inviteCode: tontine.body.invite_code })
-        .expect(201);
+      await joinAndAccept(
+        app.getHttpServer(),
+        as(who),
+        as('A'),
+        tontine.body.invite_code,
+      );
     }
     const cycle = await api()
       .post(`/tontines/${tontine.body.id}/start`)

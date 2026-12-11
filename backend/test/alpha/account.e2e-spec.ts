@@ -7,6 +7,7 @@ import sharp from 'sharp';
 import { configureApp } from '../../src/app.setup';
 import { AppModule } from '../../src/app.module';
 import { FILE_STORAGE } from '../../src/modules/storage/file-storage';
+import { joinAndAccept } from '../helpers/join';
 import { MemoryFileStorage } from '../../src/modules/storage/memory-file-storage';
 
 /**
@@ -116,11 +117,12 @@ describe('Profil et suppression du compte (e2e)', () => {
       })
       .expect(201);
     tontineId = tontine.body.id;
-    await api()
-      .post('/tontines/join')
-      .set(as('B'))
-      .send({ inviteCode: tontine.body.invite_code })
-      .expect(201);
+    await joinAndAccept(
+      app.getHttpServer(),
+      as('B'),
+      as('A'),
+      tontine.body.invite_code,
+    );
   });
 
   afterAll(async () => {

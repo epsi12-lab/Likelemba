@@ -7,6 +7,8 @@ import {
   Body,
   UseGuards,
   Param,
+  ParseUUIDPipe,
+  HttpCode,
   Query,
 } from '@nestjs/common';
 import { AuthGuard } from '@nestjs/passport';
@@ -18,6 +20,7 @@ import { TontinesService } from './tontines.service';
 import { CreateTontineDto } from './dto/create-tontine.dto';
 import { JoinTontineDto, UpdateTontineDto } from './dto/tontine-actions.dto';
 import { CyclesService } from '../cycles/cycles.service';
+import { InviteAttemptsGuard } from './invite-attempts.guard';
 
 @Controller('tontines')
 @UseGuards(AuthGuard('jwt'))
@@ -35,14 +38,51 @@ export class TontinesController {
     return this.tontinesService.create(createTontineDto, user.userId);
   }
 
+  /** Demande d'adhésion : l'administrateur l'accepte ou la refuse. */
   @Post('join')
+  @UseGuards(InviteAttemptsGuard)
   join(@Body() body: JoinTontineDto, @CurrentUser() user: AuthUser) {
-    return this.tontinesService.join(body.inviteCode, user.userId);
+    return this.tontinesService.requestJoin(body.inviteCode, user.userId);
   }
 
   @Get('preview/:code')
+  @UseGuards(InviteAttemptsGuard)
   previewByCode(@Param('code') code: string) {
     return this.tontinesService.previewByCode(code);
+  }
+
+  /** Mes demandes d'adhésion en attente. */
+  @Get('join-requests/mine')
+  myJoinRequests(@CurrentUser() user: AuthUser) {
+    return this.tontinesService.myJoinRequests(user.userId);
+  }
+
+  @Post('join-requests/:requestId/accept')
+  @HttpCode(200)
+  acceptJoinRequest(
+    @Param('requestId', ParseUUIDPipe) requestId: string,
+    @CurrentUser() user: AuthUser,
+  ) {
+    return this.tontinesService.decideJoinRequest(requestId, user.userId, true);
+  }
+
+  @Post('join-requests/:requestId/decline')
+  @HttpCode(200)
+  declineJoinRequest(
+    @Param('requestId', ParseUUIDPipe) requestId: string,
+    @CurrentUser() user: AuthUser,
+  ) {
+    return this.tontinesService.decideJoinRequest(
+      requestId,
+      user.userId,
+      false,
+    );
+  }
+
+  /** Demandes en attente d'une tontine (administrateur). */
+  @Get(':id/join-requests')
+  joinRequests(@Param('id') id: string, @CurrentUser() user: AuthUser) {
+    return this.tontinesService.listJoinRequests(id, user.userId);
   }
 
   @Post(':id/regenerate-invite')
@@ -57,7 +97,9 @@ export class TontinesController {
 
   @Post(':id/start')
   async start(@Param('id') id: string, @CurrentUser() user: AuthUser) {
-    return this.cyclesService.createInitialCycle(id, user.userId);
+    const cycle = await this.cyclesService.createInitialCycle(id, user.userId);
+    await this.tontinesService.expireJoinRequests(id);
+    return cycle;
   }
 
   @Get()

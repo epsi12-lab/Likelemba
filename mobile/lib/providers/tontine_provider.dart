@@ -71,3 +71,13 @@ final avatarProvider = FutureProvider.family<Uint8List?, ({String userId, String
 final tontineSwapsProvider = FutureProvider.autoDispose.family<List<dynamic>, String>((ref, tontineId) async {
   return ref.read(apiServiceProvider).getSwaps(tontineId);
 });
+
+/// Demandes d'adhésion en attente d'une tontine (administrateur).
+final joinRequestsProvider = FutureProvider.autoDispose.family<List<dynamic>, String>((ref, tontineId) async {
+  return ref.read(apiServiceProvider).getJoinRequests(tontineId);
+});
+
+/// Mes demandes d'adhésion en attente.
+final myJoinRequestsProvider = FutureProvider.autoDispose<List<dynamic>>((ref) async {
+  return ref.read(apiServiceProvider).getMyJoinRequests();
+});

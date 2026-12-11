@@ -9,6 +9,7 @@ import {
   LogPushSender,
   PUSH_SENDER,
 } from '../../src/modules/notifications/push-sender';
+import { joinAndAccept } from '../helpers/join';
 import { RemindersService } from '../../src/modules/notifications/reminders.service';
 
 /**
@@ -105,7 +106,7 @@ describe('Notifications (e2e)', () => {
       .expect(400);
   });
 
-  it("prévient l'admin des arrivées, sur le centre et en push", async () => {
+  it("prévient l'admin des demandes d'adhésion, sur le centre et en push", async () => {
     const tontine = await api()
       .post('/tontines')
       .set(as('A'))
@@ -120,14 +121,18 @@ describe('Notifications (e2e)', () => {
       .expect(201);
     tontineId = tontine.body.id;
     for (const who of ['B', 'C'] as const) {
-      await api()
-        .post('/tontines/join')
-        .set(as(who))
-        .send({ inviteCode: tontine.body.invite_code })
-        .expect(201);
+      await joinAndAccept(
+        app.getHttpServer(),
+        as(who),
+        as('A'),
+        tontine.body.invite_code,
+      );
     }
     const a = await inbox('A');
-    expect(a.items.filter((n) => n.type === 'MEMBER_JOINED')).toHaveLength(2);
+    expect(a.items.filter((n) => n.type === 'JOIN_REQUESTED')).toHaveLength(2);
+    // Le nouveau membre est prévenu que sa demande est acceptée.
+    const b = await inbox('B');
+    expect(b.items.filter((n) => n.type === 'JOIN_ACCEPTED')).toHaveLength(1);
     expect(a.unread).toBe(2);
     expect(pushesTo(deviceA)).toHaveLength(2);
     expect(pushesTo(deviceA)[0].message.data.tontine_id).toBe(tontineId);
