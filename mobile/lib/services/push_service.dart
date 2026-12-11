@@ -59,6 +59,8 @@ class PushService {
   final Ref _ref;
   bool _firebaseReady = false;
   bool _started = false;
+  /// Dernier jeton reçu de Firebase, à retirer de l'API à la déconnexion.
+  String? _token;
   final List<StreamSubscription<dynamic>> _subscriptions = [];
 
   /// À appeler une fois au démarrage, avant runApp. Ne fait jamais planter l'app.
@@ -86,9 +88,9 @@ class PushService {
       final settings = await messaging.requestPermission();
       if (settings.authorizationStatus == AuthorizationStatus.denied) return;
 
-      final token = await messaging.getToken();
-      if (token != null) await _register(token);
-      _subscriptions.add(messaging.onTokenRefresh.listen(_register));
+      // Firebase annonce le jeton à l'inscription puis à chaque renouvellement.
+      _subscriptions.add(messaging.onRegistered.listen(_register));
+      await messaging.register();
 
       // App ouverte : le système n'affiche rien, on prévient dans l'app.
       _subscriptions.add(FirebaseMessaging.onMessage.listen(_onForeground));
@@ -111,15 +113,17 @@ class PushService {
     _started = false;
     if (!_firebaseReady) return;
     try {
-      final token = await FirebaseMessaging.instance.getToken();
+      final token = _token;
+      _token = null;
       if (token != null) await _ref.read(apiServiceProvider).unregisterDevice(token);
-      await FirebaseMessaging.instance.deleteToken();
+      await FirebaseMessaging.instance.unregister();
     } catch (e) {
       debugPrint('Push : désinscription incomplète ($e)');
     }
   }
 
   Future<void> _register(String token) async {
+    _token = token;
     final platform = defaultTargetPlatform == TargetPlatform.iOS ? 'ios' : 'android';
     try {
       await _ref.read(apiServiceProvider).registerDevice(token, platform);
