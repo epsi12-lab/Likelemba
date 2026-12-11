@@ -33,6 +33,25 @@ void main() {
       expect(text, 'Alice a validé votre versement');
     });
 
+    test('échanges de tours', () {
+      expect(
+        activityText({
+          'type': 'SWAP_APPROVED',
+          'actor': {'id': 'a', 'full_name': 'Alice'},
+          'data': {'member_id': 'b', 'other_member_id': 'c'},
+        }, names, currentUserId: 'c'),
+        'Alice a approuvé l’échange de tours entre Bruno et vous',
+      );
+      expect(
+        activityText({
+          'type': 'SWAP_REQUESTED',
+          'actor': {'id': 'b', 'full_name': 'Bruno'},
+          'data': {'member_id': 'c'},
+        }, names, currentUserId: 'c'),
+        'Bruno vous a proposé d’échanger vos tours',
+      );
+    });
+
     test('reste lisible pour un membre parti', () {
       final text = activityText({
         'type': 'CYCLE_CLOSED',

@@ -66,3 +66,8 @@ final declarationProofsProvider = FutureProvider.autoDispose.family<List<dynamic
 final avatarProvider = FutureProvider.family<Uint8List?, ({String userId, String avatarKey})>((ref, key) async {
   return ref.read(apiServiceProvider).getAvatarBytes(key.userId);
 });
+
+/// Demandes d'échange de tours d'une tontine.
+final tontineSwapsProvider = FutureProvider.autoDispose.family<List<dynamic>, String>((ref, tontineId) async {
+  return ref.read(apiServiceProvider).getSwaps(tontineId);
+});

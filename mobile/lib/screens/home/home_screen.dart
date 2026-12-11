@@ -7,6 +7,7 @@ import '../../providers/user_provider.dart';
 import '../../providers/tontine_provider.dart';
 import '../../utils/api_error.dart';
 import '../../utils/currency.dart';
+import '../../utils/reliability.dart';
 import '../tontine/to_review_screen.dart';
 import '../profile/profile_screen.dart' show DeclarationHistoryScreen;
 
@@ -107,7 +108,7 @@ class HomeScreen extends ConsumerWidget {
 
   Widget _buildWelcomeCard(BuildContext context, Map<String, dynamic> user) {
     final name = user['full_name'] ?? 'Utilisateur';
-    final score = user['trust_score'] ?? 100;
+    final reliability = Reliability.fromJson(user['reliability']);
 
     return Card(
       child: Padding(
@@ -135,14 +136,16 @@ class HomeScreen extends ConsumerWidget {
                   Row(
                     children: [
                       Icon(
-                        Icons.star,
+                        Icons.schedule,
                         size: 16,
-                        color: Colors.amber.shade600,
+                        color: reliability.color(Theme.of(context).colorScheme),
                       ),
                       const SizedBox(width: 4),
-                      Text(
-                        'Score de confiance: ${score.toInt()}%',
-                        style: Theme.of(context).textTheme.bodyMedium,
+                      Flexible(
+                        child: Text(
+                          reliability.label,
+                          style: Theme.of(context).textTheme.bodyMedium,
+                        ),
                       ),
                     ],
                   ),

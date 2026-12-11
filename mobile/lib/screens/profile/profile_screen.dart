@@ -12,6 +12,7 @@ import '../../utils/dates.dart';
 import '../../utils/declarations.dart';
 import '../../utils/pin_validator.dart';
 import '../../widgets/member_avatar.dart';
+import '../../utils/reliability.dart';
 
 class ProfileScreen extends ConsumerWidget {
   const ProfileScreen({super.key});
@@ -46,8 +47,8 @@ class ProfileScreen extends ConsumerWidget {
               // En-tête du profil
               _buildProfileHeader(context, user, ref),
               
-              // Score de confiance
-              _buildTrustScoreCard(context, (user['trust_score'] ?? 0).toDouble()),
+              // Ponctualité, visible par les membres de vos tontines
+              _buildReliabilityCard(context, Reliability.fromJson(user['reliability'])),
               
               // Statistiques (encore partiellement simulées pour les cycles)
               _buildStatsSection(context, user),
@@ -193,88 +194,51 @@ class ProfileScreen extends ConsumerWidget {
     }
   }
 
-  Widget _buildTrustScoreCard(BuildContext context, double score) {
-    Color scoreColor;
-    String scoreLabel;
-    
-    if (score >= 80) {
-      scoreColor = Colors.green;
-      scoreLabel = 'Excellent';
-    } else if (score >= 60) {
-      scoreColor = Colors.orange;
-      scoreLabel = 'Bon';
-    } else {
-      scoreColor = Colors.red;
-      scoreLabel = 'À améliorer';
-    }
-
+  Widget _buildReliabilityCard(BuildContext context, Reliability reliability) {
+    final scheme = Theme.of(context).colorScheme;
+    final color = reliability.color(scheme);
     return Padding(
       padding: const EdgeInsets.all(16),
       child: Card(
         child: Padding(
           padding: const EdgeInsets.all(20),
           child: Column(
+            crossAxisAlignment: CrossAxisAlignment.start,
             children: [
               Row(
-                mainAxisAlignment: MainAxisAlignment.spaceBetween,
                 children: [
-                  Column(
-                    crossAxisAlignment: CrossAxisAlignment.start,
-                    children: [
-                      Text(
-                        'Score de Confiance',
-                        style: Theme.of(context).textTheme.titleMedium,
-                      ),
-                      const SizedBox(height: 4),
-                      Container(
-                        padding: const EdgeInsets.symmetric(
-                          horizontal: 8,
-                          vertical: 4,
-                        ),
-                        decoration: BoxDecoration(
-                          color: scoreColor.withAlpha(26),
-                          borderRadius: BorderRadius.circular(12),
-                        ),
-                        child: Text(
-                          scoreLabel,
-                          style: TextStyle(
-                            color: scoreColor,
-                            fontWeight: FontWeight.bold,
-                            fontSize: 12,
+                  Expanded(child: Text('Ponctualité', style: Theme.of(context).textTheme.titleMedium)),
+                  SizedBox(
+                    width: 70,
+                    height: 70,
+                    child: Stack(
+                      alignment: Alignment.center,
+                      children: [
+                        SizedBox.expand(
+                          child: CircularProgressIndicator(
+                            value: reliability.isNew ? 0 : reliability.rate! / 100,
+                            strokeWidth: 8,
+                            backgroundColor: scheme.surfaceContainerHighest,
+                            valueColor: AlwaysStoppedAnimation<Color>(color),
+                            semanticsLabel: 'Ponctualité',
+                            semanticsValue: reliability.label,
                           ),
                         ),
-                      ),
-                    ],
-                  ),
-                  Stack(
-                    alignment: Alignment.center,
-                    children: [
-                      SizedBox(
-                        width: 70,
-                        height: 70,
-                        child: CircularProgressIndicator(
-                          value: score / 100,
-                          strokeWidth: 8,
-                          backgroundColor: Colors.grey.shade200,
-                          valueColor: AlwaysStoppedAnimation<Color>(scoreColor),
+                        Text(
+                          reliability.isNew ? '–' : '${reliability.rate} %',
+                          style: TextStyle(fontSize: 16, fontWeight: FontWeight.bold, color: color),
                         ),
-                      ),
-                      Text(
-                        '${score.toInt()}%',
-                        style: TextStyle(
-                          fontSize: 18,
-                          fontWeight: FontWeight.bold,
-                          color: scoreColor,
-                        ),
-                      ),
-                    ],
+                      ],
+                    ),
                   ),
                 ],
               ),
-              const SizedBox(height: 16),
+              const SizedBox(height: 8),
+              Text(reliability.label, style: TextStyle(color: color, fontWeight: FontWeight.w600)),
+              const SizedBox(height: 8),
               Text(
-                'Votre score reflète votre fiabilité dans les tontines. '
-                'Payez à temps pour le maintenir élevé !',
+                'Calculée sur vos 12 derniers versements validés, d’après la date de paiement déclarée '
+                'et le délai de grâce de chaque tontine. Les membres de vos tontines la voient.',
                 style: Theme.of(context).textTheme.bodySmall,
               ),
             ],
