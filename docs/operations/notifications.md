@@ -95,6 +95,8 @@ L'app exige iOS 15 au minimum, comme Firebase.
 
 ## Ce que fait l'app
 
+- Inscription par identifiant d'installation Firebase (FID) : mode exigé par firebase_messaging 17, activé dans `AndroidManifest.xml` (`firebase_messaging_installation_id_enabled`) et `Info.plist` (`FirebaseMessagingInstallationIdEnabled`). L'API envoie à ces identifiants par le champ `fids` de FCM.
+
 - Après connexion, elle demande l'autorisation (Android 13 et plus, iOS), envoie le jeton de l'appareil à l'API et le renouvelle quand Firebase le change.
 - App ouverte : un bandeau en bas de l'écran, avec « Voir » pour ouvrir la tontine ; le compteur de la cloche se met à jour.
 - Notification touchée (app en arrière-plan ou fermée) : ouverture de la tontine concernée.

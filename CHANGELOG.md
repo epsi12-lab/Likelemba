@@ -78,6 +78,7 @@ Catégories : Ajouté, Modifié, Obsolète, Retiré, Corrigé, Sécurité.
 
 ### Corrigé
 
+- Push : l'inscription de l'appareil échouait (« API disabled ») ; activation de l'inscription par identifiant d'installation Firebase sur Android et iOS, et envoi par le champ `fids` côté API.
 - App iOS : textes d'autorisation de la galerie et de l'appareil photo, sans lesquels l'app se fermait à l'ouverture de la galerie.
 - Application mobile : 30 remarques de `flutter analyze` corrigées (résultats ignorés, contexte utilisé après un appel asynchrone, API dépréciées) ; test par défaut cassé remplacé par 17 tests unitaires.
 - Limitation de débit par client derrière le proxy de l'hébergeur (`TRUST_PROXY`).
