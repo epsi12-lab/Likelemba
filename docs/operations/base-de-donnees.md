@@ -146,7 +146,7 @@ schémas gérés par Supabase :
 ```
 
 Les fichiers du stockage (preuves, photos) ne sont pas dans ce fichier : ils
-sont dans Supabase Storage, sauvegardé à part.
+restent dans Supabase Storage, que cette sauvegarde ne couvre pas.
 
 Une restauration doit être testée au moins une fois sur `likelemba-recette`
 avant le test en famille.
