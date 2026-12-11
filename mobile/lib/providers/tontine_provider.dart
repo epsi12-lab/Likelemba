@@ -1,3 +1,4 @@
+import 'dart:typed_data';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import '../services/api_service.dart';
 
@@ -38,4 +39,45 @@ final tontineListProvider =
     search: filter.search,
     year: filter.year,
   );
+});
+
+/// Tableau du tour en cours.
+final cycleBoardProvider = FutureProvider.autoDispose.family<Map<String, dynamic>, String>((ref, cycleId) async {
+  return ref.read(apiServiceProvider).getCycleBoard(cycleId);
+});
+
+/// Fil d'activité d'une tontine.
+final tontineActivityProvider = FutureProvider.autoDispose.family<List<dynamic>, String>((ref, tontineId) async {
+  return ref.read(apiServiceProvider).getTontineActivity(tontineId, limit: 50);
+});
+
+/// Fil d'échanges d'une déclaration.
+final declarationCommentsProvider = FutureProvider.autoDispose.family<List<dynamic>, String>((ref, declarationId) async {
+  return ref.read(apiServiceProvider).getDeclarationComments(declarationId);
+});
+
+/// Preuves d'une déclaration (liens valables 10 minutes : rechargées à l'ouverture).
+final declarationProofsProvider = FutureProvider.autoDispose.family<List<dynamic>, String>((ref, declarationId) async {
+  return ref.read(apiServiceProvider).getProofs(declarationId);
+});
+
+/// Photo de profil d'un membre. La clé change à chaque nouvelle photo :
+/// l'ancienne version n'est plus demandée et sort du cache.
+final avatarProvider = FutureProvider.family<Uint8List?, ({String userId, String avatarKey})>((ref, key) async {
+  return ref.read(apiServiceProvider).getAvatarBytes(key.userId);
+});
+
+/// Demandes d'échange de tours d'une tontine.
+final tontineSwapsProvider = FutureProvider.autoDispose.family<List<dynamic>, String>((ref, tontineId) async {
+  return ref.read(apiServiceProvider).getSwaps(tontineId);
+});
+
+/// Demandes d'adhésion en attente d'une tontine (administrateur).
+final joinRequestsProvider = FutureProvider.autoDispose.family<List<dynamic>, String>((ref, tontineId) async {
+  return ref.read(apiServiceProvider).getJoinRequests(tontineId);
+});
+
+/// Mes demandes d'adhésion en attente.
+final myJoinRequestsProvider = FutureProvider.autoDispose<List<dynamic>>((ref) async {
+  return ref.read(apiServiceProvider).getMyJoinRequests();
 });

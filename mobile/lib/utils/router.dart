@@ -1,10 +1,14 @@
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
+import 'package:flutter_svg/flutter_svg.dart';
 import '../screens/auth/login_screen.dart';
 import '../screens/auth/welcome_screen.dart';
+import '../providers/settings_provider.dart';
 import '../screens/auth/register_screen.dart';
 import '../screens/auth/forgot_pin_screen.dart';
+import '../screens/auth/verify_phone_screen.dart';
+import '../screens/auth/required_pin_change_screen.dart';
 import '../screens/home/home_screen.dart';
 import '../screens/tontine/tontine_list_screen.dart';
 import '../screens/tontine/tontine_detail_screen.dart';
@@ -12,8 +16,10 @@ import '../screens/tontine/create_tontine_screen.dart';
 import '../screens/profile/profile_screen.dart';
 
 final routerProvider = Provider<GoRouter>((ref) {
+  // Les écrans de présentation ne s'affichent qu'au premier lancement.
+  final firstLaunch = !onboardingDone(ref.read(sharedPreferencesProvider));
   return GoRouter(
-    initialLocation: '/welcome',
+    initialLocation: firstLaunch ? '/welcome' : '/login',
     debugLogDiagnostics: true,
     routes: [
       GoRoute(
@@ -45,7 +51,23 @@ final routerProvider = Provider<GoRouter>((ref) {
           return ResetPinScreen(phoneNumber: phoneNumber);
         },
       ),
-      
+      GoRoute(
+        path: '/verify-phone',
+        name: 'verify-phone',
+        builder: (context, state) {
+          final phoneNumber = state.extra as String? ?? '';
+          return VerifyPhoneScreen(phoneNumber: phoneNumber);
+        },
+      ),
+      GoRoute(
+        path: '/required-pin-change',
+        name: 'required-pin-change',
+        builder: (context, state) {
+          final currentPin = state.extra as String? ?? '';
+          return RequiredPinChangeScreen(currentPin: currentPin);
+        },
+      ),
+
       // Main App Routes (with bottom navigation)
       ShellRoute(
         builder: (context, state, child) {
@@ -84,7 +106,7 @@ final routerProvider = Provider<GoRouter>((ref) {
               GoRoute(
                 path: 'history',
                 name: 'history',
-                builder: (context, state) => const TransactionHistoryScreen(),
+                builder: (context, state) => const DeclarationHistoryScreen(),
               ),
             ],
             builder: (context, state) => const ProfileScreen(),
@@ -145,7 +167,14 @@ class MainShell extends StatelessWidget {
             labelType: NavigationRailLabelType.all,
             leading: Padding(
               padding: const EdgeInsets.symmetric(vertical: 16),
-              child: Icon(Icons.account_balance, size: 32, color: Theme.of(context).colorScheme.primary),
+              child: SvgPicture.asset(
+                Theme.of(context).brightness == Brightness.dark
+                    ? 'assets/images/logo_mark_white.svg'
+                    : 'assets/images/logo_mark.svg',
+                width: 36,
+                height: 36,
+                semanticsLabel: 'Likelemba',
+              ),
             ),
             destinations: [
               for (final d in _destinations)

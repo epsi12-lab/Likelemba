@@ -1,0 +1,43 @@
+name: Signaler un bug
+description: Un comportement de l'app ou de l'API ne correspond pas à ce qui est attendu.
+labels: [bug, à-qualifier]
+body:
+  - type: markdown
+    attributes:
+      value: |
+        Merci ! N'indiquez ni numéro de téléphone, ni PIN, ni capture contenant des données personnelles.
+        Pour une faille de sécurité, n'ouvrez PAS de ticket public : suivez SECURITY.md.
+  - type: textarea
+    id: constat
+    attributes:
+      label: Ce qui se passe
+      description: Décrivez le problème et son effet (montant faux, écran bloqué, etc.).
+    validations:
+      required: true
+  - type: textarea
+    id: reproduction
+    attributes:
+      label: Étapes pour reproduire
+      placeholder: "1. Ouvrir...\n2. Appuyer sur...\n3. Constater..."
+    validations:
+      required: true
+  - type: textarea
+    id: attendu
+    attributes:
+      label: Ce qui était attendu
+    validations:
+      required: true
+  - type: input
+    id: version
+    attributes:
+      label: Version de l'app et appareil
+      placeholder: "0.1.0+1, Android 13, Samsung A14"
+  - type: dropdown
+    id: gravite
+    attributes:
+      label: Gravité estimée (le triage la confirmera)
+      options:
+        - SEV 1 critique (données, montants, service indisponible pour tous)
+        - SEV 2 majeur (fonction indispensable cassée)
+        - SEV 3 mineur (gêne avec contournement)
+        - SEV 4 cosmétique ou amélioration

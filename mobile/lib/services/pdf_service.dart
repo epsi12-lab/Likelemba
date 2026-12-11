@@ -1,214 +1,300 @@
 import 'package:flutter/services.dart';
-import 'package:intl/intl.dart';
 import 'package:pdf/pdf.dart';
 import 'package:pdf/widgets.dart' as pw;
 import 'package:printing/printing.dart';
+import '../utils/currency.dart';
+import '../utils/dates.dart';
+import '../utils/statement.dart';
 
+/// Relevé PDF de mes versements, aux couleurs de la marque : en-tête ardoise,
+/// totaux par devise, statuts en pastilles, autant de pages que nécessaire.
 class PdfService {
-  static Future<void> generateAndPrintHistory(
-    String userName,
-    String phoneNumber,
-    List<Map<String, dynamic>> transactions,
-  ) async {
-    final pdf = pw.Document();
+  static const _slate = PdfColor.fromInt(0xFF4A524E);
+  static const _gold = PdfColor.fromInt(0xFFC9A227);
+  static const _goldSoft = PdfColor.fromInt(0xFFF6EBC4);
+  static const _onGoldSoft = PdfColor.fromInt(0xFF5C4609);
+  static const _ink = PdfColor.fromInt(0xFF1F2420);
+  static const _muted = PdfColor.fromInt(0xFF5B625E);
+  static const _faded = PdfColor.fromInt(0xFF9AA09C);
+  static const _line = PdfColor.fromInt(0xFFE2E4E0);
+  static const _paper = PdfColor.fromInt(0xFFF5F5F2);
+  static const _onSlate = PdfColor.fromInt(0xFFD6D9D4);
 
-    // Chargement du logo
-    final logoData = await rootBundle.load('assets/images/logo_full.svg');
-    final logoSvg = logoData.buffer.asUint8List();
-    final logoImage = pw.SvgImage(svg: String.fromCharCodes(logoSvg));
+  static const _margin = 40.0;
+  static const _bandHeight = 118.0;
 
-    pdf.addPage(
-      pw.Page(
-        pageFormat: PdfPageFormat.a4,
-        build: (pw.Context context) {
-          return pw.Column(
-            crossAxisAlignment: pw.CrossAxisAlignment.start,
-            children: [
-              pw.Row(
-                mainAxisAlignment: pw.MainAxisAlignment.spaceBetween,
-                children: [
-                  pw.Container(
-                    width: 220,
-                    height: 80,
-                    child: logoImage,
-                  ),
-                  pw.Text(
-                    DateFormat('dd/MM/yyyy HH:mm').format(DateTime.now()),
-                    style: const pw.TextStyle(color: PdfColors.grey700),
-                  ),
-                ],
-              ),
-              pw.SizedBox(height: 20),
-              pw.Divider(color: PdfColors.black, thickness: 1.5),
-              pw.SizedBox(height: 5),
-              pw.Center(
-                child: pw.Text(
-                  'RELEVÉ DE COMPTE',
-                  style: pw.TextStyle(
-                    fontSize: 20,
-                    fontWeight: pw.FontWeight.bold,
-                    color: PdfColors.black,
-                  ),
-                ),
-              ),
-              pw.SizedBox(height: 5),
-              pw.Divider(color: PdfColors.black, thickness: 1.5),
-              pw.SizedBox(height: 20),
-              pw.Text('Client : $userName', style: pw.TextStyle(fontSize: 12, fontWeight: pw.FontWeight.bold)),
-              pw.Text('Numéro : $phoneNumber', style: const pw.TextStyle(fontSize: 11)),
-              pw.SizedBox(height: 30),
-              pw.TableHelper.fromTextArray(
-                context: context,
-                headerStyle: pw.TextStyle(fontWeight: pw.FontWeight.bold, color: PdfColors.white),
-                headerDecoration: const pw.BoxDecoration(color: PdfColors.green800),
-                cellHeight: 30,
-                cellAlignments: {
-                  0: pw.Alignment.centerLeft,
-                  1: pw.Alignment.centerLeft,
-                  2: pw.Alignment.centerRight,
-                  3: pw.Alignment.center,
-                },
-                headers: ['Date', 'Description', 'Montant', 'Status'],
-                data: transactions.map((tx) {
-                  final amount = tx['amount'] as double;
-                  final currency = tx['currency'] as String? ?? 'USD';
-                  final currencySymbol = currency == 'CDF' ? ' CDF' : '\$';
-                  return [
-                    tx['date'] as String,
-                    tx['title'] as String,
-                    '${amount > 0 ? "+" : ""}${amount.toStringAsFixed(2)}$currencySymbol',
-                    tx['status'] as String,
-                  ];
-                }).toList(),
-              ),
-              pw.SizedBox(height: 40),
-              pw.Divider(),
-              pw.SizedBox(height: 10),
-              pw.Center(
-                child: pw.Text(
-                  'Merci d\'utiliser Likelemba.',
-                  style: const pw.TextStyle(fontSize: 10, color: PdfColors.grey600),
-                ),
-              ),
-              pw.SizedBox(height: 5),
-              pw.Center(
-                child: pw.Text(
-                  'La confiance au coeur de vos tontines',
-                  style: pw.TextStyle(
-                    fontSize: 10,
-                    fontStyle: pw.FontStyle.italic,
-                    color: PdfColors.black,
-                  ),
-                ),
-              ),
-              pw.SizedBox(height: 10),
-              pw.Center(
-                child: pw.Text(
-                  'Ceci est un document officiel généré par Likelemba.',
-                  style: const pw.TextStyle(fontSize: 8, color: PdfColors.grey400),
-                ),
-              ),
-            ],
-          );
-        },
-      ),
-    );
+  /// Les espaces insécables du format français (« 1 250,00 € ») ne sont pas
+  /// tous dans la police : on les remplace par des espaces simples.
+  static String _plain(String s) => s.replaceAll(RegExp('[  ]'), ' ');
 
-    await Printing.layoutPdf(
-      onLayout: (PdfPageFormat format) async => pdf.save(),
-      name: 'releve_likelemba_${DateTime.now().millisecondsSinceEpoch}.pdf',
-    );
-  }
+  static String _money(double amount, String currency) => _plain(formatMoney(amount, currency));
 
-  static Future<void> generateAndPrintReceipt({
+  static String _totals(Map<String, double> map) =>
+      map.isEmpty ? '0' : map.entries.map((e) => _money(e.value, e.key)).join('\n');
+
+  static ({String label, PdfColor bg, PdfColor fg}) _status(String status) => switch (status) {
+        'VALIDATED' => (label: 'Validé', bg: const PdfColor.fromInt(0xFFD9EDDF), fg: const PdfColor.fromInt(0xFF2E7D4F)),
+        'DECLARED' => (label: 'À valider', bg: const PdfColor.fromInt(0xFFDCE8F5), fg: const PdfColor.fromInt(0xFF2F5E8C)),
+        'NEEDS_INFO' => (label: 'Précision', bg: const PdfColor.fromInt(0xFFFCE7C8), fg: const PdfColor.fromInt(0xFFA85F00)),
+        'DISPUTED' => (label: 'Contesté', bg: const PdfColor.fromInt(0xFFEEE3F5), fg: const PdfColor.fromInt(0xFF7B3FA0)),
+        'REFUSED' => (label: 'Refusé', bg: const PdfColor.fromInt(0xFFECEDEA), fg: const PdfColor.fromInt(0xFF6B726E)),
+        _ => (label: status, bg: _paper, fg: _muted),
+      };
+
+  static Future<pw.Font> _font(String weight) async =>
+      pw.Font.ttf(await rootBundle.load('assets/fonts/PlusJakartaSans-$weight.ttf'));
+
+  static Future<void> generateAndPrintHistory({
     required String userName,
     required String phoneNumber,
-    required String transactionId,
-    required double amount,
-    required String currency,
-    required String type,
-    required String date,
-    required String description,
+    required String period,
+    required List<StatementLine> lines,
   }) async {
-    final pdf = pw.Document();
-    final currencySymbol = currency == 'CDF' ? ' CDF' : '\$';
+    final regular = await _font('Regular');
+    final medium = await _font('Medium');
+    final semiBold = await _font('SemiBold');
+    final bold = await _font('Bold');
+    final logo = pw.SvgImage(
+      svg: String.fromCharCodes((await rootBundle.load('assets/images/logo_full_white.svg')).buffer.asUint8List()),
+    );
+    final summary = StatementSummary.of(lines);
+    final now = DateTime.now();
+    final edited =
+        'Édité le ${formatDayMonthYear(now)} à ${now.hour.toString().padLeft(2, '0')}:${now.minute.toString().padLeft(2, '0')}';
+    final countLabel = '${summary.count} versement${summary.count > 1 ? 's' : ''}';
 
-    // Chargement du logo
-    final logoData = await rootBundle.load('assets/images/logo_full.svg');
-    final logoSvg = logoData.buffer.asUint8List();
-    final logoImage = pw.SvgImage(svg: String.fromCharCodes(logoSvg));
+    pw.TextStyle style(pw.Font font, double size, [PdfColor color = _ink]) =>
+        pw.TextStyle(font: font, fontSize: size, color: color);
 
-    pdf.addPage(
-      pw.Page(
-        pageFormat: PdfPageFormat.a5, // Plus petit pour un reçu
-        build: (pw.Context context) {
-          return pw.Column(
-            crossAxisAlignment: pw.CrossAxisAlignment.start,
-            children: [
-              pw.Row(
+    // Colonnes : date, tontine, montant, statut.
+    const widths = [88.0, 212.0, 95.0];
+
+    pw.Widget columnTitles() => pw.Container(
+          padding: const pw.EdgeInsets.only(bottom: 6),
+          decoration: const pw.BoxDecoration(border: pw.Border(bottom: pw.BorderSide(color: _ink, width: 1))),
+          child: pw.Row(children: [
+            pw.SizedBox(width: widths[0], child: pw.Text('PAYÉ LE', style: style(semiBold, 8.5, _muted))),
+            pw.SizedBox(width: widths[1], child: pw.Text('TONTINE', style: style(semiBold, 8.5, _muted))),
+            pw.SizedBox(
+              width: widths[2],
+              child: pw.Padding(
+                padding: const pw.EdgeInsets.only(right: 12),
+                child: pw.Text('MONTANT', textAlign: pw.TextAlign.right, style: style(semiBold, 8.5, _muted)),
+              ),
+            ),
+            pw.Padding(
+              padding: const pw.EdgeInsets.only(left: 12),
+              child: pw.Text('STATUT', style: style(semiBold, 8.5, _muted)),
+            ),
+          ]),
+        );
+
+    pw.Widget card(String title, String value, {bool accent = false}) => pw.Expanded(
+          child: pw.Container(
+            height: 66,
+            padding: const pw.EdgeInsets.all(12),
+            decoration: pw.BoxDecoration(
+              color: accent ? _goldSoft : _paper,
+              borderRadius: pw.BorderRadius.circular(10),
+            ),
+            child: pw.Column(
+              crossAxisAlignment: pw.CrossAxisAlignment.start,
+              children: [
+                pw.Text(title, style: style(medium, 9, accent ? _onGoldSoft : _muted)),
+                pw.SizedBox(height: 4),
+                pw.Text(value, style: style(bold, value.contains('\n') ? 12.5 : 14.5)),
+              ],
+            ),
+          ),
+        );
+
+    pw.Widget firstPageHeader() => pw.Column(
+          crossAxisAlignment: pw.CrossAxisAlignment.stretch,
+          children: [
+            pw.SizedBox(
+              height: _bandHeight - _margin,
+              child: pw.Row(
                 mainAxisAlignment: pw.MainAxisAlignment.spaceBetween,
+                crossAxisAlignment: pw.CrossAxisAlignment.start,
                 children: [
-                  pw.Container(width: 120, height: 40, child: logoImage),
-                  pw.Text(date, style: const pw.TextStyle(fontSize: 10, color: PdfColors.grey700)),
+                  pw.Padding(padding: const pw.EdgeInsets.only(top: 4), child: pw.SizedBox(width: 150, child: logo)),
+                  pw.Column(
+                    crossAxisAlignment: pw.CrossAxisAlignment.end,
+                    children: [
+                      pw.Text('Relevé de mes versements', style: style(bold, 20, PdfColors.white)),
+                      pw.SizedBox(height: 4),
+                      pw.Text('$period · $countLabel', style: style(regular, 11, _onSlate)),
+                    ],
+                  ),
                 ],
               ),
-              pw.SizedBox(height: 10),
-              pw.Divider(),
-              pw.Center(
-                child: pw.Text(
-                  'REÇU DE TRANSACTION',
-                  style: pw.TextStyle(fontSize: 16, fontWeight: pw.FontWeight.bold),
-                ),
-              ),
-              pw.Divider(),
-              pw.SizedBox(height: 15),
-              _buildReceiptRow('Réf. Likelemba', transactionId),
-              _buildReceiptRow('Type', type),
-              _buildReceiptRow('Membre', userName),
-              _buildReceiptRow('Numéro', phoneNumber),
-              _buildReceiptRow('Description', description),
-              pw.SizedBox(height: 15),
-              pw.Container(
-                padding: const pw.EdgeInsets.all(10),
-                decoration: const pw.BoxDecoration(color: PdfColors.grey100),
-                child: pw.Row(
-                  mainAxisAlignment: pw.MainAxisAlignment.spaceBetween,
+            ),
+            pw.SizedBox(height: 28),
+            pw.Row(
+              mainAxisAlignment: pw.MainAxisAlignment.spaceBetween,
+              crossAxisAlignment: pw.CrossAxisAlignment.start,
+              children: [
+                pw.Column(
+                  crossAxisAlignment: pw.CrossAxisAlignment.start,
                   children: [
-                    pw.Text('MONTANT TOTAL', style: pw.TextStyle(fontWeight: pw.FontWeight.bold)),
-                    pw.Text('$amount $currencySymbol', style: pw.TextStyle(fontWeight: pw.FontWeight.bold, fontSize: 14)),
+                    pw.Text(userName, style: style(semiBold, 13)),
+                    if (phoneNumber.isNotEmpty) pw.Text(phoneNumber, style: style(regular, 10, _muted)),
                   ],
                 ),
+                pw.SizedBox(width: 24),
+                pw.Expanded(
+                  child: pw.Column(
+                    crossAxisAlignment: pw.CrossAxisAlignment.end,
+                    children: [
+                      pw.Text(edited, style: style(regular, 10, _muted)),
+                      if (summary.tontines.isNotEmpty)
+                        pw.Text(
+                          'Tontines : ${summary.tontines.join(', ')}',
+                          textAlign: pw.TextAlign.right,
+                          style: style(regular, 10, _muted),
+                        ),
+                    ],
+                  ),
+                ),
+              ],
+            ),
+            pw.SizedBox(height: 22),
+            pw.Row(children: [
+              card('Versé et validé', _totals(summary.validated), accent: true),
+              pw.SizedBox(width: 10),
+              card('En attente', _totals(summary.pending)),
+              pw.SizedBox(width: 10),
+              card('Versements', '${summary.count}, dont ${summary.validatedCount} validé${summary.validatedCount > 1 ? 's' : ''}'),
+            ]),
+            pw.SizedBox(height: 26),
+            columnTitles(),
+          ],
+        );
+
+    pw.Widget nextPageHeader() => pw.Column(
+          crossAxisAlignment: pw.CrossAxisAlignment.stretch,
+          children: [
+            pw.Text('Relevé de mes versements · $userName · $period', style: style(medium, 9, _muted)),
+            pw.SizedBox(height: 14),
+            columnTitles(),
+          ],
+        );
+
+    pw.Widget line(StatementLine l) {
+      final s = _status(l.status);
+      final color = l.refused ? _faded : _ink;
+      return pw.Container(
+        padding: const pw.EdgeInsets.symmetric(vertical: 8),
+        decoration: const pw.BoxDecoration(border: pw.Border(bottom: pw.BorderSide(color: _line, width: 0.6))),
+        child: pw.Row(
+          crossAxisAlignment: pw.CrossAxisAlignment.center,
+          children: [
+            pw.SizedBox(
+              width: widths[0],
+              child: pw.Text(l.paidOn != null ? formatDayMonthYear(l.paidOn!) : '', style: style(regular, 10, color)),
+            ),
+            pw.SizedBox(
+              width: widths[1],
+              child: pw.Column(
+                crossAxisAlignment: pw.CrossAxisAlignment.start,
+                children: [
+                  pw.Text(l.tontine, style: style(semiBold, 10, color)),
+                  pw.Text(l.method, style: style(regular, 8.5, l.refused ? _faded : _muted)),
+                ],
               ),
-              pw.Spacer(),
-              pw.Center(
+            ),
+            pw.SizedBox(
+              width: widths[2],
+              child: pw.Padding(
+                padding: const pw.EdgeInsets.only(right: 12),
                 child: pw.Text(
-                  'Likelemba - La confiance au coeur de vos tontines',
-                  style: pw.TextStyle(fontSize: 8, fontStyle: pw.FontStyle.italic),
+                  _money(l.amount, l.currency),
+                  textAlign: pw.TextAlign.right,
+                  style: style(semiBold, 10.5, color).copyWith(
+                    decoration: l.refused ? pw.TextDecoration.lineThrough : null,
+                  ),
                 ),
               ),
-              pw.SizedBox(height: 5),
+            ),
+            pw.Padding(
+              padding: const pw.EdgeInsets.only(left: 10),
+              child: pw.Container(
+                padding: const pw.EdgeInsets.symmetric(horizontal: 9, vertical: 3),
+                decoration: pw.BoxDecoration(color: s.bg, borderRadius: pw.BorderRadius.circular(8)),
+                child: pw.Text(s.label, style: style(semiBold, 9, s.fg)),
+              ),
+            ),
+          ],
+        ),
+      );
+    }
+
+    final pdf = pw.Document(
+      title: 'Relevé de mes versements',
+      author: 'Likelemba',
+      theme: pw.ThemeData.withFont(base: regular, bold: bold),
+    );
+
+    pdf.addPage(
+      pw.MultiPage(
+        pageTheme: pw.PageTheme(
+          pageFormat: PdfPageFormat.a4,
+          margin: const pw.EdgeInsets.fromLTRB(_margin, _margin, _margin, 36),
+          buildBackground: (context) => context.pageNumber == 1
+              ? pw.FullPage(
+                  ignoreMargins: true,
+                  child: pw.Column(children: [
+                    pw.Container(height: _bandHeight, color: _slate),
+                    pw.Container(height: 3, color: _gold),
+                    pw.Expanded(child: pw.SizedBox()),
+                  ]),
+                )
+              : pw.SizedBox(),
+        ),
+        header: (context) => context.pageNumber == 1 ? firstPageHeader() : nextPageHeader(),
+        footer: (context) => pw.Container(
+          margin: const pw.EdgeInsets.only(top: 16),
+          padding: const pw.EdgeInsets.only(top: 8),
+          decoration: const pw.BoxDecoration(border: pw.Border(top: pw.BorderSide(color: _line, width: 0.6))),
+          child: pw.Row(
+            mainAxisAlignment: pw.MainAxisAlignment.spaceBetween,
+            children: [
+              pw.Column(
+                crossAxisAlignment: pw.CrossAxisAlignment.start,
+                children: [
+                  pw.Text(
+                    'Relevé établi à partir des déclarations enregistrées dans Likelemba, qui ne détient pas les fonds.',
+                    style: style(regular, 8, _muted),
+                  ),
+                  pw.Text('Likelemba · Le registre de confiance de vos tontines', style: style(regular, 8, _muted)),
+                ],
+              ),
+              pw.Text('Page ${context.pageNumber} sur ${context.pagesCount}', style: style(medium, 8.5, _muted)),
             ],
-          );
-        },
+          ),
+        ),
+        build: (context) => [
+          if (lines.isEmpty)
+            pw.Padding(
+              padding: const pw.EdgeInsets.symmetric(vertical: 24),
+              child: pw.Text('Aucun versement sur cette période.', style: style(regular, 11, _muted)),
+            ),
+          for (final l in lines) line(l),
+          if (summary.refusedCount > 0)
+            pw.Padding(
+              padding: const pw.EdgeInsets.only(top: 12),
+              child: pw.Text(
+                'Les versements refusés sont barrés et ne comptent pas dans les totaux.',
+                style: style(regular, 8.5, _muted),
+              ),
+            ),
+        ],
       ),
     );
 
     await Printing.layoutPdf(
       onLayout: (PdfPageFormat format) async => pdf.save(),
-      name: 'recu_likelemba_$transactionId.pdf',
-    );
-  }
-
-  static pw.Widget _buildReceiptRow(String label, String value) {
-    return pw.Padding(
-      padding: const pw.EdgeInsets.symmetric(vertical: 4),
-      child: pw.Row(
-        mainAxisAlignment: pw.MainAxisAlignment.spaceBetween,
-        children: [
-          pw.Text('$label :', style: pw.TextStyle(fontSize: 10, color: PdfColors.grey700)),
-          pw.Text(value, style: pw.TextStyle(fontSize: 10, fontWeight: pw.FontWeight.bold)),
-        ],
-      ),
+      name: 'releve_likelemba_${isoDate(now)}.pdf',
     );
   }
 }

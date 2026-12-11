@@ -1,31 +1,30 @@
 import { NestFactory } from '@nestjs/core';
-import { ValidationPipe } from '@nestjs/common';
-import helmet from 'helmet';
+import { NestExpressApplication } from '@nestjs/platform-express';
 import { AppModule } from './app.module';
+import { configureApp } from './app.setup';
 import { DocumentBuilder, SwaggerModule } from '@nestjs/swagger';
 
 async function bootstrap() {
-  const app = await NestFactory.create(AppModule);
+  const app = await NestFactory.create<NestExpressApplication>(AppModule);
 
-  app.use(helmet());
+  // Derrière le proxy de l'hébergeur, Express voit sinon l'adresse du proxy
+  // pour toutes les requêtes : la limitation de débit deviendrait globale au
+  // lieu d'être par client (audit, constat C5). TRUST_PROXY = nombre de
+  // proxys de confiance devant l'API (1 sur Render, 0 en local).
+  const trustProxy = Number(process.env.TRUST_PROXY ?? 0);
+  if (trustProxy > 0) {
+    app.set('trust proxy', trustProxy);
+  }
 
-  // L'authentification se fait par Bearer token (pas de cookie de session),
-  // donc aucun risque à refléter l'origine de la requête : nécessaire pour
-  // que le portail web (Flutter Web, servi depuis une origine potentiellement
-  // différente de l'API en dev) puisse appeler le backend.
-  app.enableCors();
+  // Ferme proprement les connexions (base, tâches planifiées) quand
+  // l'hébergeur arrête ou redéploie le service.
+  app.enableShutdownHooks();
 
-  app.useGlobalPipes(
-    new ValidationPipe({
-      whitelist: true,
-      forbidNonWhitelisted: true,
-      transform: true,
-    }),
-  );
+  configureApp(app);
 
   const config = new DocumentBuilder()
     .setTitle('Likelemba API')
-    .setDescription('Documentation de l\'API de gestion de tontines Likelemba')
+    .setDescription("Documentation de l'API de gestion de tontines Likelemba")
     .setVersion('1.0')
     .addTag('auth')
     .addTag('users')
@@ -39,4 +38,4 @@ async function bootstrap() {
 
   await app.listen(process.env.PORT ?? 3000);
 }
-bootstrap();
+void bootstrap();

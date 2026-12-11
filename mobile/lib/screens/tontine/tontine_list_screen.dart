@@ -3,6 +3,13 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
 import '../../providers/tontine_provider.dart';
 import '../../utils/currency.dart';
+import '../../utils/tontine_settings.dart';
+import '../../utils/theme.dart';
+import '../../utils/my_turn.dart';
+import '../../utils/api_error.dart';
+import '../../widgets/ui.dart';
+import '../../widgets/turn_style.dart';
+import '../home/home_screen.dart' show JoinTontineDialog;
 
 class TontineListScreen extends ConsumerStatefulWidget {
   const TontineListScreen({super.key});
@@ -49,9 +56,10 @@ class _TontineListScreenState extends ConsumerState<TontineListScreen>
                 ),
                 onChanged: (value) => setState(() => _search = value),
               )
-            : const Text('Mes Tontines'),
+            : const Text('Mes tontines'),
         actions: [
           IconButton(
+            tooltip: _showSearch ? 'Fermer la recherche' : 'Rechercher',
             icon: Icon(_showSearch ? Icons.close : Icons.search),
             onPressed: () => setState(() {
               _showSearch = !_showSearch;
@@ -77,13 +85,7 @@ class _TontineListScreenState extends ConsumerState<TontineListScreen>
         ],
         bottom: TabBar(
           controller: _tabController,
-          // Sans ces couleurs explicites, le texte des onglets hérite d'une
-          // teinte proche du fond vert de l'AppBar et devient quasi invisible
-          // (onglet sélectionné carrément blanc-sur-blanc) : signalé comme
-          // "le fond vert qui les cache".
-          labelColor: Colors.white,
-          unselectedLabelColor: Colors.white70,
-          indicatorColor: Colors.white,
+          // Couleurs des onglets : thème (tabBarTheme), lisibles sur l'en-tête.
           tabs: const [
             Tab(text: 'En cours'),
             Tab(text: 'Terminées'),
@@ -122,19 +124,41 @@ class _TontineListTab extends ConsumerWidget {
       data: (result) {
         final tontines = (result['data'] as List).cast<Map<String, dynamic>>();
         if (tontines.isEmpty) {
-          return Center(
-            child: Column(
-              mainAxisAlignment: MainAxisAlignment.center,
-              children: [
-                const Icon(Icons.groups_outlined, size: 64, color: Colors.grey),
-                const SizedBox(height: 16),
-                Text(
-                  filter.status.contains('COMPLETED')
-                      ? 'Aucune tontine terminée'
-                      : 'Aucune tontine en cours',
-                ),
-              ],
-            ),
+          final filtered = filter.search.isNotEmpty || filter.year != null;
+          final completed = filter.status.contains('COMPLETED');
+          return ListView(
+            children: [
+              EmptyState(
+                icon: filtered ? Icons.search_off : (completed ? Icons.history : Icons.groups_outlined),
+                title: filtered
+                    ? 'Aucun résultat'
+                    : (completed ? 'Aucune tontine terminée' : 'Aucune tontine en cours'),
+                message: filtered
+                    ? 'Essayez un autre nom ou une autre année.'
+                    : (completed
+                        ? 'Les tontines arrivées au bout de leur rotation apparaîtront ici, avec leur historique.'
+                        : 'Créez une tontine pour vos proches, ou rejoignez-en une avec un code d’invitation.'),
+                action: filtered || completed
+                    ? null
+                    : Wrap(
+                        spacing: 10,
+                        runSpacing: 8,
+                        alignment: WrapAlignment.center,
+                        children: [
+                          FilledButton.icon(
+                            onPressed: () => context.goNamed('create-tontine'),
+                            icon: const Icon(Icons.add),
+                            label: const Text('Créer'),
+                          ),
+                          OutlinedButton.icon(
+                            onPressed: () => showDialog(context: context, builder: (_) => const JoinTontineDialog()),
+                            icon: const Icon(Icons.group_add_outlined),
+                            label: const Text('Rejoindre'),
+                          ),
+                        ],
+                      ),
+              ),
+            ],
           );
         }
         return RefreshIndicator(
@@ -146,19 +170,10 @@ class _TontineListTab extends ConsumerWidget {
           ),
         );
       },
-      loading: () => const Center(child: CircularProgressIndicator()),
-      error: (error, stack) => Center(
-        child: Column(
-          mainAxisAlignment: MainAxisAlignment.center,
-          children: [
-            Text('Erreur: $error'),
-            const SizedBox(height: 16),
-            ElevatedButton(
-              onPressed: () => ref.refresh(tontineListProvider(filter)),
-              child: const Text('Réessayer'),
-            ),
-          ],
-        ),
+      loading: () => const SkeletonList(count: 3, padding: EdgeInsets.all(16)),
+      error: (error, stack) => ErrorState(
+        message: apiErrorMessage(error, fallback: 'Vérifiez votre connexion.'),
+        onRetry: () => ref.invalidate(tontineListProvider(filter)),
       ),
     );
   }
@@ -166,9 +181,12 @@ class _TontineListTab extends ConsumerWidget {
   Widget _buildTontineCard(BuildContext context, Map<String, dynamic> tontine) {
     final status = tontine['status'] as String;
     final isActive = status == 'ACTIVE';
+    final turn = isActive ? MyTurn.fromTontine(tontine) : null;
+    final turnInfo = turn == null ? null : turnStyle(turn);
 
     return Card(
-      margin: const EdgeInsets.only(bottom: 16),
+      margin: const EdgeInsets.only(bottom: 12),
+      clipBehavior: Clip.antiAlias,
       child: InkWell(
         onTap: () => context.goNamed(
           'tontine-detail',
@@ -185,12 +203,12 @@ class _TontineListTab extends ConsumerWidget {
                   CircleAvatar(
                     backgroundColor: isActive
                         ? Theme.of(context).colorScheme.primaryContainer
-                        : Colors.grey.shade200,
+                        : Theme.of(context).colorScheme.surfaceContainerHighest,
                     child: Icon(
                       Icons.groups,
                       color: isActive
                           ? Theme.of(context).colorScheme.primary
-                          : Colors.grey,
+                          : Theme.of(context).colorScheme.onSurfaceVariant,
                     ),
                   ),
                   const SizedBox(width: 12),
@@ -204,15 +222,34 @@ class _TontineListTab extends ConsumerWidget {
                         ),
                         const SizedBox(height: 4),
                         Text(
-                          tontine['frequency'] as String,
+                          frequencyLabel(tontine['frequency'] as String?),
                           style: Theme.of(context).textTheme.bodySmall,
                         ),
                       ],
                     ),
                   ),
-                  _buildStatusChip(context, status),
+                  turnInfo != null
+                      ? StatusPill(label: turnInfo.label, tone: turnInfo.tone)
+                      : _buildStatusChip(context, status),
                 ],
               ),
+              if (turn != null && turnInfo != null) ...[
+                const SizedBox(height: 14),
+                Row(
+                  children: [
+                    ProgressRing(value: turn.progress, size: 26, stroke: 4),
+                    const SizedBox(width: 10),
+                    Expanded(
+                      child: Text(
+                        'Tour ${turn.number} · ${turnInfo.sentence}',
+                        style: Theme.of(context).textTheme.bodySmall?.copyWith(
+                              color: Theme.of(context).colorScheme.onSurfaceVariant,
+                            ),
+                      ),
+                    ),
+                  ],
+                ),
+              ],
               const SizedBox(height: 16),
               const Divider(height: 1),
               const SizedBox(height: 12),
@@ -221,7 +258,7 @@ class _TontineListTab extends ConsumerWidget {
                 children: [
                   _buildInfoItem(
                     context,
-                    icon: tontine['currency'] == 'CDF' ? Icons.money : Icons.attach_money,
+                    icon: Icons.payments_outlined,
                     label: 'Cotisation',
                     value: formatMoney(tontine['amount_per_member'], tontine['currency'] as String?),
                   ),
@@ -229,13 +266,13 @@ class _TontineListTab extends ConsumerWidget {
                     context,
                     icon: Icons.calendar_today,
                     label: 'Fréquence',
-                    value: (tontine['frequency'] as String).substring(0, 4),
+                    value: frequencyLabel(tontine['frequency'] as String?),
                   ),
                   _buildInfoItem(
                     context,
                     icon: Icons.settings_suggest,
-                    label: 'Méthode',
-                    value: tontine['selection_method'] as String,
+                    label: 'Ordre',
+                    value: selectionMethodLabel(tontine['selection_method'] as String?),
                   ),
                 ],
               ),
@@ -250,21 +287,22 @@ class _TontineListTab extends ConsumerWidget {
     Color color;
     String label;
 
+    final colors = context.appColors;
     switch (status) {
       case 'ACTIVE':
-        color = Colors.green;
+        color = colors.success;
         label = 'Active';
         break;
       case 'PENDING':
-        color = Colors.orange;
+        color = colors.warning;
         label = 'En attente';
         break;
       case 'COMPLETED':
-        color = Colors.blue;
+        color = colors.info;
         label = 'Terminée';
         break;
       default:
-        color = Colors.grey;
+        color = colors.neutral;
         label = status;
     }
 
@@ -294,7 +332,7 @@ class _TontineListTab extends ConsumerWidget {
   }) {
     return Column(
       children: [
-        Icon(icon, size: 20, color: Colors.grey),
+        Icon(icon, size: 20, color: Theme.of(context).colorScheme.onSurfaceVariant),
         const SizedBox(height: 4),
         Text(
           value,

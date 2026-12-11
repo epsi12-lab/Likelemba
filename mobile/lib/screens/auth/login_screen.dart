@@ -1,10 +1,12 @@
+import 'package:dio/dio.dart';
 import 'package:flutter/material.dart';
+import 'package:flutter/services.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
-import 'package:flutter_svg/flutter_svg.dart';
 import '../../services/api_service.dart';
 import '../../utils/api_error.dart';
-import '../../utils/phone_validator.dart';
+import '../../widgets/brand_logo.dart';
+import '../../widgets/phone_input.dart';
 
 class LoginScreen extends ConsumerStatefulWidget {
   const LoginScreen({super.key});
@@ -15,14 +17,14 @@ class LoginScreen extends ConsumerStatefulWidget {
 
 class _LoginScreenState extends ConsumerState<LoginScreen> {
   final _formKey = GlobalKey<FormState>();
-  final _phoneController = TextEditingController(text: '+243');
+  final _phone = PhoneInputController();
   final _pinController = TextEditingController();
   bool _isLoading = false;
   bool _obscurePin = true;
 
   @override
   void dispose() {
-    _phoneController.dispose();
+    _phone.dispose();
     _pinController.dispose();
     super.dispose();
   }
@@ -33,20 +35,35 @@ class _LoginScreenState extends ConsumerState<LoginScreen> {
     setState(() => _isLoading = true);
 
     try {
-      await ref.read(apiServiceProvider).login(
-            phoneNumber: _phoneController.text,
+      final phone = _phone.e164;
+      final result = await ref.read(apiServiceProvider).login(
+            phoneNumber: phone,
             pin: _pinController.text,
           );
 
-      if (mounted) {
+      if (!mounted) return;
+      if (result['must_change_pin'] == true) {
+        // Ancien PIN à 4 chiffres : passage obligatoire à 6 chiffres.
+        context.goNamed('required-pin-change', extra: _pinController.text);
+      } else {
         context.goNamed('home');
       }
     } catch (e) {
+      final data = e is DioException ? e.response?.data : null;
+      if (mounted && data is Map && data['code'] == 'PHONE_NOT_VERIFIED') {
+        // Le PIN est bon mais le numéro n'a jamais été vérifié : l'API vient
+        // d'envoyer un code.
+        context.goNamed(
+          'verify-phone',
+          extra: _phone.e164,
+        );
+        return;
+      }
       if (mounted) {
         ScaffoldMessenger.of(context).showSnackBar(
           SnackBar(
             content: Text(apiErrorMessage(e, fallback: 'Numéro de téléphone ou code PIN incorrect.')),
-            backgroundColor: Colors.red,
+            backgroundColor: Theme.of(context).colorScheme.error,
           ),
         );
       }
@@ -60,7 +77,6 @@ class _LoginScreenState extends ConsumerState<LoginScreen> {
   @override
   Widget build(BuildContext context) {
     return Scaffold(
-      backgroundColor: Colors.white,
       body: SafeArea(
         child: SingleChildScrollView(
           padding: const EdgeInsets.all(24),
@@ -69,35 +85,25 @@ class _LoginScreenState extends ConsumerState<LoginScreen> {
             child: Column(
               crossAxisAlignment: CrossAxisAlignment.stretch,
               children: [
-                const SizedBox(height: 60),
+                const SizedBox(height: 48),
                 
                 // Logo et titre
-                Center(
-                  child: SvgPicture.asset(
-                    'assets/images/logo_full.svg',
-                    height: 180,
-                  ),
+                const Center(
+                  child: BrandLogo(width: 220),
                 ),
                 const SizedBox(height: 16),
                 Text(
-                  'Gérez vos tontines en toute confiance',
-                  style: Theme.of(context).textTheme.bodyMedium,
+                  'Le registre de confiance de vos tontines',
+                  style: Theme.of(context).textTheme.bodyMedium?.copyWith(
+                        color: Theme.of(context).colorScheme.onSurfaceVariant,
+                      ),
                   textAlign: TextAlign.center,
                 ),
                 
                 const SizedBox(height: 48),
                 
                 // Champ numéro de téléphone
-                TextFormField(
-                  controller: _phoneController,
-                  keyboardType: TextInputType.phone,
-                  decoration: const InputDecoration(
-                    labelText: 'Numéro de téléphone',
-                    hintText: '+243 XXX XXX XXX',
-                    prefixIcon: Icon(Icons.phone),
-                  ),
-                  validator: validateCongoPhone,
-                ),
+                PhoneInput(controller: _phone),
                 
                 const SizedBox(height: 16),
                 
@@ -107,10 +113,12 @@ class _LoginScreenState extends ConsumerState<LoginScreen> {
                   keyboardType: TextInputType.number,
                   obscureText: _obscurePin,
                   maxLength: 6,
+                  inputFormatters: [FilteringTextInputFormatter.digitsOnly],
                   decoration: InputDecoration(
                     labelText: 'Code PIN',
-                    prefixIcon: const Icon(Icons.lock),
+                    prefixIcon: const Icon(Icons.lock_outline),
                     suffixIcon: IconButton(
+                      tooltip: _obscurePin ? 'Afficher le code' : 'Masquer le code',
                       icon: Icon(
                         _obscurePin ? Icons.visibility : Icons.visibility_off,
                       ),
@@ -150,7 +158,6 @@ class _LoginScreenState extends ConsumerState<LoginScreen> {
                           width: 20,
                           child: CircularProgressIndicator(
                             strokeWidth: 2,
-                            color: Colors.white,
                           ),
                         )
                       : const Text('Se connecter'),

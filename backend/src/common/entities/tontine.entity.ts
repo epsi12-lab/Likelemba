@@ -1,4 +1,6 @@
 import {
+  Check,
+  AfterLoad,
   Entity,
   PrimaryGeneratedColumn,
   Column,
@@ -8,6 +10,7 @@ import {
   JoinColumn,
 } from 'typeorm';
 import { User } from './user.entity';
+import { fromMinor } from '../money';
 
 export enum TontineStatus {
   PENDING = 'PENDING',
@@ -27,11 +30,17 @@ export enum Frequency {
 }
 
 export enum Currency {
+  EUR = 'EUR',
   USD = 'USD',
   CDF = 'CDF',
 }
 
+/** Délai de grâce maximal après l'échéance, en jours. */
+export const MAX_GRACE_DAYS = 3;
+
 @Entity('tontines')
+@Check('CHK_tontines_grace_days', '"grace_days" >= 0 AND "grace_days" <= 3')
+@Check('CHK_tontines_contribution_positive', '"contribution_minor" > 0')
 export class Tontine {
   @PrimaryGeneratedColumn('uuid')
   id: string;
@@ -42,8 +51,15 @@ export class Tontine {
   @Column({ type: 'text', nullable: true })
   description: string;
 
-  @Column({ type: 'decimal', precision: 12, scale: 2 })
-  amount_per_member: number;
+  /** Cotisation par membre et par tour, en unités mineures (centimes). */
+  @Column({ type: 'integer' })
+  contribution_minor: number;
+
+  /**
+   * Cotisation en unités majeures (« 50.00 »), calculée à partir de
+   * contribution_minor. Conservée dans les réponses de l'API pour l'app.
+   */
+  amount_per_member: string;
 
   @Column({
     type: 'enum',
@@ -80,6 +96,14 @@ export class Tontine {
   @JoinColumn({ name: 'creator_id' })
   creator: User;
 
+  /** Fuseau horaire IANA de la tontine (échéances et rappels à l'heure locale). */
+  @Column({ type: 'varchar', length: 64, default: 'Africa/Kinshasa' })
+  timezone: string;
+
+  /** Jours de tolérance après l'échéance avant qu'un versement soit en retard. */
+  @Column({ type: 'smallint', default: MAX_GRACE_DAYS })
+  grace_days: number;
+
   @Column({ unique: true, nullable: true })
   invite_code: string;
 
@@ -93,4 +117,11 @@ export class Tontine {
 
   @UpdateDateColumn()
   updated_at: Date;
+
+  @AfterLoad()
+  computeAmount(): void {
+    if (typeof this.contribution_minor === 'number') {
+      this.amount_per_member = fromMinor(this.contribution_minor);
+    }
+  }
 }

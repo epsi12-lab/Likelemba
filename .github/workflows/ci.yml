@@ -1,0 +1,98 @@
+# Intégration continue : tourne sur chaque pull request et sur develop / main.
+# Une pull request ne peut être fusionnée que si les jobs bloquants sont verts.
+name: CI
+
+on:
+  pull_request:
+  push:
+    branches: [develop, main]
+
+permissions:
+  contents: read
+
+concurrency:
+  group: ci-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  backend:
+    name: Back-end (lint, build, tests, audit)
+    runs-on: ubuntu-latest
+    defaults:
+      run:
+        working-directory: backend
+    services:
+      postgres:
+        image: postgres:16-alpine
+        env:
+          POSTGRES_USER: likelemba
+          POSTGRES_PASSWORD: likelemba
+          POSTGRES_DB: likelemba_test
+        ports: ['5432:5432']
+        options: >-
+          --health-cmd "pg_isready -U likelemba"
+          --health-interval 5s --health-timeout 5s --health-retries 10
+    env:
+      NODE_ENV: test
+      DB_HOST: localhost
+      DB_PORT: 5432
+      DB_USERNAME: likelemba
+      DB_PASSWORD: likelemba
+      DB_NAME: likelemba_test
+      JWT_SECRET: ci-only-secret-not-used-anywhere-else
+      PAYMENT_WEBHOOK_SECRET: ci-only-webhook-secret
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version-file: .nvmrc
+          cache: npm
+          cache-dependency-path: backend/package-lock.json
+      - run: npm ci
+      - name: Lint
+        run: npx eslint "src/**/*.ts" "test/**/*.ts"
+      - name: Build
+        run: npm run build
+      - name: Tests unitaires et couverture
+        run: npm run test:cov
+      - name: Migrations sur base vierge
+        run: npm run migration:run
+      - name: Tests de bout en bout
+        run: npx jest --config ./test/jest-e2e.json --runInBand --forceExit
+      - name: Audit des dépendances de production
+        run: npm audit --omit=dev --audit-level=high
+
+  mobile:
+    name: Mobile (analyse, tests)
+    runs-on: ubuntu-latest
+    defaults:
+      run:
+        working-directory: mobile
+    steps:
+      - uses: actions/checkout@v4
+      - uses: subosito/flutter-action@v2
+        with:
+          # Même version que les postes de développement, pour que la CI
+          # analyse exactement le code tel qu'il est compilé en local.
+          # Toute montée de version passe par une PR dédiée (voir CONTRIBUTING.md).
+          flutter-version: 3.38.9
+          channel: stable
+          cache: true
+      - run: flutter pub get
+      - name: Analyse statique
+        run: flutter analyze
+      - name: Tests
+        run: flutter test
+
+  secrets:
+    name: Détection de secrets
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          fetch-depth: 0
+      - name: Gitleaks sur tout l'historique
+        run: |
+          docker run --rm --user "$(id -u):$(id -g)" -v "$PWD:/repo" \
+            ghcr.io/gitleaks/gitleaks:latest \
+            detect --source /repo --redact --verbose

@@ -1,33 +1,97 @@
-import { Controller, Get, Patch, Body, UseGuards, Request } from '@nestjs/common';
+import {
+  Body,
+  Controller,
+  Delete,
+  Get,
+  Header,
+  HttpCode,
+  Param,
+  ParseUUIDPipe,
+  Patch,
+  Put,
+  StreamableFile,
+  UploadedFile,
+  UseGuards,
+  UseInterceptors,
+} from '@nestjs/common';
+import { FileInterceptor } from '@nestjs/platform-express';
+import { MAX_UPLOAD_BYTES } from '../storage/image.service';
 import { AuthGuard } from '@nestjs/passport';
 import { UsersService } from './users.service';
 import { AuthService } from '../auth/auth.service';
+import { ChangePinDto } from '../auth/dto/auth.dto';
+import { UpdateProfileDto } from './dto/update-profile.dto';
+import { DeleteAccountDto } from './dto/delete-account.dto';
+import {
+  type AuthUser,
+  CurrentUser,
+} from '../../common/decorators/current-user.decorator';
 
 @Controller('users')
+@UseGuards(AuthGuard('jwt'))
 export class UsersController {
   constructor(
-    private usersService: UsersService,
-    private authService: AuthService,
+    private readonly usersService: UsersService,
+    private readonly authService: AuthService,
   ) {}
 
-  @UseGuards(AuthGuard('jwt'))
   @Get('me')
-  async getMe(@Request() req: any) {
-    return this.usersService.findOne(req.user.userId);
+  getMe(@CurrentUser() user: AuthUser) {
+    return this.usersService.me(user.userId);
   }
 
-  @UseGuards(AuthGuard('jwt'))
+  /**
+   * Suppression définitive du compte, confirmée par le PIN. Refusée tant que
+   * l'utilisateur participe à une tontine en attente ou en cours.
+   */
+  @Delete('me')
+  @HttpCode(204)
+  async deleteMe(@CurrentUser() user: AuthUser, @Body() dto: DeleteAccountDto) {
+    await this.authService.confirmPin(user.userId, dto.pin);
+    await this.usersService.deleteAccount(user.userId);
+  }
+
   @Patch('me')
-  async updateMe(@Request() req: any, @Body() updateData: { full_name?: string; profile_photo_url?: string }) {
-    return this.usersService.updateProfile(req.user.userId, updateData);
+  updateMe(@CurrentUser() user: AuthUser, @Body() dto: UpdateProfileDto) {
+    return this.usersService.updateProfile(user.userId, dto);
   }
 
-  @UseGuards(AuthGuard('jwt'))
-  @Patch('update-pin')
-  async updatePin(
-    @Request() req: any,
-    @Body() body: { current_pin: string; new_pin: string },
+  /** Nouvelle photo de profil (champ multipart « file »). */
+  @Put('me/avatar')
+  @UseInterceptors(
+    FileInterceptor('file', {
+      limits: { fileSize: MAX_UPLOAD_BYTES, files: 1 },
+    }),
+  )
+  setAvatar(
+    @CurrentUser() user: AuthUser,
+    @UploadedFile() file: Express.Multer.File | undefined,
   ) {
-    return this.authService.changePin(req.user.userId, body.current_pin, body.new_pin);
+    return this.usersService.setAvatar(user.userId, file?.buffer);
+  }
+
+  @Delete('me/avatar')
+  removeAvatar(@CurrentUser() user: AuthUser) {
+    return this.usersService.removeAvatar(user.userId);
+  }
+
+  /**
+   * Photo d'un membre, relayée par l'API (jamais de lien public). L'app la
+   * met en cache selon avatar_key, qui change à chaque nouvelle photo.
+   */
+  @Get(':id/avatar')
+  @Header('Cache-Control', 'private, max-age=86400')
+  async avatar(
+    @Param('id', ParseUUIDPipe) id: string,
+    @CurrentUser() user: AuthUser,
+  ) {
+    const { data } = await this.usersService.getAvatar(user.userId, id);
+    return new StreamableFile(data, { type: 'image/webp' });
+  }
+
+  /** Renvoie un nouveau jeton : les autres sessions sont déconnectées. */
+  @Patch('update-pin')
+  updatePin(@CurrentUser() user: AuthUser, @Body() dto: ChangePinDto) {
+    return this.authService.changePin(user.userId, dto);
   }
 }

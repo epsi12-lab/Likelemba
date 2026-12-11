@@ -1,0 +1,19 @@
+name: Proposer une amélioration
+description: Une idée de fonctionnalité ou d'évolution.
+labels: [amélioration, à-qualifier]
+body:
+  - type: textarea
+    id: besoin
+    attributes:
+      label: Le besoin
+      description: Quel problème d'un organisateur, trésorier ou membre cela résout-il ?
+    validations:
+      required: true
+  - type: textarea
+    id: proposition
+    attributes:
+      label: La proposition
+  - type: textarea
+    id: alternatives
+    attributes:
+      label: Alternatives envisagées

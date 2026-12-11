@@ -1,10 +1,11 @@
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
-import 'package:flutter_svg/flutter_svg.dart';
 import '../../services/api_service.dart';
 import '../../utils/api_error.dart';
-import '../../utils/phone_validator.dart';
+import '../../widgets/phone_input.dart';
+import '../../widgets/brand_logo.dart';
+import '../../utils/pin_validator.dart';
 
 class RegisterScreen extends ConsumerStatefulWidget {
   const RegisterScreen({super.key});
@@ -16,7 +17,7 @@ class RegisterScreen extends ConsumerStatefulWidget {
 class _RegisterScreenState extends ConsumerState<RegisterScreen> {
   final _formKey = GlobalKey<FormState>();
   final _nameController = TextEditingController();
-  final _phoneController = TextEditingController(text: '+243');
+  final _phone = PhoneInputController();
   final _pinController = TextEditingController();
   final _confirmPinController = TextEditingController();
   bool _isLoading = false;
@@ -26,7 +27,7 @@ class _RegisterScreenState extends ConsumerState<RegisterScreen> {
   @override
   void dispose() {
     _nameController.dispose();
-    _phoneController.dispose();
+    _phone.dispose();
     _pinController.dispose();
     _confirmPinController.dispose();
     super.dispose();
@@ -45,7 +46,7 @@ class _RegisterScreenState extends ConsumerState<RegisterScreen> {
             const SizedBox(height: 16),
             Text('Nom complet : ${_nameController.text}', style: const TextStyle(fontWeight: FontWeight.bold)),
             const SizedBox(height: 8),
-            Text('Numéro : ${_phoneController.text}', style: const TextStyle(fontWeight: FontWeight.bold)),
+            Text('Numéro : ${_phone.e164}', style: const TextStyle(fontWeight: FontWeight.bold)),
             const SizedBox(height: 16),
             const Text('Ce numéro sera votre identifiant unique sur Likelemba.'),
           ],
@@ -73,13 +74,18 @@ class _RegisterScreenState extends ConsumerState<RegisterScreen> {
     setState(() => _isLoading = true);
 
     try {
-      await ref.read(apiServiceProvider).register(
-            phoneNumber: _phoneController.text,
-            fullName: _nameController.text,
+      final phone = _phone.e164;
+      final result = await ref.read(apiServiceProvider).register(
+            phoneNumber: phone,
+            fullName: _nameController.text.trim(),
             pin: _pinController.text,
           );
-      
-      if (mounted) {
+
+      if (!mounted) return;
+      if (result['verification_required'] == true) {
+        // Le compte ne sera actif qu'après saisie du code reçu par SMS.
+        context.goNamed('verify-phone', extra: phone);
+      } else {
         context.goNamed('home');
       }
     } catch (e) {
@@ -98,10 +104,10 @@ class _RegisterScreenState extends ConsumerState<RegisterScreen> {
   @override
   Widget build(BuildContext context) {
     return Scaffold(
-      backgroundColor: Colors.white,
       appBar: AppBar(
-        backgroundColor: Colors.white,
-        elevation: 0,
+        backgroundColor: Colors.transparent,
+        foregroundColor: Theme.of(context).colorScheme.onSurface,
+        titleTextStyle: Theme.of(context).textTheme.titleLarge,
         title: const Text('Inscription'),
         leading: IconButton(
           icon: const Icon(Icons.arrow_back),
@@ -118,11 +124,8 @@ class _RegisterScreenState extends ConsumerState<RegisterScreen> {
               children: [
                 const SizedBox(height: 24),
                 
-                Center(
-                  child: SvgPicture.asset(
-                    'assets/images/logo_full.svg',
-                    height: 150,
-                  ),
+                const Center(
+                  child: BrandLogo(width: 220),
                 ),
                 const SizedBox(height: 16),
                 
@@ -165,16 +168,7 @@ class _RegisterScreenState extends ConsumerState<RegisterScreen> {
                 const SizedBox(height: 16),
                 
                 // Numéro de téléphone
-                TextFormField(
-                  controller: _phoneController,
-                  keyboardType: TextInputType.phone,
-                  decoration: const InputDecoration(
-                    labelText: 'Numéro de téléphone',
-                    hintText: '+243 XXX XXX XXX',
-                    prefixIcon: Icon(Icons.phone),
-                  ),
-                  validator: validateCongoPhone,
-                ),
+                PhoneInput(controller: _phone),
                 
                 const SizedBox(height: 16),
                 
@@ -185,7 +179,7 @@ class _RegisterScreenState extends ConsumerState<RegisterScreen> {
                   obscureText: _obscurePin,
                   maxLength: 6,
                   decoration: InputDecoration(
-                    labelText: 'Code PIN (4-6 chiffres)',
+                    labelText: 'Code PIN (6 chiffres)',
                     prefixIcon: const Icon(Icons.lock),
                     suffixIcon: IconButton(
                       icon: Icon(
@@ -197,15 +191,7 @@ class _RegisterScreenState extends ConsumerState<RegisterScreen> {
                     ),
                     counterText: '',
                   ),
-                  validator: (value) {
-                    if (value == null || value.isEmpty) {
-                      return 'Veuillez créer un PIN';
-                    }
-                    if (value.length < 4) {
-                      return 'Le PIN doit contenir au moins 4 chiffres';
-                    }
-                    return null;
-                  },
+                  validator: validateNewPin,
                 ),
                 
                 const SizedBox(height: 16),
@@ -255,7 +241,6 @@ class _RegisterScreenState extends ConsumerState<RegisterScreen> {
                           width: 20,
                           child: CircularProgressIndicator(
                             strokeWidth: 2,
-                            color: Colors.white,
                           ),
                         )
                       : const Text('S\'inscrire'),

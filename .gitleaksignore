@@ -1,0 +1,3 @@
+# Faux positifs vérifiés à la main. Une ligne = une empreinte Gitleaks.
+# backend/README.md : badge du gabarit NestJS avec un jeton d'exemple (abc123def456).
+11758285881ef831680b34cf6d99fc8cbe6498ed:backend/README.md:generic-api-key:5

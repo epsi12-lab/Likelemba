@@ -1,6 +1,10 @@
 import { NotFoundException } from '@nestjs/common';
 import { CyclesService } from './cycles.service';
-import { TontineStatus, SelectionMethod, Frequency } from '../../common/entities/tontine.entity';
+import {
+  TontineStatus,
+  SelectionMethod,
+  Frequency,
+} from '../../common/entities/tontine.entity';
 
 describe('CyclesService.advanceCycle', () => {
   const baseTontine = {
@@ -18,7 +22,9 @@ describe('CyclesService.advanceCycle', () => {
     const cycleRepository = {
       find: jest.fn().mockResolvedValue(overrides.pastCycles ?? []),
       create: jest.fn((data: any) => data),
-      save: jest.fn((entity: any) => Promise.resolve({ ...entity, id: 'new-cycle-id' })),
+      save: jest.fn((entity: any) =>
+        Promise.resolve({ ...entity, id: 'new-cycle-id' }),
+      ),
     };
     const tontineRepository = {
       findOne: jest.fn().mockResolvedValue(overrides.tontine),
@@ -34,9 +40,20 @@ describe('CyclesService.advanceCycle', () => {
       membershipRepository as any,
       {} as any, // transactionRepository
       {} as any, // authService
+      { record: jest.fn() } as any, // activity
+      {
+        notify: jest.fn(),
+        names: jest.fn().mockResolvedValue(new Map()),
+        membersOf: jest.fn().mockResolvedValue([]),
+      } as any, // notifications
     );
 
-    return { service, cycleRepository, tontineRepository, membershipRepository };
+    return {
+      service,
+      cycleRepository,
+      tontineRepository,
+      membershipRepository,
+    };
   };
 
   it('désigne le membre suivant (position 2) en mode FIXED', async () => {
@@ -78,10 +95,12 @@ describe('CyclesService.advanceCycle', () => {
 
   it('lève NotFoundException si la tontine est introuvable', async () => {
     const { service } = makeService({ tontine: undefined });
-    await expect(service.advanceCycle('unknown')).rejects.toThrow(NotFoundException);
+    await expect(service.advanceCycle('unknown')).rejects.toThrow(
+      NotFoundException,
+    );
   });
 
-  it('en mode RANDOM, ne choisit que parmi les membres qui n\'ont pas encore été bénéficiaires', async () => {
+  it("en mode RANDOM, ne choisit que parmi les membres qui n'ont pas encore été bénéficiaires", async () => {
     const { service } = makeService({
       tontine: { ...baseTontine, selection_method: SelectionMethod.RANDOM },
       memberships: [

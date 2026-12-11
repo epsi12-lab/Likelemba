@@ -3,199 +3,174 @@
 <head>
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
-    <title>Likelemba - La Tontine Moderne et Sécurisée en RDC</title>
-    <meta name="description" content="Likelemba digitalise la tontine traditionnelle en RDC : cotisations et versements sécurisés via Mobile Money, historique transparent, sans jamais détenir vos fonds.">
-
+    <meta name="theme-color" content="#4A524E">
+    <title>Likelemba · Le registre de confiance de vos tontines</title>
+    <meta name="description" content="Likelemba organise vos tontines entre proches, en RDC et dans la diaspora : chacun déclare ses versements avec une preuve, le groupe voit qui a payé, et l'argent reste entre vos mains.">
     <link rel="icon" type="image/svg+xml" href="logo/logo_icon.svg">
     <link rel="icon" type="image/png" href="logo/logo_icon.png">
     <link rel="apple-touch-icon" href="logo/logo_icon.png">
-
     <meta property="og:type" content="website">
-    <meta property="og:locale" content="fr_CD">
-    <meta property="og:title" content="Likelemba - La Tontine Moderne et Sécurisée en RDC">
-    <meta property="og:description" content="Digitalisez vos groupes de solidarité. Gérez vos cotisations et recevez vos pots directement sur votre Mobile Money.">
+    <meta property="og:locale" content="fr_FR">
+    <meta property="og:title" content="Likelemba · Le registre de confiance de vos tontines">
+    <meta property="og:description" content="Chacun déclare ses versements, le groupe voit qui a payé, l'argent reste entre vos mains.">
     <meta property="og:image" content="logo/logo_full.png">
-
     <link rel="stylesheet" href="css/style.css">
-    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.0.0/css/all.min.css">
 </head>
 <body>
     <header>
         <nav class="container">
             <div class="logo">
-                <img src="logo/logo_full.svg" alt="Likelemba Logo" width="180">
+                <img src="logo/logo_full_white.svg" alt="Likelemba" height="34">
             </div>
             <ul class="nav-links" id="navLinks">
-                <li><a href="#features">Comment ça marche</a></li>
-                <li><a href="#security">Sécurité</a></li>
-                <li><a href="#pricing">Tarifs</a></li>
-                <li><a href="legal/about.html">À propos</a></li>
-                <li><a href="#support">Aide</a></li>
+                <li><a href="#fonctionnement">Comment ça marche</a></li>
+                <li><a href="#confiance">Confiance</a></li>
+                <li><a href="#tarifs">Tarifs</a></li>
+                <li><a href="legal/faq.html">FAQ</a></li>
+                <li><a href="#pilote">Rejoindre le pilote</a></li>
             </ul>
-            <button class="nav-toggle" id="navToggle" aria-label="Ouvrir le menu" aria-expanded="false" aria-controls="navLinks">
-                <i class="fas fa-bars"></i>
-            </button>
+            <button class="nav-toggle" id="navToggle" aria-label="Ouvrir le menu" aria-expanded="false" aria-controls="navLinks">☰</button>
         </nav>
     </header>
 
     <section id="hero" class="hero">
         <div class="container hero-grid">
             <div class="hero-content">
-                <h1>La tontine moderne, sécurisée et transparente.</h1>
-                <p>Digitalisez vos groupes de solidarité. Gérez vos cotisations et recevez vos pots directement sur votre Mobile Money.</p>
+                <h1>Vos tontines entre proches, <em>sans zone d'ombre</em>.</h1>
+                <p>Chacun déclare son versement avec une preuve, le groupe voit qui a payé, et chacun reçoit son tour. Likelemba tient le registre ; l'argent, lui, reste entre vos mains.</p>
                 <div class="hero-btns">
-                    <a href="#download" class="btn-store"><i class="fas fa-arrow-right"></i> Commencer</a>
+                    <a href="#fonctionnement" class="btn-store">Découvrir</a>
+                    <a href="#pilote" class="btn-outline">Rejoindre le pilote</a>
                 </div>
             </div>
             <div class="hero-image">
-                <!-- Image smartphone avec logo officiel -->
                 <div class="phone-mockup">
                     <div class="phone-screen">
-                        <div style="background: linear-gradient(135deg, #065f46 0%, #13ec92 100%); height: 100%; display: flex; flex-direction: column; align-items: center; justify-content: center; color: white; text-align: center; padding: 20px;">
-                            <img src="logo/logo_icon.svg" alt="Likelemba Icon" width="100" style="margin-bottom: 20px;">
-                            <h2 style="font-size: 1.8rem; letter-spacing: 5px; color: white;">Likelemba</h2>
-                            <p style="font-size: 0.8rem; opacity: 0.8; margin-top: 10px; letter-spacing: 2px; color: white;">VOTRE TONTINE DIGITALE</p>
-                        </div>
+                        <img src="logo/logo_full_white.svg" alt="">
+                        <p>Le registre de confiance de vos tontines</p>
                     </div>
                 </div>
             </div>
         </div>
     </section>
 
-    <section id="features" class="features container">
+    <section id="fonctionnement" class="features container">
         <h2 class="section-title">Comment ça marche ?</h2>
         <div class="features-grid">
             <div class="feature-card">
                 <div class="step-number">1</div>
-                <i class="fas fa-users"></i>
-                <h3>Créez ou Rejoignez</h3>
-                <p>Formez un groupe avec vos proches ou utilisez un code d'invitation pour rejoindre une tontine existante.</p>
+                <h3>Créez ou rejoignez</h3>
+                <p>L'administrateur crée la tontine (montant, devise, fréquence, ordre de passage) et partage un code d'invitation. Euro, dollar ou franc congolais.</p>
             </div>
             <div class="feature-card">
                 <div class="step-number">2</div>
-                <i class="fas fa-mobile-alt"></i>
-                <h3>Cotisez en un clic</h3>
-                <p>Payez vos tours en toute sécurité via M-Pesa, Orange Money ou Airtel Money directement depuis l'application.</p>
+                <h3>Versez, puis déclarez</h3>
+                <p>À chaque tour, versez votre cotisation au bénéficiaire par votre moyen habituel (Mobile Money, virement, espèces), puis déclarez-la dans l'app avec une capture ou un reçu.</p>
             </div>
             <div class="feature-card">
                 <div class="step-number">3</div>
-                <i class="fas fa-hand-holding-usd"></i>
-                <h3>Recevez le Pot</h3>
-                <p>Le système redistribue automatiquement l'argent au bénéficiaire du cycle dans les 24h, en toute transparence.</p>
-            </div>
-        </div>
-        
-        <div class="tutorial-preview" style="margin-top: 40px; text-align: center; background: #eef2ff; padding: 30px; border-radius: 15px;">
-            <h3><i class="fas fa-play-circle"></i> Guide Rapide</h3>
-            <p>Découvrez en 2 minutes comment Likelemba simplifie votre épargne communautaire.</p>
-            <div style="max-width: 600px; margin: 20px auto; background: #000; aspect-ratio: 16/9; border-radius: 10px; display: flex; align-items: center; justify-content: center; color: #666;">
-                <p>[Vidéo Tutorielle Bientôt Disponible]</p>
+                <h3>Validez et passez au tour suivant</h3>
+                <p>L'administrateur valide les versements, le bénéficiaire confirme qu'il a tout reçu, et le tour suivant commence. Chacun voit où en est le groupe.</p>
             </div>
         </div>
     </section>
 
-    <section id="security" class="security">
+    <section id="confiance" class="security">
         <div class="container">
-            <h2 class="section-title">Confiance et Sécurité</h2>
+            <h2 class="section-title">La confiance, preuves à l'appui</h2>
             <div class="security-grid">
                 <div class="security-item">
-                    <i class="fas fa-shield-alt"></i>
-                    <h3>Score de Confiance</h3>
-                    <p>Chaque membre possède un score basé sur sa ponctualité, garantissant la fiabilité du groupe.</p>
+                    <h3>Aucun argent détenu</h3>
+                    <p>Likelemba ne reçoit, ne garde et ne transfère jamais l'argent des membres. Les versements se font directement entre vous.</p>
                 </div>
                 <div class="security-item">
-                    <i class="fas fa-lock"></i>
-                    <h3>Données Chiffrées</h3>
-                    <p>Vos informations personnelles et vos codes PIN sont protégés par les meilleurs standards de sécurité.</p>
+                    <h3>Ponctualité visible</h3>
+                    <p>Pour chaque membre, le groupe voit la part de ses derniers versements faits à temps. De quoi savoir avec qui s'engager.</p>
                 </div>
                 <div class="security-item">
-                    <i class="fas fa-file-pdf"></i>
-                    <h3>Transparence Totale</h3>
-                    <p>Accédez à l'historique complet et téléchargez vos relevés PDF à tout moment.</p>
+                    <h3>Rappels au bon moment</h3>
+                    <p>Trois jours avant, la veille et le jour de l'échéance, à l'heure locale du groupe, seulement pour ceux qui n'ont pas encore versé.</p>
+                </div>
+                <div class="security-item">
+                    <h3>Données protégées</h3>
+                    <p>Code PIN à 6 chiffres, photos débarrassées de leur position GPS, preuves visibles des seuls membres du groupe.</p>
                 </div>
             </div>
         </div>
     </section>
 
-    <section id="pricing" class="pricing container">
-        <h2 class="section-title">Tarification Transparente</h2>
+    <section id="tarifs" class="pricing container">
+        <h2 class="section-title">Tarifs</h2>
         <div class="pricing-card">
             <div class="pricing-header">
-                <span class="price">2%</span>
-                <p>de commission sur les redistributions</p>
+                <span class="price">Gratuit</span>
+                <p>pendant la phase pilote</p>
             </div>
             <ul class="pricing-features">
-                <li><i class="fas fa-check"></i> Gratuit pour les groupes ≤ 4 membres</li>
-                <li><i class="fas fa-check"></i> Zéro frais d'inscription</li>
-                <li><i class="fas fa-check"></i> Zéro frais mensuel</li>
-                <li><i class="fas fa-check"></i> Support technique prioritaire</li>
+                <li>Aucune commission sur vos tontines : l'argent ne passe pas par nous.</li>
+                <li>Aucun frais pendant le pilote.</li>
+                <li>Une offre pour les organisateurs sera proposée plus tard, annoncée à l'avance.</li>
             </ul>
         </div>
     </section>
 
-    <section id="support" class="resources container">
+    <section id="ressources" class="resources container">
         <h2 class="section-title">Ressources</h2>
         <div class="resources-links">
-            <a href="legal/cgu.html" class="resource-item">
-                <i class="fas fa-gavel"></i>
-                <span>Conditions d'utilisation</span>
-            </a>
-            <a href="legal/guide.html" class="resource-item">
-                <i class="fas fa-book"></i>
-                <span>Manuel d'utilisation</span>
-            </a>
-            <a href="legal/faq.html" class="resource-item">
-                <i class="fas fa-question-circle"></i>
-                <span>Foire Aux Questions</span>
-            </a>
+            <a href="legal/guide.html" class="resource-item"><span>Guide d'utilisation</span></a>
+            <a href="legal/faq.html" class="resource-item"><span>Questions fréquentes</span></a>
+            <a href="legal/cgu.html" class="resource-item"><span>Conditions d'utilisation</span></a>
+            <a href="legal/confidentialite.html" class="resource-item"><span>Confidentialité</span></a>
         </div>
     </section>
 
-    <section id="download" class="download container" style="text-align: center; padding: 80px 20px; background: #f9f9f9; border-radius: 20px; margin-bottom: 60px;">
-        <h2 class="section-title">Prêt à commencer ?</h2>
-        <p style="font-size: 1.2rem; margin-bottom: 30px;">L'application Likelemba est en phase bêta. Écrivez-nous pour rejoindre les premiers testeurs et recevoir l'accès dès qu'il est disponible.</p>
-        <div class="hero-btns" style="justify-content: center; display: flex; gap: 20px; flex-wrap: wrap;">
-            <a href="mailto:likelemba.rdc@gmail.com?subject=Rejoindre%20la%20b%C3%AAta%20Likelemba" class="btn-store"><i class="fas fa-envelope"></i> Rejoindre la bêta</a>
+    <section id="pilote" class="download container">
+        <h2 class="section-title">Rejoindre le pilote</h2>
+        <p>Likelemba est testé en famille avant son ouverture, d'abord entre la France, la Belgique et la RDC. Écrivez-nous pour participer.</p>
+        <div class="hero-btns">
+            <a href="mailto:likelemba.rdc@gmail.com?subject=Rejoindre%20le%20pilote%20Likelemba" class="btn-store">Nous écrire</a>
         </div>
-        <p style="margin-top: 20px; font-size: 0.9rem; color: #666;">* Publication sur Google Play en préparation.</p>
+        <small>Android et iPhone. Publication sur les stores après le pilote.</small>
     </section>
 
     <footer>
         <div class="container footer-content">
             <div class="footer-info">
-                <h3>Likelemba</h3>
-                <p>La confiance au cœur de vos tontines.</p>
-                <div style="margin-top: 15px;">
-                    <a href="legal/about.html" style="color: white; text-decoration: none; font-size: 0.9rem;">À propos</a> | 
-                    <a href="legal/cgu.html" style="color: white; text-decoration: none; font-size: 0.9rem;">CGU</a>
-                </div>
+                <img src="logo/logo_full_white.svg" alt="Likelemba" height="30">
+                <p>Le registre de confiance de vos tontines.</p>
+                <p class="site-footer-links">
+                    <a href="legal/about.html">À propos</a> ·
+                    <a href="legal/faq.html">FAQ</a> ·
+                    <a href="legal/guide.html">Guide</a> ·
+                    <a href="legal/cgu.html">CGU</a> ·
+                    <a href="legal/confidentialite.html">Confidentialité</a> ·
+                    <a href="legal/suppression-compte.html">Supprimer mon compte</a>
+                </p>
             </div>
             <div class="footer-contact">
                 <h4>Contact</h4>
-                <p><i class="fas fa-envelope"></i> <a href="mailto:likelemba.rdc@gmail.com" style="color: white; text-decoration: none;">likelemba.rdc@gmail.com</a></p>
-                <p><i class="fas fa-phone"></i> <a href="tel:+243815012462" style="color: white; text-decoration: none;">+243 815 012 462</a></p>
+                <p><a href="mailto:likelemba.rdc@gmail.com">likelemba.rdc@gmail.com</a></p>
+                <p><a href="tel:+243815012462">+243 815 012 462</a></p>
             </div>
         </div>
         <div class="footer-bottom">
-            <p>&copy; 2026 Likelemba. Fait avec <i class="fas fa-heart"></i> pour la RDC.</p>
+            <p>&copy; 2026 Likelemba. Pour les familles et les proches, en RDC et dans la diaspora.</p>
         </div>
     </footer>
 
     <script>
         const navToggle = document.getElementById('navToggle');
         const navLinks = document.getElementById('navLinks');
-
         navToggle.addEventListener('click', () => {
             const isOpen = navLinks.classList.toggle('open');
             navToggle.setAttribute('aria-expanded', isOpen);
-            navToggle.innerHTML = isOpen ? '<i class="fas fa-times"></i>' : '<i class="fas fa-bars"></i>';
+            navToggle.textContent = isOpen ? '✕' : '☰';
         });
-
         navLinks.querySelectorAll('a').forEach((link) => {
             link.addEventListener('click', () => {
                 navLinks.classList.remove('open');
                 navToggle.setAttribute('aria-expanded', 'false');
-                navToggle.innerHTML = '<i class="fas fa-bars"></i>';
+                navToggle.textContent = '☰';
             });
         });
     </script>

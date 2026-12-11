@@ -3,7 +3,9 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
 import '../../services/api_service.dart';
 import '../../utils/api_error.dart';
-import '../../utils/phone_validator.dart';
+import '../../widgets/phone_input.dart';
+import '../../utils/pin_validator.dart';
+import '../../utils/links.dart';
 
 class ForgotPinScreen extends ConsumerStatefulWidget {
   const ForgotPinScreen({super.key});
@@ -14,12 +16,12 @@ class ForgotPinScreen extends ConsumerStatefulWidget {
 
 class _ForgotPinScreenState extends ConsumerState<ForgotPinScreen> {
   final _formKey = GlobalKey<FormState>();
-  final _phoneController = TextEditingController(text: '+243');
+  final _phone = PhoneInputController();
   bool _isLoading = false;
 
   @override
   void dispose() {
-    _phoneController.dispose();
+    _phone.dispose();
     super.dispose();
   }
 
@@ -32,14 +34,14 @@ class _ForgotPinScreenState extends ConsumerState<ForgotPinScreen> {
       // Dans le MVP, on réutilise la logique OTP existante
       // ou on appelle un endpoint dédié forgot-pin
       await ref.read(apiServiceProvider).requestResetPin(
-            phoneNumber: _phoneController.text,
+            phoneNumber: _phone.e164,
           );
       
       if (mounted) {
         ScaffoldMessenger.of(context).showSnackBar(
           const SnackBar(content: Text('Code de vérification envoyé par SMS')),
         );
-        context.pushNamed('reset-pin', extra: _phoneController.text);
+        context.pushNamed('reset-pin', extra: _phone.e164);
       }
     } catch (e) {
       if (mounted) {
@@ -58,9 +60,9 @@ class _ForgotPinScreenState extends ConsumerState<ForgotPinScreen> {
   Widget build(BuildContext context) {
     return Scaffold(
       appBar: AppBar(
-        title: const Text('Récupération PIN'),
+        title: const Text('Code PIN oublié'),
       ),
-      body: Padding(
+      body: SingleChildScrollView(
         padding: const EdgeInsets.all(24.0),
         child: Form(
           key: _formKey,
@@ -72,23 +74,16 @@ class _ForgotPinScreenState extends ConsumerState<ForgotPinScreen> {
                 style: TextStyle(fontSize: 16),
               ),
               const SizedBox(height: 32),
-              TextFormField(
-                controller: _phoneController,
-                keyboardType: TextInputType.phone,
-                decoration: const InputDecoration(
-                  labelText: 'Numéro de téléphone',
-                  prefixIcon: Icon(Icons.phone),
-                  hintText: '+243 XXX XXX XXX',
-                ),
-                validator: validateCongoPhone,
-              ),
+              PhoneInput(controller: _phone),
               const SizedBox(height: 24),
               ElevatedButton(
                 onPressed: _isLoading ? null : _handleRequestOtp,
                 child: _isLoading
-                    ? const SizedBox(height: 20, width: 20, child: CircularProgressIndicator(strokeWidth: 2, color: Colors.white))
+                    ? const SizedBox(height: 20, width: 20, child: CircularProgressIndicator(strokeWidth: 2))
                     : const Text('Envoyer le code'),
               ),
+              const SizedBox(height: 24),
+              const SupportHint(),
             ],
           ),
         ),
@@ -180,7 +175,7 @@ class _ResetPinScreenState extends ConsumerState<ResetPinScreen> {
                   prefixIcon: Icon(Icons.security),
                   counterText: '',
                 ),
-                validator: (value) => (value == null || value.length < 4) ? 'Code invalide' : null,
+                validator: validateOtp,
               ),
               const SizedBox(height: 16),
               TextFormField(
@@ -189,7 +184,7 @@ class _ResetPinScreenState extends ConsumerState<ResetPinScreen> {
                 obscureText: _obscurePin,
                 maxLength: 6,
                 decoration: InputDecoration(
-                  labelText: 'Nouveau Code PIN',
+                  labelText: 'Nouveau code PIN (6 chiffres)',
                   prefixIcon: const Icon(Icons.lock),
                   counterText: '',
                   suffixIcon: IconButton(
@@ -197,7 +192,7 @@ class _ResetPinScreenState extends ConsumerState<ResetPinScreen> {
                     onPressed: () => setState(() => _obscurePin = !_obscurePin),
                   ),
                 ),
-                validator: (value) => (value == null || value.length < 4) ? 'Minimum 4 chiffres' : null,
+                validator: validateNewPin,
               ),
               const SizedBox(height: 16),
               TextFormField(
@@ -221,12 +216,50 @@ class _ResetPinScreenState extends ConsumerState<ResetPinScreen> {
               ElevatedButton(
                 onPressed: _isLoading ? null : _handleReset,
                 child: _isLoading
-                    ? const SizedBox(height: 20, width: 20, child: CircularProgressIndicator(strokeWidth: 2, color: Colors.white))
+                    ? const SizedBox(height: 20, width: 20, child: CircularProgressIndicator(strokeWidth: 2))
                     : const Text('Réinitialiser le PIN'),
               ),
+              const SizedBox(height: 24),
+              const SupportHint(),
             ],
           ),
         ),
+      ),
+    );
+  }
+}
+
+/// Recours quand le code n'arrive pas (pendant le pilote, aucun SMS n'est
+/// encore envoyé) : écrire à l'équipe, sans jamais donner son PIN.
+class SupportHint extends StatelessWidget {
+  const SupportHint({super.key});
+
+  @override
+  Widget build(BuildContext context) {
+    final scheme = Theme.of(context).colorScheme;
+    return Container(
+      padding: const EdgeInsets.all(14),
+      decoration: BoxDecoration(
+        color: scheme.surfaceContainerHighest,
+        borderRadius: BorderRadius.circular(16),
+      ),
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.start,
+        children: [
+          Text('Vous ne recevez pas de code ?', style: Theme.of(context).textTheme.titleSmall),
+          const SizedBox(height: 4),
+          Text(
+            'Écrivez-nous depuis votre adresse habituelle en indiquant votre numéro. '
+            'Nous ne vous demanderons jamais votre code PIN.',
+            style: Theme.of(context).textTheme.bodySmall?.copyWith(color: scheme.onSurfaceVariant),
+          ),
+          TextButton.icon(
+            style: TextButton.styleFrom(padding: EdgeInsets.zero),
+            onPressed: () => openLink(context, 'mailto:${SiteLinks.supportEmail}?subject=Code%20PIN%20oubli%C3%A9'),
+            icon: const Icon(Icons.mail_outline),
+            label: const Text(SiteLinks.supportEmail),
+          ),
+        ],
       ),
     );
   }

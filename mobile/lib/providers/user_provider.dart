@@ -19,9 +19,29 @@ final userTontinesProvider = FutureProvider.autoDispose<List<dynamic>>((ref) asy
   return apiService.getTontines();
 });
 
-/// Provider pour l'historique filtré par année (archivage)
-final transactionsByYearProvider =
+/// Historique de mes déclarations, filtré par année (archivage).
+final myDeclarationsByYearProvider =
     FutureProvider.autoDispose.family<Map<String, dynamic>, int?>((ref, year) async {
   final apiService = ref.read(apiServiceProvider);
-  return apiService.getTransactionsFiltered(year: year, limit: 100);
+  return apiService.getMyDeclarations(year: year, limit: 100);
+});
+
+/// Déclarations qui attendent ma décision (admin, ou bénéficiaire pour l'admin).
+final toReviewProvider = FutureProvider.autoDispose<List<dynamic>>((ref) async {
+  return ref.read(apiServiceProvider).getDeclarationsToReview();
+});
+
+/// Centre de notifications (les plus récentes d'abord).
+final notificationsProvider = FutureProvider.autoDispose<Map<String, dynamic>>((ref) async {
+  return ref.read(apiServiceProvider).getNotifications();
+});
+
+/// Nombre de notifications non lues (pastille de la cloche).
+final unreadNotificationsProvider = FutureProvider.autoDispose<int>((ref) async {
+  return ref.read(apiServiceProvider).getUnreadNotificationCount();
+});
+
+/// Préférences d'envoi push.
+final notificationSettingsProvider = FutureProvider.autoDispose<Map<String, dynamic>>((ref) async {
+  return ref.read(apiServiceProvider).getNotificationSettings();
 });
