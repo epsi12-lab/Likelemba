@@ -18,7 +18,12 @@ import {
 } from '../../common/decorators/current-user.decorator';
 import { TontinesService } from './tontines.service';
 import { CreateTontineDto } from './dto/create-tontine.dto';
-import { JoinTontineDto, UpdateTontineDto } from './dto/tontine-actions.dto';
+import {
+  JoinTontineDto,
+  TransferAdminDto,
+  UpdateTontineDto,
+} from './dto/tontine-actions.dto';
+import { AuthService } from '../auth/auth.service';
 import { CyclesService } from '../cycles/cycles.service';
 import { InviteAttemptsGuard } from './invite-attempts.guard';
 
@@ -28,6 +33,7 @@ export class TontinesController {
   constructor(
     private tontinesService: TontinesService,
     private cyclesService: CyclesService,
+    private authService: AuthService,
   ) {}
 
   @Post()
@@ -93,6 +99,18 @@ export class TontinesController {
   @Post(':id/leave')
   leave(@Param('id') id: string, @CurrentUser() user: AuthUser) {
     return this.tontinesService.leave(id, user.userId);
+  }
+
+  /** L'administrateur confie son rôle à un autre membre (PIN requis). */
+  @Post(':id/transfer-admin')
+  @HttpCode(200)
+  async transferAdmin(
+    @Param('id', ParseUUIDPipe) id: string,
+    @Body() dto: TransferAdminDto,
+    @CurrentUser() user: AuthUser,
+  ) {
+    await this.authService.confirmPin(user.userId, dto.pin);
+    return this.tontinesService.transferAdmin(id, user.userId, dto.user_id);
   }
 
   @Post(':id/start')

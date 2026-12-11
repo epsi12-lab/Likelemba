@@ -47,4 +47,16 @@ void main() {
     expect(selectionMethodLabel('FIXED'), 'Ordre fixe');
     expect(selectionMethodLabel('RANDOM'), 'Tirage au sort');
   });
+
+  test('fuseau proposé selon l’indicatif', () {
+    expect(defaultTimezoneFor('+243812345678'), 'Africa/Kinshasa');
+    expect(defaultTimezoneFor('+32470123456'), 'Europe/Brussels');
+    expect(defaultTimezoneFor('+33612345678'), 'Europe/Paris');
+    expect(defaultTimezoneFor(null), 'Europe/Paris');
+  });
+
+  test('cagnotte : cotisation des autres membres', () {
+    expect(potFor(50, 5), 200);
+    expect(potFor(50, 1), 0);
+  });
 }

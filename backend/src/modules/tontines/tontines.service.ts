@@ -724,6 +724,96 @@ export class TontinesService {
     return saved;
   }
 
+  /**
+   * L'administrateur confie son rôle à un autre membre, en attente comme en
+   * cours de tontine (absence, départ, changement d'organisateur).
+   *
+   * Les deux membres échangent aussi leur place dans l'ordre fixe : le nouvel
+   * administrateur prend la place réservée à l'administrateur (dernier tour),
+   * l'ancien reprend celle du nouveau. Les autres membres gardent la leur.
+   * Le nouvel administrateur ne peut plus participer à un échange de tours :
+   * ses échanges en cours sont annulés. Les validations en attente suivent le
+   * rôle : il les reprend là où l'ancien administrateur les a laissées.
+   */
+  async transferAdmin(
+    tontineId: string,
+    adminId: string,
+    targetUserId: string,
+  ): Promise<{ admin_id: string }> {
+    const tontine = await this.tontineRepository.findOne({
+      where: { id: tontineId },
+    });
+    if (!tontine) throw new NotFoundException('Tontine introuvable');
+    if (
+      ![TontineStatus.PENDING, TontineStatus.ACTIVE].includes(tontine.status)
+    ) {
+      throw new BadRequestException(
+        'Cette tontine est terminée : son administration ne peut plus changer.',
+      );
+    }
+    const memberships = await this.membershipRepository.find({
+      where: { tontine_id: tontineId, user_id: In([adminId, targetUserId]) },
+    });
+    const current = memberships.find((m) => m.user_id === adminId);
+    if (!current || current.role !== MembershipRole.ADMIN) {
+      throw new ForbiddenException(
+        "Seul l'administrateur peut transmettre son rôle.",
+      );
+    }
+    if (targetUserId === adminId) {
+      throw new BadRequestException('Vous êtes déjà administrateur.');
+    }
+    const next = memberships.find((m) => m.user_id === targetUserId);
+    if (!next) {
+      throw new NotFoundException(
+        'Ce membre ne fait pas partie de la tontine.',
+      );
+    }
+
+    await this.cancelOpenSwaps(tontineId, targetUserId);
+    await this.tontineRepository.manager.transaction(async (tx) => {
+      await tx.update(
+        Membership,
+        { id: current.id },
+        { role: MembershipRole.MEMBER, position: next.position },
+      );
+      await tx.update(
+        Membership,
+        { id: next.id },
+        { role: MembershipRole.ADMIN, position: current.position },
+      );
+      await tx.update(Tontine, { id: tontineId }, { creator_id: targetUserId });
+    });
+
+    await this.activity.record(
+      tontineId,
+      adminId,
+      ActivityType.ADMIN_TRANSFERRED,
+      { member_id: targetUserId },
+    );
+    const others = await this.membershipRepository.find({
+      where: { tontine_id: tontineId },
+      select: ['user_id'],
+    });
+    await this.notifications.notify({
+      userIds: [targetUserId],
+      type: NotificationType.ADMIN_TRANSFERRED,
+      tontineId,
+      title: `Vous administrez ${tontine.name}`,
+      body: 'Vous validez désormais les versements et gérez les membres de la tontine.',
+    });
+    await this.notifications.notify({
+      userIds: others
+        .map((m) => m.user_id)
+        .filter((id) => id !== targetUserId && id !== adminId),
+      type: NotificationType.ADMIN_TRANSFERRED,
+      tontineId,
+      title: `Nouvel administrateur · ${tontine.name}`,
+      body: "L'administration de la tontine a été confiée à un autre membre.",
+    });
+    return { admin_id: targetUserId };
+  }
+
   async removeMember(
     tontineId: string,
     adminId: string,

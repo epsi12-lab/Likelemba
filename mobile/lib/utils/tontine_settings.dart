@@ -68,3 +68,15 @@ String selectionMethodLabel(String? value) => switch (value) {
       'RANDOM' => 'Tirage au sort',
       _ => value ?? '',
     };
+
+/// Fuseau proposé par défaut d'après l'indicatif du numéro de l'utilisateur
+/// (l'administrateur reste libre d'en choisir un autre).
+String defaultTimezoneFor(String? phoneNumber) {
+  final phone = phoneNumber ?? '';
+  if (phone.startsWith('+243')) return 'Africa/Kinshasa';
+  if (phone.startsWith('+32')) return 'Europe/Brussels';
+  return 'Europe/Paris';
+}
+
+/// Cagnotte d'un tour : la cotisation de chacun des autres membres.
+double potFor(double contribution, int members) => members <= 1 ? 0 : contribution * (members - 1);

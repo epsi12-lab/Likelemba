@@ -680,17 +680,50 @@ class _DeclareSheetState extends ConsumerState<DeclareSheet> {
     super.dispose();
   }
 
+  /// Même règle que l'API : pas dans le futur, et au plus 90 jours avant le
+  /// début du tour (et non avant aujourd'hui).
+  DateTime get _earliestPaidOn {
+    final start = parseApiDate((widget.board['cycle'] as Map?)?['start_date']);
+    final today = DateTime.now();
+    final earliest = (start ?? today).subtract(const Duration(days: 90));
+    return DateTime(earliest.year, earliest.month, earliest.day);
+  }
+
+  bool _sameDay(DateTime a, DateTime b) => a.year == b.year && a.month == b.month && a.day == b.day;
+
   Future<void> _pickDate() async {
     final today = DateTime.now();
     final picked = await showDatePicker(
       context: context,
-      initialDate: _paidOn.isAfter(today) ? today : _paidOn,
-      firstDate: today.subtract(const Duration(days: 90)),
+      initialDate: _paidOn.isAfter(today) ? today : (_paidOn.isBefore(_earliestPaidOn) ? _earliestPaidOn : _paidOn),
+      firstDate: _earliestPaidOn,
       lastDate: today,
       helpText: 'Date du paiement',
     );
     if (picked != null) setState(() => _paidOn = picked);
   }
+
+  /// Aide adaptée au moyen de paiement choisi.
+  String get _referenceHint => switch (_method) {
+        'MOBILE_MONEY' => 'Numéro de transaction reçu par SMS',
+        'BANK_TRANSFER' => 'Libellé ou référence du virement',
+        'CASH' => 'Remis à qui, et où ?',
+        _ => 'Tout ce qui aide à retrouver le paiement',
+      };
+
+  static String _methodShort(String method) => switch (method) {
+        'MOBILE_MONEY' => 'Mobile Money',
+        'BANK_TRANSFER' => 'Virement',
+        'CASH' => 'Espèces',
+        _ => 'Autre',
+      };
+
+  static IconData _methodIcon(String method) => switch (method) {
+        'MOBILE_MONEY' => Icons.phone_iphone,
+        'BANK_TRANSFER' => Icons.account_balance_outlined,
+        'CASH' => Icons.payments_outlined,
+        _ => Icons.more_horiz,
+      };
 
   Future<void> _submit() async {
     if (!_formKey.currentState!.validate()) return;
@@ -728,6 +761,7 @@ class _DeclareSheetState extends ConsumerState<DeclareSheet> {
         }
       }
       if (!mounted) return;
+      Haptics.success();
       final messenger = ScaffoldMessenger.of(context);
       refreshCycle(ref, cycleId: widget.cycleId, tontineId: widget.tontineId);
       Navigator.pop(context);
@@ -749,13 +783,26 @@ class _DeclareSheetState extends ConsumerState<DeclareSheet> {
   @override
   Widget build(BuildContext context) {
     final theme = Theme.of(context);
+    final scheme = theme.colorScheme;
+    final colors = context.appColors;
     final board = widget.board;
     final cycle = Map<String, dynamic>.from(board['cycle'] as Map);
-    final beneficiary = cycle['beneficiary']?['full_name'] ?? 'le bénéficiaire';
+    final beneficiary = (cycle['beneficiary']?['full_name'] as String?) ?? 'le bénéficiaire';
     final amount = formatMoney(board['contribution'], board['currency'] as String?);
+    final dueAt = parseApiDate(cycle['due_at']);
+    final today = DateTime.now();
+    final yesterday = today.subtract(const Duration(days: 1));
+    final isToday = _sameDay(_paidOn, today);
+    final isYesterday = _sameDay(_paidOn, yesterday);
+    final canPickYesterday = !yesterday.isBefore(_earliestPaidOn);
+
+    Widget label(String text) => Padding(
+          padding: const EdgeInsets.only(top: 20, bottom: 8),
+          child: Text(text, style: theme.textTheme.titleSmall),
+        );
 
     return Padding(
-      padding: EdgeInsets.only(left: 20, right: 20, top: 20, bottom: MediaQuery.of(context).viewInsets.bottom + 20),
+      padding: EdgeInsets.only(left: 20, right: 20, top: 4, bottom: MediaQuery.of(context).viewInsets.bottom + 20),
       child: Form(
         key: _formKey,
         child: SingleChildScrollView(
@@ -764,41 +811,82 @@ class _DeclareSheetState extends ConsumerState<DeclareSheet> {
             mainAxisSize: MainAxisSize.min,
             children: [
               Text(widget.existing == null ? 'Déclarer mon versement' : 'Compléter ma déclaration', style: theme.textTheme.titleLarge),
-              const SizedBox(height: 8),
-              Text(
-                'Versez $amount à $beneficiary par votre moyen habituel, puis déclarez-le ici. '
-                "Likelemba ne fait jamais transiter l'argent.",
-                style: theme.textTheme.bodyMedium,
+              const SizedBox(height: 12),
+              Container(
+                padding: const EdgeInsets.all(16),
+                decoration: BoxDecoration(color: colors.goldContainer, borderRadius: BorderRadius.circular(18)),
+                child: Column(
+                  crossAxisAlignment: CrossAxisAlignment.start,
+                  children: [
+                    Text('Montant à verser', style: theme.textTheme.labelMedium?.copyWith(color: colors.onGoldContainer)),
+                    const SizedBox(height: 2),
+                    Text(amount, style: theme.textTheme.headlineSmall?.copyWith(color: colors.onGoldContainer)),
+                    const SizedBox(height: 4),
+                    Text(
+                      'À $beneficiary${dueAt != null ? ', échéance ${formatDeadline(dueAt)}' : ''}. '
+                      'Versez par votre moyen habituel : Likelemba ne fait jamais transiter l’argent.',
+                      style: theme.textTheme.bodySmall?.copyWith(color: colors.onGoldContainer),
+                    ),
+                  ],
+                ),
               ),
               if (widget.existing?['review_reason'] != null && widget.existing?['status'] == 'NEEDS_INFO') ...[
                 const SizedBox(height: 12),
                 _Banner(icon: Icons.help_outline, text: 'Précision demandée : ${widget.existing!['review_reason']}'),
               ],
-              const SizedBox(height: 20),
-              DropdownButtonFormField<String>(
-                initialValue: _method,
-                isExpanded: true,
-                decoration: const InputDecoration(labelText: 'Moyen de paiement', prefixIcon: Icon(Icons.account_balance_wallet_outlined)),
-                items: [for (final m in paymentMethods) DropdownMenuItem(value: m, child: Text(paymentMethodLabel(m)))],
-                onChanged: (v) => setState(() => _method = v ?? _method),
+              label('Comment avez-vous payé ?'),
+              Wrap(
+                spacing: 8,
+                runSpacing: 8,
+                children: [
+                  for (final m in paymentMethods)
+                    ChoiceChip(
+                      avatar: Icon(_methodIcon(m), size: 18),
+                      label: Text(_methodShort(m)),
+                      selected: _method == m,
+                      showCheckmark: false,
+                      onSelected: (_) {
+                        Haptics.tap();
+                        setState(() => _method = m);
+                      },
+                    ),
+                ],
               ),
-              const SizedBox(height: 16),
-              InkWell(
-                onTap: _pickDate,
-                borderRadius: BorderRadius.circular(8),
-                child: InputDecorator(
-                  decoration: const InputDecoration(labelText: 'Date du paiement', prefixIcon: Icon(Icons.event)),
-                  child: Text(formatDayMonthYear(_paidOn)),
-                ),
+              label('Quand ?'),
+              Wrap(
+                spacing: 8,
+                runSpacing: 8,
+                children: [
+                  ChoiceChip(
+                    label: const Text('Aujourd’hui'),
+                    selected: isToday,
+                    showCheckmark: false,
+                    onSelected: (_) => setState(() => _paidOn = today),
+                  ),
+                  if (canPickYesterday)
+                    ChoiceChip(
+                      label: const Text('Hier'),
+                      selected: isYesterday,
+                      showCheckmark: false,
+                      onSelected: (_) => setState(() => _paidOn = yesterday),
+                    ),
+                  ChoiceChip(
+                    avatar: const Icon(Icons.event, size: 18),
+                    label: Text(isToday || isYesterday ? 'Autre date' : formatDayMonthYear(_paidOn)),
+                    selected: !isToday && !isYesterday,
+                    showCheckmark: false,
+                    onSelected: (_) => _pickDate(),
+                  ),
+                ],
               ),
-              const SizedBox(height: 16),
+              label('Détails'),
               TextFormField(
                 controller: _reference,
                 maxLength: 100,
-                decoration: const InputDecoration(
+                decoration: InputDecoration(
                   labelText: 'Référence (facultatif)',
-                  hintText: 'Numéro de transaction, libellé du virement…',
-                  prefixIcon: Icon(Icons.tag),
+                  hintText: _referenceHint,
+                  prefixIcon: const Icon(Icons.tag),
                 ),
               ),
               TextFormField(
@@ -806,16 +894,15 @@ class _DeclareSheetState extends ConsumerState<DeclareSheet> {
                 maxLength: 500,
                 maxLines: 3,
                 minLines: 1,
-                decoration: const InputDecoration(labelText: 'Message (facultatif)', prefixIcon: Icon(Icons.notes)),
+                decoration: const InputDecoration(labelText: 'Message pour l’administrateur (facultatif)', prefixIcon: Icon(Icons.notes)),
               ),
-              const SizedBox(height: 8),
-              Text('Preuves (facultatif)', style: theme.textTheme.titleSmall),
-              const SizedBox(height: 4),
+              label('Preuves'),
               Text(
-                'Capture Mobile Money, reçu de virement… Visibles par les membres de la tontine.',
-                style: theme.textTheme.bodySmall,
+                'Une capture Mobile Money ou la photo d’un reçu accélère la validation. '
+                'Elles ne sont visibles que des membres de la tontine ; leur position GPS est effacée.',
+                style: theme.textTheme.bodySmall?.copyWith(color: scheme.onSurfaceVariant),
               ),
-              const SizedBox(height: 8),
+              const SizedBox(height: 10),
               Wrap(
                 spacing: 8,
                 runSpacing: 8,
@@ -829,12 +916,13 @@ class _DeclareSheetState extends ConsumerState<DeclareSheet> {
                     _AddThumbnail(onTap: _saving ? null : _addProof),
                 ],
               ),
-              const SizedBox(height: 16),
-              FilledButton(
+              const SizedBox(height: 24),
+              FilledButton.icon(
                 onPressed: _saving ? null : _submit,
-                child: _saving
-                    ? const SizedBox(height: 20, width: 20, child: CircularProgressIndicator(strokeWidth: 2))
-                    : Text(widget.existing == null ? 'Déclarer le versement' : 'Envoyer'),
+                icon: _saving
+                    ? const SizedBox(height: 18, width: 18, child: CircularProgressIndicator(strokeWidth: 2))
+                    : const Icon(Icons.send_outlined),
+                label: Text(widget.existing == null ? 'Déclarer le versement' : 'Envoyer les précisions'),
               ),
             ],
           ),
