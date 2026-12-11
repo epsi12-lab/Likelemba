@@ -18,8 +18,8 @@ describe('Profil et suppression du compte (e2e)', () => {
   let storage: MemoryFileStorage;
   const PIN = '582014';
   const people = {
-    A: { phone: '+33613000001', name: 'Admin Compte', token: '', id: '' },
-    B: { phone: '+33613000002', name: 'Membre Compte', token: '', id: '' },
+    A: { phone: '+33617000001', name: 'Admin Compte', token: '', id: '' },
+    B: { phone: '+33617000002', name: 'Membre Compte', token: '', id: '' },
   };
   let tontineId: string;
   let declB: string;
