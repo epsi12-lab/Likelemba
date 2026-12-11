@@ -8,6 +8,12 @@ Catégories : Ajouté, Modifié, Obsolète, Retiré, Corrigé, Sécurité.
 
 ## [Non publié]
 
+## [0.1.0] - 2026-12-12
+
+Première version déployée pour le pilote en famille. Les données de l'ancienne
+version sont converties au démarrage par les migrations (sauvegarde de la base
+indispensable avant la mise en production).
+
 ### Ajouté
 
 - Transmission du rôle d'administrateur (`POST /tontines/:id/transfer-admin`, confirmée par le PIN), en attente comme en cours de tontine. En ordre fixe, l'ancien et le nouvel administrateur échangent leur place (l'administrateur passe en dernier) ; les autres gardent la leur. Le nouvel administrateur et les autres membres sont prévenus ; l'événement apparaît dans le fil d'activité. App : « Confier l'administration » sur la fiche d'un membre.
@@ -102,6 +108,7 @@ Catégories : Ajouté, Modifié, Obsolète, Retiré, Corrigé, Sécurité.
 
 ### Corrigé
 
+- Données de l'ancienne version réparées à la mise à jour : numéros saisis au format national congolais (« 0812… ») passés en +243, sans quoi leurs titulaires ne pouvaient plus se connecter ; tours de l'ancien circuit de collecte non clôturés rouverts pour qu'on puisse y déclarer ; membres sans position numérotés dans leur ordre d'arrivée.
 - App : la date d'un versement pouvait être refusée à tort ; le calendrier suit maintenant la règle de l'API (jusqu'à 90 jours avant le début du tour).
 - App : création d'une tontine alignée sur l'API (nom de 2 à 80 caractères, description limitée à 500, espaces retirés).
 - App : le relevé PDF tenait sur une seule page et échouait au-delà d'une vingtaine de versements ; il ne reprenait que les 100 plus récents. Il couvre désormais toute la période, sur autant de pages que nécessaire.
@@ -141,3 +148,6 @@ Catégories : Ajouté, Modifié, Obsolète, Retiré, Corrigé, Sécurité.
 - Tirage au sort des bénéficiaires et codes d'invitation générés avec un aléa cryptographique (`crypto.randomInt`) au lieu de `Math.random` (alerte CodeQL).
 - Dépendances mises à jour : de 34 vulnérabilités en production (dont 2 critiques) à 3 de gravité moyenne.
 - `backend_logs.txt` et `.idea/` retirés du suivi Git.
+
+[Non publié]: https://github.com/epsi12-lab/Likelemba/compare/v0.1.0...develop
+[0.1.0]: https://github.com/epsi12-lab/Likelemba/releases/tag/v0.1.0
