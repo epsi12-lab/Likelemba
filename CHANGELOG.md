@@ -10,6 +10,12 @@ Catégories : Ajouté, Modifié, Obsolète, Retiré, Corrigé, Sécurité.
 
 ### Ajouté
 
+- API : chaque tontine de `GET /tontines` indique où en est l'utilisateur dans le tour en cours (`my_turn` : rôle, statut de sa déclaration, échéance, montant, cagnotte, versements validés, réception confirmée, nombre de décisions qui l'attendent).
+- App (3h) : accueil refait, avec une salutation selon l'heure et le prénom, le résumé de la journée, les totaux « À verser », « En attente » et « À recevoir » par devise, et « Mes tours en cours » triés par urgence.
+- App (3h) : détail d'une tontine refait. La cagnotte s'affiche avec un anneau de progression et la bénéficiaire en or ; une carte « action du moment » propose déclarer, compléter, confirmer la réception ou clôturer ; chaque versement a sa pastille de statut. Pour une tontine en préparation, le code d'invitation est affiché.
+- App (3h) : squelettes de chargement, états vides et messages d'erreur avec « Réessayer » sur tous les écrans ; retours tactiles sur les actions importantes.
+- App : modification du montant, de la fréquence et du délai de grâce tant que la tontine n'a pas démarré (déjà permis par l'API).
+- App : recours « Vous ne recevez pas de code ? » sur les écrans de PIN oublié.
 - Identité visuelle : nouveau logo (quatre membres et le bénéficiaire en or), palette gris ardoise, vert profond et or, police Plus Jakarta Sans. Icônes Android (adaptative, monochrome pour Android 13), iOS et web ; petite icône des notifications push.
 - App : mode sombre, qui suit le téléphone par défaut ; choix « Apparence » dans le profil (comme le téléphone, clair, sombre).
 - App : écran de démarrage aux couleurs de la marque (Android et iOS) et trois écrans de présentation au premier lancement.
@@ -90,6 +96,10 @@ Catégories : Ajouté, Modifié, Obsolète, Retiré, Corrigé, Sécurité.
 
 ### Corrigé
 
+- App : « À verser » comptait encore un versement déjà déclaré ou validé, et « À recevoir » une cagnotte déjà reçue.
+- App : un membre à qui l'on demandait une précision n'avait pas de bouton pour compléter sa déclaration.
+- App : « En retard » s'affichait pour tout le tour après le délai de grâce, même quand tous les versements étaient faits ; il n'apparaît plus que s'il manque un versement.
+- App : le menu d'une tontine proposait d'inviter dans une tontine déjà démarrée, de la supprimer une fois terminée, ou de la quitter une fois terminée, ce que l'API refuse ; il contenait aussi une entrée « Gérer les membres » sans effet. Le menu suit désormais les règles de l'API.
 - App : le nom « likelemba » manquait sous le logo de l'écran de démarrage et de la première page de présentation.
 - App : fréquence et ordre de passage affichés en français (« Mensuelle », « Ordre fixe ») au lieu des codes de l'API.
 - App : barre de l'écran d'inscription illisible (texte blanc sur fond blanc) ; indicateur de chargement invisible dans les boutons désactivés.
