@@ -15,6 +15,7 @@ import '../../utils/declarations.dart';
 import '../../widgets/ui.dart';
 import '../../widgets/turn_style.dart';
 import '../tontine/to_review_screen.dart';
+import '../tontine/seasons_section.dart';
 import '../notifications/notifications_screen.dart';
 import '../../services/push_service.dart';
 import '../profile/profile_screen.dart' show DeclarationHistoryScreen;
@@ -35,6 +36,7 @@ class HomeScreen extends ConsumerWidget {
       ref.invalidate(toReviewProvider);
       ref.invalidate(unreadNotificationsProvider);
       ref.invalidate(myJoinRequestsProvider);
+      ref.invalidate(mySeasonInvitationsProvider);
     }
 
     return PushGate(
@@ -67,6 +69,7 @@ class HomeScreen extends ConsumerWidget {
                   crossAxisAlignment: CrossAxisAlignment.stretch,
                   children: [
                     const ToReviewBanner(),
+                    const MySeasonInvitations(),
                     const _MyJoinRequests(),
                     SectionHeader(
                       'Mes tours en cours',

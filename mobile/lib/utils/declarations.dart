@@ -89,6 +89,8 @@ String activityText(Map<String, dynamic> event, Map<String, String> names, {Stri
     'SWAP_APPROVED' => '$actor $has approuvé l’échange de tours entre ${_obj(member)} et ${_obj(other)}',
     'SWAP_REJECTED' => '$actor $has refusé l’échange de tours entre ${_obj(member)} et ${_obj(other)}',
     'TONTINE_COMPLETED' => 'Tous les tours sont terminés',
+    'SEASON_CREATED' => '$actor $has lancé la saison ${data['season'] ?? ''}'.trimRight(),
+    'SEASON_DECLINED' => '$actor ne ${actor == 'Vous' ? 'participez' : 'participe'} pas à cette saison',
     'ADMIN_TRANSFERRED' => member == 'Vous'
         ? '$actor vous $has confié l’administration de la tontine'
         : '$actor $has confié l’administration de la tontine à $member',

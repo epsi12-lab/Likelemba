@@ -28,7 +28,10 @@ Future<void> exportTontineStatement(BuildContext context, WidgetRef ref, Map<Str
     };
     messenger.hideCurrentSnackBar();
     await PdfService.generateTontineStatement(
-      tontineName: (tontine['name'] as String?) ?? 'Tontine',
+      tontineName: [
+        (tontine['name'] as String?) ?? 'Tontine',
+        if (((tontine['season'] as num?)?.toInt() ?? 1) > 1) 'saison ${tontine['season']}',
+      ].join(', '),
       details: 'Cotisation ${formatMoney(contribution, currency)} · '
           '${frequencyLabel(tontine['frequency'] as String?)} · $members membres · '
           '${selectionMethodLabel(tontine['selection_method'] as String?)}',

@@ -15,6 +15,22 @@ void main() {
       expect(text, 'Alice a validé le versement de Chloé');
     });
 
+    test('saisons : lancement et refus', () {
+      expect(
+        activityText({'type': 'SEASON_CREATED', 'actor': {'id': 'a', 'full_name': 'Alice'}, 'data': {'season': 2}}, names),
+        'Alice a lancé la saison 2',
+      );
+      expect(
+        activityText({'type': 'SEASON_DECLINED', 'actor': {'id': 'b', 'full_name': 'Bruno'}, 'data': {}}, names),
+        'Bruno ne participe pas à cette saison',
+      );
+      expect(
+        activityText({'type': 'SEASON_DECLINED', 'actor': {'id': 'b', 'full_name': 'Bruno'}, 'data': {}}, names,
+            currentUserId: 'b'),
+        'Vous ne participez pas à cette saison',
+      );
+    });
+
     test('transmission de l’administration', () {
       final event = {
         'type': 'ADMIN_TRANSFERRED',

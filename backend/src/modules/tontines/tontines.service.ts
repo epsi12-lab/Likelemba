@@ -156,7 +156,7 @@ export class TontinesService {
 
   // Regénère tant que le code tombe sur une collision en base : un code
   // d'invitation doit être unique sans exception.
-  private async generateUniqueInviteCode(): Promise<string> {
+  async generateUniqueInviteCode(): Promise<string> {
     for (let attempt = 0; attempt < 10; attempt++) {
       const code = this.generateInviteCode();
       const existing = await this.tontineRepository.findOne({
@@ -169,7 +169,7 @@ export class TontinesService {
     );
   }
 
-  private computeInviteExpiry(): Date {
+  computeInviteExpiry(): Date {
     const expiry = new Date();
     expiry.setDate(expiry.getDate() + INVITE_CODE_TTL_DAYS);
     return expiry;
