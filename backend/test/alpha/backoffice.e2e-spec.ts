@@ -35,6 +35,8 @@ describe('Back-office (e2e)', () => {
     'support.e2e@likelemba.test',
     'admin.e2e@likelemba.test',
   ];
+  // Mots de passe de test uniquement, jamais utilisés ailleurs.
+  const PASSWORDS = ['support-e2e-mot-de-passe', 'admin-e2e-mot-de-passe'];
   let support: {
     email: string;
     password: string;
@@ -85,14 +87,16 @@ describe('Back-office (e2e)', () => {
       email: staffEmails[0],
       fullName: 'Support E2E',
       role: StaffRole.SUPPORT,
+      password: PASSWORDS[0],
     });
     const a = await createStaffAccount(db, {
       email: staffEmails[1],
       fullName: 'Admin E2E',
       role: StaffRole.ADMIN,
+      password: PASSWORDS[1],
     });
-    support = { ...s, token: '' };
-    admin = { ...a, token: '' };
+    support = { ...s, password: PASSWORDS[0], token: '' };
+    admin = { ...a, password: PASSWORDS[1], token: '' };
 
     const tontine = await api()
       .post('/tontines')

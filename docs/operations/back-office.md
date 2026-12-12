@@ -26,7 +26,7 @@ Outil web réservé à l'équipe Likelemba (ADR-0009), servi par l'API à l'adre
    npm run staff:create -- --email <e-mail> --name "<Prénom Nom>" --role ADMIN
    unset DATABASE_URL DB_PASS BACKOFFICE_ENCRYPTION_KEY
    ```
-   La commande affiche une seule fois le mot de passe et le secret de double authentification : enregistrer le secret dans l'application d'authentification (lien `otpauth://` ou saisie manuelle), ranger le mot de passe dans le coffre, puis fermer le terminal.
+   La commande demande le mot de passe deux fois, sans l'afficher (12 caractères au moins, à ranger dans le coffre). Elle affiche ensuite une seule fois le secret de double authentification : l'enregistrer dans l'application d'authentification (lien `otpauth://` ou saisie manuelle), puis fermer le terminal.
 
 ## Réinitialiser un PIN oublié
 

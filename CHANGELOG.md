@@ -14,7 +14,7 @@ Catégories : Ajouté, Modifié, Obsolète, Retiré, Corrigé, Sécurité.
 
 ### Ajouté
 
-- Back-office d'exploitation (ADR-0009), premier palier, à l'adresse `/backoffice/` : comptes d'équipe créés en ligne de commande (`npm run staff:create`), mot de passe et double authentification TOTP (secret chiffré AES-256-GCM avec `BACKOFFICE_ENCRYPTION_KEY`), sessions de 30 minutes, blocage après 5 échecs. Indicateurs, recherche d'un compte par numéro complet, déblocage, code de réinitialisation du PIN (demande reçue du numéro du compte, à confirmer), vue en lecture seule d'une tontine, journal des actions avec motif (rôle administrateur). Numéros toujours masqués. Migration `Backoffice`.
+- Back-office d'exploitation (ADR-0009), premier palier, à l'adresse `/backoffice/` : comptes d'équipe créés en ligne de commande (`npm run staff:create`, mot de passe saisi sans affichage), mot de passe et double authentification TOTP (secret chiffré AES-256-GCM avec `BACKOFFICE_ENCRYPTION_KEY`), sessions de 30 minutes, blocage après 5 échecs. Indicateurs, recherche d'un compte par numéro complet, déblocage, code de réinitialisation du PIN (demande reçue du numéro du compte, à confirmer), vue en lecture seule d'une tontine, journal des actions avec motif (rôle administrateur). Numéros toujours masqués. Migration `Backoffice`.
 - App : « Code PIN oublié » mène au support par WhatsApp depuis le numéro du compte, puis à la saisie du code reçu (« J'ai un code du support ») ; l'envoi par SMS reste désactivé jusqu'à la vérification des numéros.
 
 ### Modifié
