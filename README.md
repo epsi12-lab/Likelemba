@@ -4,7 +4,7 @@
 
 Likelemba aide une famille ou un groupe d'amis à organiser une tontine rotative : chacun verse sa cotisation au bénéficiaire du tour par ses moyens habituels, la déclare dans l'app avec une preuve, l'administrateur la valide, le bénéficiaire confirme la réception, et le tour suivant commence. L'application ne reçoit, ne détient et ne transfère jamais d'argent.
 
-Le produit est en **phase pilote** (version 0.1.0 en préparation), testé en famille entre la France, la Belgique et la RDC.
+Le produit est en **phase pilote** (version 0.1.0 en préparation), testé par une équipe pilote de volontaires entre la France, la Belgique et la RDC.
 
 ## Fonctionnalités
 

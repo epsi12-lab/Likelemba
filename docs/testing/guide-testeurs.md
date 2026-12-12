@@ -1,6 +1,6 @@
 # Guide des testeurs du pilote
 
-Version du 11 décembre 2026. Ce guide accompagne les membres de la famille qui testent Likelemba avant son ouverture. Le guide d'utilisation complet est sur le site : `/legal/guide.html`.
+Version du 11 décembre 2026. Ce guide accompagne les membres de l'équipe pilote qui testent Likelemba avant son ouverture. Le guide d'utilisation complet est sur le site : `/legal/guide.html`.
 
 ## Avant de commencer
 

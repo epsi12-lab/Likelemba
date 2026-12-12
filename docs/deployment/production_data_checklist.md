@@ -8,7 +8,7 @@ Ces informations seront visibles sur la vitrine web et dans l'application mobile
 | État | Élément | Valeur Actuelle (Fictive) | Valeur Réelle à Fournir |
 | :---: | :--- | :--- | :--- |
 | [x] | **Email de Support** | `support@likelemba.cd` | `likelemba.rdc@gmail.com` |
-| [x] | **Téléphone de Contact** | `+243 812 345 678` | `+243815012462` |
+| [x] | **Téléphone de Contact** | `+243 812 345 678` | `+33749199894` |
 | [ ] | **Lien WhatsApp** | `#` | |
 | [ ] | **Lien Facebook** | `#` | |
 | [ ] | **Lien Instagram** | `#` | |
