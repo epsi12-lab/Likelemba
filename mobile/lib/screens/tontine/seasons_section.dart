@@ -7,6 +7,7 @@ import '../../providers/user_provider.dart';
 import '../../services/api_service.dart';
 import '../../utils/api_error.dart';
 import '../../utils/currency.dart';
+import '../../utils/declarations.dart';
 import '../../utils/theme.dart';
 import '../../utils/tontine_settings.dart';
 import '../../widgets/ui.dart';
