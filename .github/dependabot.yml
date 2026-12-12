@@ -1,9 +1,15 @@
 # Mises à jour de dépendances proposées chaque semaine, vers develop.
+# Délai de 7 jours après la sortie d'une version (cooldown) : une version
+# piégée a le temps d'être repérée et retirée avant d'être proposée.
+# Les actions GitHub sont épinglées par SHA ; Dependabot met à jour le SHA
+# et le commentaire de version.
 version: 2
 updates:
   - package-ecosystem: npm
     directory: /backend
     target-branch: develop
+    cooldown:
+      default-days: 7
     schedule:
       interval: weekly
     open-pull-requests-limit: 5
@@ -13,11 +19,15 @@ updates:
   - package-ecosystem: pub
     directory: /mobile
     target-branch: develop
+    cooldown:
+      default-days: 7
     schedule:
       interval: weekly
     open-pull-requests-limit: 5
   - package-ecosystem: github-actions
     directory: /
     target-branch: develop
+    cooldown:
+      default-days: 7
     schedule:
       interval: monthly

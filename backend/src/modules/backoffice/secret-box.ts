@@ -43,9 +43,14 @@ export class BackofficeKeys {
   }
 }
 
+/** Longueur de l'étiquette d'authentification AES-GCM, en octets. */
+const GCM_TAG_LENGTH = 16;
+
 export function encryptSecret(key: Buffer, plain: string): string {
   const iv = randomBytes(12);
-  const cipher = createCipheriv('aes-256-gcm', key, iv);
+  const cipher = createCipheriv('aes-256-gcm', key, iv, {
+    authTagLength: GCM_TAG_LENGTH,
+  });
   const data = Buffer.concat([cipher.update(plain, 'utf8'), cipher.final()]);
   const tag = cipher.getAuthTag();
   return ['v1', iv, tag, data]
@@ -58,12 +63,19 @@ export function decryptSecret(key: Buffer, payload: string): string {
   if (version !== 'v1' || !iv || !tag || !data) {
     throw new Error('Secret chiffré illisible');
   }
+  const tagBytes = Buffer.from(tag, 'base64');
+  // Une étiquette tronquée affaiblit l'authentification GCM : on exige les
+  // 16 octets complets, et Node la vérifie aussi via authTagLength.
+  if (tagBytes.length !== GCM_TAG_LENGTH) {
+    throw new Error('Secret chiffré illisible');
+  }
   const decipher = createDecipheriv(
     'aes-256-gcm',
     key,
     Buffer.from(iv, 'base64'),
+    { authTagLength: GCM_TAG_LENGTH },
   );
-  decipher.setAuthTag(Buffer.from(tag, 'base64'));
+  decipher.setAuthTag(tagBytes);
   return Buffer.concat([
     decipher.update(Buffer.from(data, 'base64')),
     decipher.final(),

@@ -41,10 +41,10 @@ type Env = Record<string, string | undefined>;
 /**
  * Options TLS de la connexion Postgres.
  * - DATABASE_SSL_CA (certificat PEM de l'hébergeur, ex. Supabase) : le
- *   certificat du serveur est réellement vérifié. C'est la configuration
- *   visée en production.
- * - DATABASE_SSL=true sans CA : chiffré mais sans vérification du certificat
- *   (comportement historique, à éviter en production).
+ *   certificat et le nom d'hôte du serveur sont réellement vérifiés.
+ * - Production, ou DATABASE_SSL=true, sans DATABASE_SSL_CA : refus de
+ *   démarrer. Une connexion chiffrée sans vérification du certificat
+ *   n'empêche pas une interception ; ce mode n'existe plus.
  * - Sinon : pas de TLS (base locale de développement ou de CI).
  */
 export function buildSslOptions(env: Env): PostgresConnectionOptions['ssl'] {
@@ -53,7 +53,10 @@ export function buildSslOptions(env: Env): PostgresConnectionOptions['ssl'] {
     return { ca, rejectUnauthorized: true };
   }
   if (env.DATABASE_SSL === 'true' || env.NODE_ENV === 'production') {
-    return { rejectUnauthorized: false };
+    throw new Error(
+      'DATABASE_SSL_CA manquant : la connexion TLS à la base doit vérifier le ' +
+        'certificat du serveur (voir docs/operations/base-de-donnees.md).',
+    );
   }
   return false;
 }

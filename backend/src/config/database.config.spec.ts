@@ -12,6 +12,15 @@ describe('database.config', () => {
     });
   });
 
+  it('refuse une connexion TLS sans certificat en production', () => {
+    expect(() => buildSslOptions({ NODE_ENV: 'production' })).toThrow(
+      /DATABASE_SSL_CA manquant/,
+    );
+    expect(() => buildSslOptions({ DATABASE_SSL: 'true' })).toThrow(
+      /DATABASE_SSL_CA manquant/,
+    );
+  });
+
   it("n'active pas TLS en local", () => {
     expect(buildSslOptions({ NODE_ENV: 'development' })).toBe(false);
   });
@@ -20,6 +29,8 @@ describe('database.config', () => {
     const options = buildDatabaseOptions({
       NODE_ENV: 'production',
       DATABASE_URL: 'postgresql://u:p@h:5432/db',
+      DATABASE_SSL_CA:
+        '-----BEGIN CERTIFICATE-----\\nabc\\n-----END CERTIFICATE-----',
     });
     expect(options.synchronize).toBe(false);
     expect(options.migrationsRun).toBe(true);
