@@ -15,11 +15,11 @@ describe("Ordre de passage choisi par l'administrateur (e2e)", () => {
   let app: INestApplication<App>;
   const PIN = '582014';
   const people = {
-    A: { phone: '+33614000001', name: 'Jean Kabongo Mbuyi', token: '', id: '' },
-    B: { phone: '+33614000002', name: 'Marie Ilunga', token: '', id: '' },
-    C: { phone: '+33614000003', name: 'Paul Tshibanda', token: '', id: '' },
-    D: { phone: '+33614000004', name: 'Esther Ngalula', token: '', id: '' },
-    E: { phone: '+33614000005', name: 'Joseph Mukendi', token: '', id: '' },
+    A: { phone: '+33620000001', name: 'Jean Kabongo Mbuyi', token: '', id: '' },
+    B: { phone: '+33620000002', name: 'Marie Ilunga', token: '', id: '' },
+    C: { phone: '+33620000003', name: 'Paul Tshibanda', token: '', id: '' },
+    D: { phone: '+33620000004', name: 'Esther Ngalula', token: '', id: '' },
+    E: { phone: '+33620000005', name: 'Joseph Mukendi', token: '', id: '' },
   };
   type Who = keyof typeof people;
   let tontineId: string;
