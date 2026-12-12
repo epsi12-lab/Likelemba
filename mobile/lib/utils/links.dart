@@ -14,8 +14,8 @@ class SiteLinks {
   static const String accountDeletion = '$home/legal/suppression-compte.html';
 
   static const String supportEmail = 'likelemba.rdc@gmail.com';
-  static const String supportPhone = '+243815012462';
-  static const String supportPhoneLabel = '+243 815 012 462';
+  static const String supportPhone = '+33749199894';
+  static const String supportPhoneLabel = '+33 7 49 19 98 94';
 }
 
 /// Ouvre un lien (site, e-mail, téléphone) hors de l'app. Prévient

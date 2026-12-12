@@ -20,6 +20,7 @@ Catégories : Ajouté, Modifié, Obsolète, Retiré, Corrigé, Sécurité.
 ### Modifié
 
 - Politique de confidentialité : accès de l'équipe aux données pour le support, tracé et limité.
+- Numéro du support (téléphone et WhatsApp) : +33 7 49 19 98 94, dans l'app et sur le site.
 
 ### Ajouté
 
