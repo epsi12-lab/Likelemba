@@ -8,6 +8,10 @@ Catégories : Ajouté, Modifié, Obsolète, Retiré, Corrigé, Sécurité.
 
 ## [Non publié]
 
+### Documentation
+
+- Décisions d'architecture rédigées dans `docs/adr/` (ADR 0001 à 0008, et 0009 : back-office d'exploitation, à discuter), avec un modèle et un index.
+
 ### Ajouté
 
 - Saisons : l'administrateur d'une tontine terminée la relance (`POST /tontines/:id/relaunch`). La saison suivante est une nouvelle tontine reliée à la précédente (`season`, `series_id`, `previous_id`), avec les mêmes réglages modifiables avant le démarrage et un nouveau code ; une saison ne se relance qu'une fois. Chaque membre resté jusqu'au bout reçoit une invitation et répond « Je participe » ou « Je ne participe pas » (`GET /tontines/season-invitations/mine`, `POST /tontines/season-invitations/:id/accept|decline`) ; il reprend son rang en ordre fixe. Sans réponse au démarrage, l'invitation expire. L'administrateur suit les réponses (`GET /tontines/:id/season-invitations`) ; `GET /tontines/:id` indique les saisons voisines et si la relance est possible. App : « Relancer une nouvelle saison », invitations sur l'accueil, pastille « Saison N », lien vers l'historique de la saison précédente.
