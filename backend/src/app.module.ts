@@ -11,6 +11,7 @@ import { AppController } from './app.controller';
 import { AppService } from './app.service';
 import { buildDatabaseOptions } from './config/database.config';
 import { AuthModule } from './modules/auth/auth.module';
+import { BackofficeModule } from './modules/backoffice/backoffice.module';
 import { UsersModule } from './modules/users/users.module';
 import { TontinesModule } from './modules/tontines/tontines.module';
 import { CyclesModule } from './modules/cycles/cycles.module';
@@ -53,6 +54,7 @@ const paymentModules = () =>
     }),
     NotificationsModule,
     AuthModule,
+    BackofficeModule,
     UsersModule,
     TontinesModule,
     CyclesModule,

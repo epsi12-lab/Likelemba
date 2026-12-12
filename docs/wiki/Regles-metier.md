@@ -47,5 +47,6 @@ Ces règles sont appliquées par l'API ; l'application les reprend pour n'affich
 ## Comptes
 
 - Inscription par numéro de téléphone international et code PIN (6 chiffres). La vérification du numéro par SMS n'est pas encore active.
+- PIN oublié : tant que la vérification par SMS n'est pas active, le support remet un code à usage unique, seulement si la demande arrive depuis le numéro du compte.
 - Le numéro d'un membre n'est jamais transmis aux autres membres.
 - Suppression du compte par son titulaire, refusée tant qu'il participe à une tontine en préparation ou en cours ; le compte est ensuite anonymisé.

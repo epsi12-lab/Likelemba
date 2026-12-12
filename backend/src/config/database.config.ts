@@ -11,6 +11,8 @@ import { DeclarationProof } from '../common/entities/declaration-proof.entity';
 import { TurnSwap } from '../common/entities/turn-swap.entity';
 import { JoinRequest } from '../common/entities/join-request.entity';
 import { SeasonInvitation } from '../common/entities/season-invitation.entity';
+import { StaffUser } from '../common/entities/staff-user.entity';
+import { StaffAuditLog } from '../common/entities/staff-audit-log.entity';
 import { Notification } from '../common/entities/notification.entity';
 import { DeviceToken } from '../common/entities/device-token.entity';
 
@@ -27,6 +29,8 @@ export const ENTITIES = [
   TurnSwap,
   JoinRequest,
   SeasonInvitation,
+  StaffUser,
+  StaffAuditLog,
   Notification,
   DeviceToken,
 ];

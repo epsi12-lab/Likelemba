@@ -1,0 +1,89 @@
+<!DOCTYPE html>
+<html lang="fr">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="robots" content="noindex, nofollow">
+  <title>Likelemba · Back-office</title>
+  <link rel="stylesheet" href="/backoffice/backoffice.css">
+</head>
+<body>
+  <header class="bar">
+    <strong>Likelemba</strong> <span class="muted">back-office</span>
+    <span id="who" class="who" hidden></span>
+    <button id="logout" class="link" hidden>Se déconnecter</button>
+  </header>
+
+  <main>
+    <section id="login" class="card narrow">
+      <h1>Connexion de l'équipe</h1>
+      <p class="muted">Réservé à l'équipe Likelemba. Chaque action est enregistrée.</p>
+      <form id="login-form">
+        <label>E-mail <input name="email" type="email" autocomplete="username" required></label>
+        <label>Mot de passe <input name="password" type="password" autocomplete="current-password" required></label>
+        <label>Code de l'application d'authentification <input name="code" inputmode="numeric" pattern="\d{6}" maxlength="6" autocomplete="one-time-code" required></label>
+        <button type="submit">Se connecter</button>
+        <p id="login-error" class="error" role="alert"></p>
+      </form>
+    </section>
+
+    <section id="app" hidden>
+      <nav class="tabs">
+        <button data-tab="stats" class="active">Tableau de bord</button>
+        <button data-tab="users">Comptes</button>
+        <button data-tab="tontines">Tontines</button>
+        <button data-tab="audit" id="tab-audit" hidden>Journal</button>
+      </nav>
+
+      <div id="tab-stats" class="tab">
+        <div id="stats" class="grid"></div>
+      </div>
+
+      <div id="tab-users" class="tab" hidden>
+        <form id="user-search" class="row">
+          <input name="phone" placeholder="Numéro complet, ex. +243 812 345 678" required>
+          <button type="submit">Rechercher</button>
+        </form>
+        <p class="muted">Recherche exacte par numéro complet, pour ne jamais parcourir la base.</p>
+        <div id="user-result"></div>
+      </div>
+
+      <div id="tab-tontines" class="tab" hidden>
+        <form id="tontine-search" class="row">
+          <input name="q" placeholder="Nom de la tontine ou code LIK-XXXX-XXXX" required minlength="2">
+          <button type="submit">Rechercher</button>
+        </form>
+        <div id="tontine-result"></div>
+      </div>
+
+      <div id="tab-audit" class="tab" hidden>
+        <div id="audit"></div>
+      </div>
+    </section>
+  </main>
+
+  <dialog id="reset-dialog">
+    <form id="reset-form" method="dialog">
+      <h2>Code de réinitialisation du PIN</h2>
+      <p>Règle : la demande doit venir <strong>du numéro du compte</strong> (message WhatsApp ou SMS reçu de ce numéro). Le code se renvoie sur ce même fil, jamais ailleurs.</p>
+      <label class="check"><input type="checkbox" name="verified" required> J'ai reçu la demande depuis le numéro du compte</label>
+      <label>Motif <textarea name="reason" minlength="5" required placeholder="Ex. PIN oublié, message WhatsApp reçu du numéro le 12/12"></textarea></label>
+      <div class="row end">
+        <button type="button" class="secondary" data-close>Annuler</button>
+        <button type="submit">Générer le code</button>
+      </div>
+      <p class="error" role="alert"></p>
+    </form>
+  </dialog>
+
+  <dialog id="code-dialog">
+    <h2>Code à transmettre</h2>
+    <p class="code" id="code-value"></p>
+    <p id="code-expiry" class="muted"></p>
+    <p>Envoyez ce code sur le fil WhatsApp ou SMS d'où vient la demande. Le membre ouvre « Code PIN oublié », touche « J'ai un code du support », saisit ce code et choisit un nouveau PIN. Le code n'est affiché qu'ici et ne sert qu'une fois.</p>
+    <div class="row end"><button data-close>Fermer</button></div>
+  </dialog>
+
+  <script src="/backoffice/backoffice.js"></script>
+</body>
+</html>
