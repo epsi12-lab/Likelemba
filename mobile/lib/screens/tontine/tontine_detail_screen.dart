@@ -11,6 +11,7 @@ import '../../utils/api_error.dart';
 import '../../utils/currency.dart';
 import 'cycle_board.dart';
 import 'members_section.dart';
+import 'tontine_statement.dart';
 import '../../utils/reliability.dart';
 import '../../widgets/member_avatar.dart';
 import '../../utils/links.dart';
@@ -46,7 +47,14 @@ class TontineDetailScreen extends ConsumerWidget {
                 onPressed: () {
                   showModalBottomSheet(
                     context: context,
-                    builder: (context) => TontineSettingsSheet(tontine: tontine, isCreator: isCreator),
+                    // Les dialogues ouverts depuis la feuille s'appuient sur cet
+                    // écran, qui reste ouvert : la feuille, elle, est déjà fermée.
+                    builder: (_) => TontineSettingsSheet(
+                      tontine: tontine,
+                      isCreator: isCreator,
+                      host: context,
+                      hostRef: ref,
+                    ),
                   );
                 },
               );
@@ -518,13 +526,24 @@ class PreStartCheckSheet extends ConsumerWidget {
   }
 }
 
-class TontineSettingsSheet extends ConsumerWidget {
+class TontineSettingsSheet extends StatelessWidget {
   final Map<String, dynamic> tontine;
   final bool isCreator;
-  const TontineSettingsSheet({super.key, required this.tontine, required this.isCreator});
+
+  /// Écran de la tontine, qui ouvre les dialogues une fois la feuille fermée.
+  final BuildContext host;
+  final WidgetRef hostRef;
+
+  const TontineSettingsSheet({
+    super.key,
+    required this.tontine,
+    required this.isCreator,
+    required this.host,
+    required this.hostRef,
+  });
 
   @override
-  Widget build(BuildContext context, WidgetRef ref) {
+  Widget build(BuildContext context) {
     final status = tontine['status'] as String?;
     // Mêmes règles que l'API : on ne rejoint, ne supprime ni n'invite
     // qu'avant le démarrage ; on ne quitte pas une tontine terminée.
@@ -578,15 +597,27 @@ class TontineSettingsSheet extends ConsumerWidget {
                     ? 'Chaque membre a reçu son tour. L’historique reste consultable.'
                     : 'On ne rejoint plus une tontine une fois les tours lancés.'),
               ),
-            if (isCreator) ...[
+            if (!pending)
               ListTile(
-                leading: const Icon(Icons.edit_outlined),
-                title: const Text('Modifier les informations'),
+                leading: const Icon(Icons.picture_as_pdf_outlined),
+                title: const Text('Relevé PDF de la tontine'),
+                subtitle: const Text('Tous les tours et les versements de chacun'),
                 onTap: () {
                   Navigator.pop(context);
-                  showDialog(context: context, builder: (context) => EditTontineDialog(tontine: tontine));
+                  exportTontineStatement(host, hostRef, tontine);
                 },
               ),
+            if (isCreator) ...[
+              // Même règle que l'API : une tontine terminée ne se modifie plus.
+              if (!completed)
+                ListTile(
+                  leading: const Icon(Icons.edit_outlined),
+                  title: const Text('Modifier les informations'),
+                  onTap: () {
+                    Navigator.pop(context);
+                    showDialog(context: host, builder: (_) => EditTontineDialog(tontine: tontine));
+                  },
+                ),
               if (pending) ...[
                 ListTile(
                   leading: const Icon(Icons.qr_code_2),
@@ -594,7 +625,7 @@ class TontineSettingsSheet extends ConsumerWidget {
                   subtitle: const Text('L’ancien code cesse aussitôt de fonctionner'),
                   onTap: () {
                     Navigator.pop(context);
-                    _showRegenerateInviteDialog(context, ref, tontine);
+                    _showRegenerateInviteDialog(host, hostRef, tontine);
                   },
                 ),
                 const Divider(),
@@ -603,7 +634,7 @@ class TontineSettingsSheet extends ConsumerWidget {
                   title: Text('Supprimer la tontine', style: TextStyle(color: error)),
                   onTap: () {
                     Navigator.pop(context);
-                    _showDeleteDialog(context, ref, tontine);
+                    _showDeleteDialog(host, hostRef, tontine);
                   },
                 ),
               ],
@@ -614,7 +645,7 @@ class TontineSettingsSheet extends ConsumerWidget {
                 title: Text('Quitter la tontine', style: TextStyle(color: error)),
                 onTap: () {
                   Navigator.pop(context);
-                  _showLeaveTontineDialog(context, ref, tontine);
+                  _showLeaveTontineDialog(host, hostRef, tontine);
                 },
               ),
             ],
@@ -625,6 +656,8 @@ class TontineSettingsSheet extends ConsumerWidget {
   }
 
   void _showRegenerateInviteDialog(BuildContext context, WidgetRef ref, Map<String, dynamic> tontine) {
+    final messenger = ScaffoldMessenger.of(context);
+    final container = ProviderScope.containerOf(context, listen: false);
     showDialog(
       context: context,
       builder: (dialogContext) => AlertDialog(
@@ -638,21 +671,15 @@ class TontineSettingsSheet extends ConsumerWidget {
           ElevatedButton(
             onPressed: () async {
               try {
-                await ref.read(apiServiceProvider).regenerateInviteCode(tontine['id']);
-                if (dialogContext.mounted) {
-                  Navigator.pop(dialogContext);
-                  ref.invalidate(tontineDetailsProvider(tontine['id']));
-                  ScaffoldMessenger.of(context).showSnackBar(
-                    const SnackBar(content: Text('Nouveau code d\'invitation généré.')),
-                  );
-                }
+                await ref.read(apiServiceProvider).regenerateInviteCode(tontine['id'] as String);
+                if (dialogContext.mounted) Navigator.pop(dialogContext);
+                container.invalidate(tontineDetailsProvider(tontine['id']));
+                messenger.showSnackBar(const SnackBar(content: Text('Nouveau code d\'invitation généré.')));
               } catch (e) {
-                if (dialogContext.mounted) {
-                  Navigator.pop(dialogContext);
-                  ScaffoldMessenger.of(context).showSnackBar(
-                    SnackBar(content: Text(apiErrorMessage(e, fallback: 'Impossible de régénérer le code.'))),
-                  );
-                }
+                if (dialogContext.mounted) Navigator.pop(dialogContext);
+                messenger.showSnackBar(
+                  SnackBar(content: Text(apiErrorMessage(e, fallback: 'Impossible de régénérer le code.'))),
+                );
               }
             },
             child: const Text('Régénérer'),
@@ -663,36 +690,45 @@ class TontineSettingsSheet extends ConsumerWidget {
   }
 
   void _showLeaveTontineDialog(BuildContext context, WidgetRef ref, Map<String, dynamic> tontine) {
+    final messenger = ScaffoldMessenger.of(context);
+    final container = ProviderScope.containerOf(context, listen: false);
+    final router = GoRouter.of(context);
+    final api = ref.read(apiServiceProvider);
     showDialog(
       context: context,
       builder: (dialogContext) => AlertDialog(
         title: const Text('Quitter la tontine'),
         content: Text(
-          'Voulez-vous vraiment quitter "${tontine['name']}" ? '
-          'Si un tour est en cours, votre versement doit déjà être validé et vous ne devez pas être le bénéficiaire actuel.',
+          tontine['status'] == 'ACTIVE'
+              ? 'Voulez-vous vraiment quitter « ${tontine['name']} » ?\n\n'
+                  'C’est possible si votre versement du tour en cours est validé, si vous n’êtes pas le bénéficiaire '
+                  'de ce tour et si vous n’avez pas encore reçu la cagnotte. Les sommes déjà versées se règlent '
+                  'directement avec le groupe : Likelemba ne détient pas l’argent.'
+              : 'Voulez-vous vraiment quitter « ${tontine['name']} » ?',
         ),
         actions: [
           TextButton(onPressed: () => Navigator.pop(dialogContext), child: const Text('Annuler')),
           ElevatedButton(
             onPressed: () async {
               try {
-                await ref.read(apiServiceProvider).leaveTontine(tontine['id']);
-                if (dialogContext.mounted) {
-                  Navigator.pop(dialogContext);
-                  ref.invalidate(userTontinesProvider);
-                  ref.invalidate(tontineListProvider);
-                  ScaffoldMessenger.of(context).showSnackBar(
-                    const SnackBar(content: Text('Vous avez quitté la tontine.')),
-                  );
-                  if (context.mounted) context.goNamed('home');
-                }
+                await api.leaveTontine(tontine['id']);
+                if (dialogContext.mounted) Navigator.pop(dialogContext);
+                container.invalidate(userTontinesProvider);
+                container.invalidate(tontineListProvider);
+                Haptics.success();
+                messenger.showSnackBar(
+                  SnackBar(content: Text('Vous avez quitté « ${tontine['name']} ».')),
+                );
+                router.goNamed('home');
               } catch (e) {
-                if (dialogContext.mounted) {
-                  Navigator.pop(dialogContext);
-                  ScaffoldMessenger.of(context).showSnackBar(
-                    SnackBar(content: Text(apiErrorMessage(e, fallback: 'Impossible de quitter cette tontine.'))),
-                  );
-                }
+                if (dialogContext.mounted) Navigator.pop(dialogContext);
+                // Message de l'API : tour en cours non réglé, bénéficiaire actuel…
+                messenger.showSnackBar(
+                  SnackBar(
+                    duration: const Duration(seconds: 6),
+                    content: Text(apiErrorMessage(e, fallback: 'Impossible de quitter cette tontine.')),
+                  ),
+                );
               }
             },
             style: ElevatedButton.styleFrom(backgroundColor: Theme.of(context).colorScheme.error, foregroundColor: Theme.of(context).colorScheme.onError),
@@ -704,6 +740,10 @@ class TontineSettingsSheet extends ConsumerWidget {
   }
 
   void _showDeleteDialog(BuildContext context, WidgetRef ref, Map<String, dynamic> tontine) {
+    final messenger = ScaffoldMessenger.of(context);
+    final container = ProviderScope.containerOf(context, listen: false);
+    final router = GoRouter.of(context);
+    final api = ref.read(apiServiceProvider);
     showDialog(
       context: context,
       builder: (dialogContext) => AlertDialog(
@@ -714,23 +754,17 @@ class TontineSettingsSheet extends ConsumerWidget {
           ElevatedButton(
             onPressed: () async {
               try {
-                await ref.read(apiServiceProvider).deleteTontine(tontine['id']);
-                if (context.mounted) {
-                  Navigator.pop(dialogContext);
-                  ScaffoldMessenger.of(context).showSnackBar(const SnackBar(content: Text('Tontine supprimée.')));
-                  if (context.mounted) {
-                    // Force refresh of the tontine list
-                    ref.invalidate(userTontinesProvider);
-                    ref.invalidate(tontineListProvider);
-                    context.goNamed('home');
-                  }
-                }
+                await api.deleteTontine(tontine['id']);
+                if (dialogContext.mounted) Navigator.pop(dialogContext);
+                container.invalidate(userTontinesProvider);
+                container.invalidate(tontineListProvider);
+                messenger.showSnackBar(const SnackBar(content: Text('Tontine supprimée.')));
+                router.goNamed('home');
               } catch (e) {
-                if (context.mounted) {
-                  ScaffoldMessenger.of(context).showSnackBar(
-                    SnackBar(content: Text(apiErrorMessage(e, fallback: 'Impossible de supprimer cette tontine.'))),
-                  );
-                }
+                if (dialogContext.mounted) Navigator.pop(dialogContext);
+                messenger.showSnackBar(
+                  SnackBar(content: Text(apiErrorMessage(e, fallback: 'Impossible de supprimer cette tontine.'))),
+                );
               }
             },
             style: ElevatedButton.styleFrom(backgroundColor: Theme.of(context).colorScheme.error, foregroundColor: Theme.of(context).colorScheme.onError),

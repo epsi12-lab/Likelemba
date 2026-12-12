@@ -31,64 +31,60 @@ class NotificationBell extends ConsumerWidget {
   }
 }
 
-class NotificationsScreen extends ConsumerWidget {
+/// Centre de notifications. L'ouvrir vaut lecture : le compteur de la cloche
+/// retombe à zéro, et les nouvelles restent mises en avant le temps de la
+/// visite pour qu'on les repère.
+class NotificationsScreen extends ConsumerStatefulWidget {
   const NotificationsScreen({super.key});
 
-  Future<void> _open(BuildContext context, WidgetRef ref, Map<String, dynamic> n) async {
-    if (n['read'] != true) {
-      // Une erreur de marquage ne doit pas empêcher d'ouvrir la tontine.
+  @override
+  ConsumerState<NotificationsScreen> createState() => _NotificationsScreenState();
+}
+
+class _NotificationsScreenState extends ConsumerState<NotificationsScreen> {
+  /// Les notifications non lues à l'ouverture, encore signalées à l'écran.
+  final Set<String> _new = {};
+  bool _marked = false;
+
+  void _markSeen(List<Map<String, dynamic>> items) {
+    if (_marked) return;
+    _marked = true;
+    final unread = items.where((n) => n['read'] != true).map((n) => n['id'] as String).toSet();
+    if (unread.isEmpty) return;
+    _new.addAll(unread);
+    WidgetsBinding.instance.addPostFrameCallback((_) async {
       try {
-        await ref.read(apiServiceProvider).markNotificationRead(n['id'] as String);
+        await ref.read(apiServiceProvider).markAllNotificationsRead();
       } catch (_) {
-        // Sans effet sur la suite : la notification restera simplement non lue.
+        // Sans effet sur l'écran : elles seront simplement encore comptées.
       }
-      if (!context.mounted) return;
-      ref.invalidate(notificationsProvider);
-      ref.invalidate(unreadNotificationsProvider);
-    }
+      if (mounted) ref.invalidate(unreadNotificationsProvider);
+    });
+  }
+
+  void _open(Map<String, dynamic> n) {
     final tontineId = n['tontine_id'] as String?;
-    if (tontineId == null || !context.mounted) return;
+    if (tontineId == null) return;
     final router = GoRouter.of(context);
     Navigator.pop(context);
     router.goNamed('tontine-detail', pathParameters: {'id': tontineId});
   }
 
   @override
-  Widget build(BuildContext context, WidgetRef ref) {
+  Widget build(BuildContext context) {
     final async = ref.watch(notificationsProvider);
-    final unread = (async.value?['unread'] as num?)?.toInt() ?? 0;
     return Scaffold(
-      appBar: AppBar(
-        title: const Text('Notifications'),
-        actions: [
-          if (unread > 0)
-            TextButton(
-              onPressed: () async {
-                try {
-                  await ref.read(apiServiceProvider).markAllNotificationsRead();
-                } catch (e) {
-                  if (context.mounted) {
-                    ScaffoldMessenger.of(context).showSnackBar(
-                      SnackBar(content: Text(apiErrorMessage(e, fallback: 'Action impossible.'))),
-                    );
-                  }
-                }
-                ref.invalidate(notificationsProvider);
-                ref.invalidate(unreadNotificationsProvider);
-              },
-              style: TextButton.styleFrom(foregroundColor: Theme.of(context).appBarTheme.foregroundColor),
-              child: const Text('Tout marquer comme lu'),
-            ),
-        ],
-      ),
+      appBar: AppBar(title: const Text('Notifications')),
       body: RefreshIndicator(
         onRefresh: () async {
+          _marked = false;
           ref.invalidate(notificationsProvider);
           ref.invalidate(unreadNotificationsProvider);
         },
         child: async.when(
           data: (result) {
             final items = (result['items'] as List? ?? const []).cast<Map>().map(Map<String, dynamic>.from).toList();
+            _markSeen(items);
             if (items.isEmpty) {
               return ListView(children: const [
                 SizedBox(height: 40),
@@ -104,7 +100,8 @@ class NotificationsScreen extends ConsumerWidget {
               separatorBuilder: (_, __) => const Divider(height: 1),
               itemBuilder: (context, index) => _NotificationTile(
                 notification: items[index],
-                onTap: () => _open(context, ref, items[index]),
+                fresh: _new.contains(items[index]['id']) || items[index]['read'] != true,
+                onTap: () => _open(items[index]),
               ),
             );
           },
@@ -122,14 +119,17 @@ class NotificationsScreen extends ConsumerWidget {
 }
 
 class _NotificationTile extends StatelessWidget {
-  const _NotificationTile({required this.notification, required this.onTap});
+  const _NotificationTile({required this.notification, required this.fresh, required this.onTap});
   final Map<String, dynamic> notification;
+
+  /// Nouvelle depuis la dernière visite du centre.
+  final bool fresh;
   final VoidCallback onTap;
 
   @override
   Widget build(BuildContext context) {
     final scheme = Theme.of(context).colorScheme;
-    final unread = notification['read'] != true;
+    final unread = fresh;
     final createdAt = parseApiDate(notification['created_at']);
     return ListTile(
       onTap: onTap,
@@ -157,7 +157,7 @@ class _NotificationTile extends StatelessWidget {
       ),
       isThreeLine: true,
       trailing: unread
-          ? Icon(Icons.circle, size: 10, color: scheme.primary, semanticLabel: 'Non lue')
+          ? Icon(Icons.circle, size: 10, color: scheme.primary, semanticLabel: 'Nouvelle')
           : null,
     );
   }

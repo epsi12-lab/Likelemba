@@ -38,6 +38,7 @@ class PdfService {
         'NEEDS_INFO' => (label: 'Précision', bg: const PdfColor.fromInt(0xFFFCE7C8), fg: const PdfColor.fromInt(0xFFA85F00)),
         'DISPUTED' => (label: 'Contesté', bg: const PdfColor.fromInt(0xFFEEE3F5), fg: const PdfColor.fromInt(0xFF7B3FA0)),
         'REFUSED' => (label: 'Refusé', bg: const PdfColor.fromInt(0xFFECEDEA), fg: const PdfColor.fromInt(0xFF6B726E)),
+        'MISSING' => (label: 'Non déclaré', bg: const PdfColor.fromInt(0xFFFCE7C8), fg: const PdfColor.fromInt(0xFFA85F00)),
         _ => (label: status, bg: _paper, fg: _muted),
       };
 
@@ -295,6 +296,246 @@ class PdfService {
     await Printing.layoutPdf(
       onLayout: (PdfPageFormat format) async => pdf.save(),
       name: 'releve_likelemba_${isoDate(now)}.pdf',
+    );
+  }
+
+  /// Relevé d'une tontine : chaque tour, son bénéficiaire, sa cagnotte et le
+  /// versement de chaque membre. Établi à partir des tableaux des tours.
+  static Future<void> generateTontineStatement({
+    required String tontineName,
+    required String details,
+    required String statusLabel,
+    required String currency,
+    required double contribution,
+    required int totalRounds,
+    required List<TontineStatementRound> rounds,
+  }) async {
+    final regular = await _font('Regular');
+    final medium = await _font('Medium');
+    final semiBold = await _font('SemiBold');
+    final bold = await _font('Bold');
+    final logo = pw.SvgImage(
+      svg: String.fromCharCodes((await rootBundle.load('assets/images/logo_full_white.svg')).buffer.asUint8List()),
+    );
+    final summary = TontineStatementSummary.of(rounds, contribution);
+    final now = DateTime.now();
+    final edited =
+        'Édité le ${formatDayMonthYear(now)} à ${now.hour.toString().padLeft(2, '0')}:${now.minute.toString().padLeft(2, '0')}';
+
+    pw.TextStyle style(pw.Font font, double size, [PdfColor color = _ink]) =>
+        pw.TextStyle(font: font, fontSize: size, color: color);
+
+    // Colonnes : membre, payé le, moyen, statut.
+    const widths = [200.0, 95.0, 110.0];
+
+    pw.Widget pill(String label, PdfColor bg, PdfColor fg) => pw.Container(
+          padding: const pw.EdgeInsets.symmetric(horizontal: 9, vertical: 3),
+          decoration: pw.BoxDecoration(color: bg, borderRadius: pw.BorderRadius.circular(8)),
+          child: pw.Text(label, style: style(semiBold, 9, fg)),
+        );
+
+    pw.Widget card(String title, String value, {bool accent = false}) => pw.Expanded(
+          child: pw.Container(
+            height: 66,
+            padding: const pw.EdgeInsets.all(12),
+            decoration: pw.BoxDecoration(color: accent ? _goldSoft : _paper, borderRadius: pw.BorderRadius.circular(10)),
+            child: pw.Column(
+              crossAxisAlignment: pw.CrossAxisAlignment.start,
+              children: [
+                pw.Text(title, style: style(medium, 9, accent ? _onGoldSoft : _muted)),
+                pw.SizedBox(height: 4),
+                pw.Text(value, style: style(bold, 14.5)),
+              ],
+            ),
+          ),
+        );
+
+    String period(TontineStatementRound r) {
+      if (r.start == null) return '';
+      if (r.end == null || r.end == r.start) return formatDayMonthYear(r.start!);
+      return '${formatDayMonthYear(r.start!)} au ${formatDayMonthYear(r.end!)}';
+    }
+
+    pw.Widget roundHeader(TontineStatementRound r) {
+      final state = r.closed
+          ? pill('Clôturé', const PdfColor.fromInt(0xFFD9EDDF), const PdfColor.fromInt(0xFF2E7D4F))
+          : pill('En cours', const PdfColor.fromInt(0xFFDCE8F5), const PdfColor.fromInt(0xFF2F5E8C));
+      return pw.Container(
+        margin: const pw.EdgeInsets.only(top: 18),
+        padding: const pw.EdgeInsets.symmetric(horizontal: 12, vertical: 10),
+        decoration: pw.BoxDecoration(color: _paper, borderRadius: pw.BorderRadius.circular(10)),
+        child: pw.Row(
+          crossAxisAlignment: pw.CrossAxisAlignment.center,
+          children: [
+            pw.Expanded(
+              child: pw.Column(
+                crossAxisAlignment: pw.CrossAxisAlignment.start,
+                children: [
+                  pw.Text('Tour ${r.number} sur $totalRounds · ${r.beneficiary} reçoit', style: style(bold, 11.5)),
+                  pw.SizedBox(height: 2),
+                  pw.Text(
+                    '${period(r)} · cagnotte ${_money(r.pot, currency)} · ${r.validated} sur ${r.rows.length} versements validés'
+                    '${r.receiptConfirmed ? ' · réception confirmée' : ''}',
+                    style: style(regular, 9, _muted),
+                  ),
+                ],
+              ),
+            ),
+            state,
+          ],
+        ),
+      );
+    }
+
+    pw.Widget columnTitles() => pw.Container(
+          margin: const pw.EdgeInsets.only(top: 8),
+          padding: const pw.EdgeInsets.only(bottom: 5, left: 12),
+          decoration: const pw.BoxDecoration(border: pw.Border(bottom: pw.BorderSide(color: _ink, width: 0.8))),
+          child: pw.Row(children: [
+            pw.SizedBox(width: widths[0], child: pw.Text('MEMBRE', style: style(semiBold, 8, _muted))),
+            pw.SizedBox(width: widths[1], child: pw.Text('PAYÉ LE', style: style(semiBold, 8, _muted))),
+            pw.SizedBox(width: widths[2], child: pw.Text('MOYEN', style: style(semiBold, 8, _muted))),
+            pw.Text('STATUT', style: style(semiBold, 8, _muted)),
+          ]),
+        );
+
+    pw.Widget row(TontineStatementRow r) {
+      final s = _status(r.status);
+      return pw.Container(
+        padding: const pw.EdgeInsets.only(top: 6, bottom: 6, left: 12),
+        decoration: const pw.BoxDecoration(border: pw.Border(bottom: pw.BorderSide(color: _line, width: 0.6))),
+        child: pw.Row(
+          crossAxisAlignment: pw.CrossAxisAlignment.center,
+          children: [
+            pw.SizedBox(width: widths[0], child: pw.Text(r.name, style: style(semiBold, 10))),
+            pw.SizedBox(
+              width: widths[1],
+              child: pw.Text(r.paidOn != null ? formatDayMonthYear(r.paidOn!) : '', style: style(regular, 10)),
+            ),
+            pw.SizedBox(width: widths[2], child: pw.Text(r.method ?? '', style: style(regular, 9.5, _muted))),
+            pill(s.label, s.bg, s.fg),
+          ],
+        ),
+      );
+    }
+
+    pw.Widget firstPageHeader() => pw.Column(
+          crossAxisAlignment: pw.CrossAxisAlignment.stretch,
+          children: [
+            pw.SizedBox(
+              height: _bandHeight - _margin,
+              child: pw.Row(
+                mainAxisAlignment: pw.MainAxisAlignment.spaceBetween,
+                crossAxisAlignment: pw.CrossAxisAlignment.start,
+                children: [
+                  pw.Padding(padding: const pw.EdgeInsets.only(top: 4), child: pw.SizedBox(width: 150, child: logo)),
+                  pw.Column(
+                    crossAxisAlignment: pw.CrossAxisAlignment.end,
+                    children: [
+                      pw.Text('Relevé de la tontine', style: style(bold, 20, PdfColors.white)),
+                      pw.SizedBox(height: 4),
+                      pw.Text(statusLabel, style: style(regular, 11, _onSlate)),
+                    ],
+                  ),
+                ],
+              ),
+            ),
+            pw.SizedBox(height: 28),
+            pw.Row(
+              mainAxisAlignment: pw.MainAxisAlignment.spaceBetween,
+              crossAxisAlignment: pw.CrossAxisAlignment.start,
+              children: [
+                pw.Expanded(
+                  child: pw.Column(
+                    crossAxisAlignment: pw.CrossAxisAlignment.start,
+                    children: [
+                      pw.Text(tontineName, style: style(semiBold, 13)),
+                      pw.Text(_plain(details), style: style(regular, 10, _muted)),
+                    ],
+                  ),
+                ),
+                pw.Text(edited, style: style(regular, 10, _muted)),
+              ],
+            ),
+            pw.SizedBox(height: 22),
+            pw.Row(children: [
+              card('Versé et validé', _money(summary.validatedAmount, currency), accent: true),
+              pw.SizedBox(width: 10),
+              card('Tours clôturés', '${summary.closedRounds} sur $totalRounds'),
+              pw.SizedBox(width: 10),
+              card('Reste à verser', summary.toPay == 0 ? 'Rien' : '${summary.toPay} versement${summary.toPay > 1 ? 's' : ''}'),
+            ]),
+          ],
+        );
+
+    final pdf = pw.Document(
+      title: 'Relevé de la tontine $tontineName',
+      author: 'Likelemba',
+      theme: pw.ThemeData.withFont(base: regular, bold: bold),
+    );
+
+    pdf.addPage(
+      pw.MultiPage(
+        pageTheme: pw.PageTheme(
+          pageFormat: PdfPageFormat.a4,
+          margin: const pw.EdgeInsets.fromLTRB(_margin, _margin, _margin, 36),
+          buildBackground: (context) => context.pageNumber == 1
+              ? pw.FullPage(
+                  ignoreMargins: true,
+                  child: pw.Column(children: [
+                    pw.Container(height: _bandHeight, color: _slate),
+                    pw.Container(height: 3, color: _gold),
+                    pw.Expanded(child: pw.SizedBox()),
+                  ]),
+                )
+              : pw.SizedBox(),
+        ),
+        header: (context) => context.pageNumber == 1
+            ? firstPageHeader()
+            : pw.Padding(
+                padding: const pw.EdgeInsets.only(bottom: 6),
+                child: pw.Text('Relevé de la tontine · $tontineName', style: style(medium, 9, _muted)),
+              ),
+        footer: (context) => pw.Container(
+          margin: const pw.EdgeInsets.only(top: 16),
+          padding: const pw.EdgeInsets.only(top: 8),
+          decoration: const pw.BoxDecoration(border: pw.Border(top: pw.BorderSide(color: _line, width: 0.6))),
+          child: pw.Row(
+            mainAxisAlignment: pw.MainAxisAlignment.spaceBetween,
+            children: [
+              pw.Column(
+                crossAxisAlignment: pw.CrossAxisAlignment.start,
+                children: [
+                  pw.Text(
+                    'Relevé établi à partir des déclarations enregistrées dans Likelemba, qui ne détient pas les fonds.',
+                    style: style(regular, 8, _muted),
+                  ),
+                  pw.Text('Likelemba · Le registre de confiance de vos tontines', style: style(regular, 8, _muted)),
+                ],
+              ),
+              pw.Text('Page ${context.pageNumber} sur ${context.pagesCount}', style: style(medium, 8.5, _muted)),
+            ],
+          ),
+        ),
+        build: (context) => [
+          if (rounds.isEmpty)
+            pw.Padding(
+              padding: const pw.EdgeInsets.symmetric(vertical: 24),
+              child: pw.Text('Aucun tour pour le moment.', style: style(regular, 11, _muted)),
+            ),
+          for (final r in rounds) ...[
+            roundHeader(r),
+            columnTitles(),
+            for (final x in r.rows) row(x),
+          ],
+        ],
+      ),
+    );
+
+    final slug = tontineName.toLowerCase().replaceAll(RegExp('[^a-z0-9]+'), '_').replaceAll(RegExp(r'^_+|_+$'), '');
+    await Printing.layoutPdf(
+      onLayout: (PdfPageFormat format) async => pdf.save(),
+      name: 'releve_${slug.isEmpty ? 'tontine' : slug}_${isoDate(now)}.pdf',
     );
   }
 }

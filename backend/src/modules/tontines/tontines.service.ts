@@ -8,7 +8,7 @@ import {
   Logger,
 } from '@nestjs/common';
 import { InjectRepository } from '@nestjs/typeorm';
-import { Repository, In } from 'typeorm';
+import { Repository, In, IsNull, Not } from 'typeorm';
 import {
   MAX_GRACE_DAYS,
   Tontine,
@@ -681,6 +681,13 @@ export class TontinesService {
         "Seul l'administrateur peut modifier la tontine",
       );
     }
+    // Une tontine terminée est une archive : son nom et sa description
+    // figurent dans l'historique et les relevés des membres.
+    if (tontine.status === TontineStatus.COMPLETED) {
+      throw new BadRequestException(
+        'Cette tontine est terminée : ses informations ne se modifient plus.',
+      );
+    }
 
     // Liste blanche explicite : on ne recopie jamais updateData tel quel sur
     // l'entité (mass assignment), et le montant/la devise/la fréquence sont
@@ -896,6 +903,22 @@ export class TontinesService {
     }
 
     if (tontine.status === TontineStatus.ACTIVE) {
+      // Qui a déjà reçu la cagnotte doit encore sa cotisation à chacun des
+      // tours suivants : partir maintenant reviendrait à garder l'argent des
+      // autres sans le rendre.
+      const alreadyReceived = await this.cycleRepository.exists({
+        where: {
+          tontine_id: tontineId,
+          beneficiary_id: userId,
+          closed_at: Not(IsNull()),
+        },
+      });
+      if (alreadyReceived) {
+        throw new BadRequestException(
+          'Vous avez déjà reçu la cagnotte : vous restez dans la tontine jusqu’au dernier tour pour verser votre part aux autres membres.',
+        );
+      }
+
       const activeCycle = await this.cycleRepository.findOne({
         where: {
           tontine_id: tontineId,

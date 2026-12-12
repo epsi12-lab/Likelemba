@@ -177,6 +177,20 @@ describe('Profil et suppression du compte (e2e)', () => {
     });
   });
 
+  it("une tontine terminée ne se modifie plus, même par l'administrateur", async () => {
+    const res = await api()
+      .patch(`/tontines/${tontineId}`)
+      .set(as('A'))
+      .send({ name: 'Nouveau nom' })
+      .expect(400);
+    expect(res.body.message).toContain('terminée');
+    const detail = await api()
+      .get(`/tontines/${tontineId}`)
+      .set(as('A'))
+      .expect(200);
+    expect(detail.body.name).toBe('Famille compte');
+  });
+
   it("le numéro n'est transmis qu'à son titulaire", async () => {
     const me = await api().get('/users/me').set(as('B')).expect(200);
     expect(me.body.phone_number).toBe(people.B.phone);

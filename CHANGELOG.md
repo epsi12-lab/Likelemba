@@ -8,6 +8,23 @@ Catégories : Ajouté, Modifié, Obsolète, Retiré, Corrigé, Sécurité.
 
 ## [Non publié]
 
+### Ajouté
+
+- App : relevé PDF d'une tontine, pour chaque membre depuis les réglages : chaque tour avec son bénéficiaire, sa cagnotte et le versement de chacun, les totaux validés, les tours clôturés et ce qui reste à verser.
+
+### Modifié
+
+- App : ouvrir le centre de notifications vaut lecture ; le compteur de la cloche retombe à zéro, et les nouvelles restent signalées pendant la visite. Le bouton « Tout marquer comme lu » disparaît.
+
+### Corrigé
+
+- App : « Quitter la tontine », « Supprimer la tontine » et « Régénérer le code » n'aboutissaient pas ou n'affichaient aucun message, la feuille des réglages étant déjà fermée au retour du serveur.
+- Une tontine terminée ne se modifie plus (API et app).
+
+### Sécurité
+
+- Un membre qui a déjà reçu la cagnotte ne peut plus quitter une tontine en cours : il doit encore sa part aux tours suivants.
+
 ## [0.1.0] - 2026-12-12
 
 Première version déployée pour le pilote en famille. Les données de l'ancienne
