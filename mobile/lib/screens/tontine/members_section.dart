@@ -70,6 +70,32 @@ class MembersSection extends ConsumerWidget {
                 style: Theme.of(context).textTheme.bodySmall,
               ),
             ),
+          // Même règle que l'API : ordre fixe, avant le démarrage, au moins deux autres membres.
+          if (isAdmin &&
+              tontine['selection_method'] == 'FIXED' &&
+              tontine['status'] == 'PENDING' &&
+              members.where((m) => m['role'] != 'ADMIN').length >= 2)
+            Align(
+              alignment: Alignment.centerLeft,
+              child: TextButton.icon(
+                icon: const Icon(Icons.swap_vert),
+                label: const Text('Organiser l’ordre'),
+                onPressed: () async {
+                  final saved = await Navigator.push<bool>(
+                    context,
+                    MaterialPageRoute(
+                      fullscreenDialog: true,
+                      builder: (_) => OrderEditorScreen(tontineId: tontineId, members: members),
+                    ),
+                  );
+                  if (saved == true && context.mounted) {
+                    Haptics.success();
+                    _snack(context, 'Ordre de passage enregistré.');
+                    _refresh(ref, tontineId);
+                  }
+                },
+              ),
+            ),
           const SizedBox(height: 12),
           for (final m in members)
             _MemberCard(
@@ -593,6 +619,128 @@ class JoinRequestsSection extends ConsumerWidget {
                 ),
               ),
             ),
+        ],
+      ),
+    );
+  }
+}
+
+// ---------------------------------------------------------------------------
+// Organisation de l'ordre fixe par l'administrateur, avant le démarrage
+// ---------------------------------------------------------------------------
+
+class OrderEditorScreen extends ConsumerStatefulWidget {
+  const OrderEditorScreen({super.key, required this.tontineId, required this.members});
+
+  final String tontineId;
+
+  /// Membres dans l'ordre de passage actuel.
+  final List<Map<String, dynamic>> members;
+
+  @override
+  ConsumerState<OrderEditorScreen> createState() => _OrderEditorScreenState();
+}
+
+class _OrderEditorScreenState extends ConsumerState<OrderEditorScreen> {
+  late final List<Map<String, dynamic>> _order =
+      widget.members.where((m) => m['role'] != 'ADMIN').toList();
+  late final Map<String, dynamic>? _admin =
+      widget.members.where((m) => m['role'] == 'ADMIN').firstOrNull;
+  bool _saving = false;
+  bool _changed = false;
+
+  String _name(Map<String, dynamic> m) => (m['user']?['full_name'] as String?) ?? 'Membre';
+
+  Future<void> _save() async {
+    setState(() => _saving = true);
+    try {
+      await ref.read(apiServiceProvider).setOrder(
+            widget.tontineId,
+            [for (final m in _order) m['user_id'] as String],
+          );
+      if (mounted) Navigator.pop(context, true);
+    } catch (e) {
+      if (!mounted) return;
+      setState(() => _saving = false);
+      _snack(context, apiErrorMessage(e, fallback: 'Ordre non enregistré.'), error: true);
+    }
+  }
+
+  Widget _tile(BuildContext context, Map<String, dynamic> m, int turn, {Widget? trailing, Key? key}) {
+    final user = m['user'] as Map?;
+    return ListTile(
+      key: key,
+      leading: MemberAvatar(
+        userId: user?['id'] as String?,
+        name: _name(m),
+        avatarKey: user?['avatar_key'] as String?,
+      ),
+      title: Text(_name(m)),
+      subtitle: Text('Tour $turn'),
+      trailing: trailing,
+    );
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    final theme = Theme.of(context);
+    final admin = _admin;
+    return Scaffold(
+      appBar: AppBar(
+        title: const Text('Ordre de passage'),
+        actions: [
+          TextButton(
+            onPressed: _saving || !_changed ? null : _save,
+            style: TextButton.styleFrom(foregroundColor: theme.appBarTheme.foregroundColor),
+            child: _saving
+                ? const SizedBox(height: 18, width: 18, child: CircularProgressIndicator(strokeWidth: 2))
+                : const Text('Enregistrer'),
+          ),
+        ],
+      ),
+      body: Column(
+        crossAxisAlignment: CrossAxisAlignment.stretch,
+        children: [
+          Padding(
+            padding: const EdgeInsets.fromLTRB(16, 16, 16, 8),
+            child: Text(
+              'Faites glisser les membres dans l’ordre convenu avec le groupe. '
+              'Vous passez en dernier : celui qui organise reçoit après tout le monde.',
+              style: theme.textTheme.bodyMedium,
+            ),
+          ),
+          Expanded(
+            child: ReorderableListView.builder(
+              buildDefaultDragHandles: false,
+              itemCount: _order.length,
+              onReorder: (from, to) {
+                Haptics.tap();
+                setState(() {
+                  if (to > from) to -= 1;
+                  _order.insert(to, _order.removeAt(from));
+                  _changed = true;
+                });
+              },
+              itemBuilder: (context, index) => _tile(
+                context,
+                _order[index],
+                index + 1,
+                key: ValueKey(_order[index]['user_id']),
+                trailing: ReorderableDragStartListener(index: index, child: const Icon(Icons.drag_handle)),
+              ),
+              footer: admin == null
+                  ? null
+                  : Opacity(
+                      opacity: 0.7,
+                      child: _tile(
+                        context,
+                        admin,
+                        _order.length + 1,
+                        trailing: const Tooltip(message: 'L’administrateur passe en dernier', child: Icon(Icons.lock_outline)),
+                      ),
+                    ),
+            ),
+          ),
         ],
       ),
     );

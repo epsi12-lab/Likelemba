@@ -3,6 +3,7 @@ import {
   Post,
   Get,
   Patch,
+  Put,
   Delete,
   Body,
   UseGuards,
@@ -20,10 +21,12 @@ import { TontinesService } from './tontines.service';
 import { CreateTontineDto } from './dto/create-tontine.dto';
 import {
   JoinTontineDto,
+  SetOrderDto,
   TransferAdminDto,
   UpdateTontineDto,
 } from './dto/tontine-actions.dto';
 import { AuthService } from '../auth/auth.service';
+import { SeasonsService } from './seasons.service';
 import { CyclesService } from '../cycles/cycles.service';
 import { InviteAttemptsGuard } from './invite-attempts.guard';
 
@@ -34,6 +37,7 @@ export class TontinesController {
     private tontinesService: TontinesService,
     private cyclesService: CyclesService,
     private authService: AuthService,
+    private seasonsService: SeasonsService,
   ) {}
 
   @Post()
@@ -55,6 +59,48 @@ export class TontinesController {
   @UseGuards(InviteAttemptsGuard)
   previewByCode(@Param('code') code: string) {
     return this.tontinesService.previewByCode(code);
+  }
+
+  /** Mes invitations à une nouvelle saison, en attente de réponse. */
+  @Get('season-invitations/mine')
+  mySeasonInvitations(@CurrentUser() user: AuthUser) {
+    return this.seasonsService.mine(user.userId);
+  }
+
+  @Post('season-invitations/:invitationId/accept')
+  @HttpCode(200)
+  acceptSeason(
+    @Param('invitationId', ParseUUIDPipe) invitationId: string,
+    @CurrentUser() user: AuthUser,
+  ) {
+    return this.seasonsService.answer(invitationId, user.userId, true);
+  }
+
+  @Post('season-invitations/:invitationId/decline')
+  @HttpCode(200)
+  declineSeason(
+    @Param('invitationId', ParseUUIDPipe) invitationId: string,
+    @CurrentUser() user: AuthUser,
+  ) {
+    return this.seasonsService.answer(invitationId, user.userId, false);
+  }
+
+  /** L'administrateur d'une tontine terminée lance la saison suivante. */
+  @Post(':id/relaunch')
+  relaunch(
+    @Param('id', ParseUUIDPipe) id: string,
+    @CurrentUser() user: AuthUser,
+  ) {
+    return this.seasonsService.relaunch(id, user.userId);
+  }
+
+  /** Réponses des anciens membres, pour l'administrateur de la saison. */
+  @Get(':id/season-invitations')
+  seasonInvitations(
+    @Param('id', ParseUUIDPipe) id: string,
+    @CurrentUser() user: AuthUser,
+  ) {
+    return this.seasonsService.list(id, user.userId);
   }
 
   /** Mes demandes d'adhésion en attente. */
@@ -117,6 +163,7 @@ export class TontinesController {
   async start(@Param('id') id: string, @CurrentUser() user: AuthUser) {
     const cycle = await this.cyclesService.createInitialCycle(id, user.userId);
     await this.tontinesService.expireJoinRequests(id);
+    await this.seasonsService.expire(id);
     return cycle;
   }
 
@@ -140,9 +187,33 @@ export class TontinesController {
     });
   }
 
+  /** Ordre de passage choisi par l'administrateur (ordre fixe, avant le démarrage). */
+  @Put(':id/order')
+  setOrder(
+    @Param('id', ParseUUIDPipe) id: string,
+    @Body() dto: SetOrderDto,
+    @CurrentUser() user: AuthUser,
+  ) {
+    return this.tontinesService.setOrder(id, user.userId, dto.user_ids);
+  }
+
   @Get(':id')
-  findOne(@Param('id') id: string, @CurrentUser() user: AuthUser) {
-    return this.tontinesService.findOne(id, user.userId);
+  async findOne(@Param('id') id: string, @CurrentUser() user: AuthUser) {
+    const tontine = await this.tontinesService.findOne(id, user.userId);
+    const members = (
+      tontine as unknown as { members: { user_id: string; role: string }[] }
+    ).members;
+    const isAdmin = members.some(
+      (m) => m.user_id === user.userId && m.role === 'ADMIN',
+    );
+    return {
+      ...tontine,
+      seasons: await this.seasonsService.neighbours(
+        tontine,
+        user.userId,
+        isAdmin,
+      ),
+    };
   }
 
   @Patch(':id')

@@ -283,6 +283,30 @@ class ApiService {
   }
 
   /// Mes demandes d'adhésion en attente de l'administrateur.
+  /// Saison suivante d'une tontine terminée (administrateur).
+  Future<Map<String, dynamic>> relaunchTontine(String tontineId) async {
+    final response = await _dio.post('/tontines/$tontineId/relaunch');
+    return Map<String, dynamic>.from(response.data as Map);
+  }
+
+  /// Mes invitations à une nouvelle saison, en attente de réponse.
+  Future<List<dynamic>> getMySeasonInvitations() async {
+    final response = await _dio.get('/tontines/season-invitations/mine');
+    return response.data as List<dynamic>;
+  }
+
+  /// Réponse à une invitation de saison ; renvoie l'identifiant de la saison.
+  Future<String?> answerSeasonInvitation(String invitationId, {required bool accept}) async {
+    final response = await _dio.post('/tontines/season-invitations/$invitationId/${accept ? 'accept' : 'decline'}');
+    return (response.data as Map?)?['tontine_id'] as String?;
+  }
+
+  /// Réponses des anciens membres à la nouvelle saison (administrateur).
+  Future<List<dynamic>> getSeasonInvitations(String tontineId) async {
+    final response = await _dio.get('/tontines/$tontineId/season-invitations');
+    return response.data as List<dynamic>;
+  }
+
   Future<List<dynamic>> getMyJoinRequests() async {
     final response = await _dio.get('/tontines/join-requests/mine');
     return response.data as List<dynamic>;
@@ -474,6 +498,12 @@ class ApiService {
   Future<void> deleteAccount({required String pin}) async {
     await _dio.delete('/users/me', data: {'pin': pin});
     await logout();
+  }
+
+  /// Ordre de passage choisi par l'administrateur (ordre fixe, avant le démarrage) :
+  /// les autres membres, du premier au dernier tour.
+  Future<void> setOrder(String tontineId, List<String> userIds) async {
+    await _dio.put('/tontines/$tontineId/order', data: {'user_ids': userIds});
   }
 
   /// L'administrateur confie son rôle à un autre membre (PIN requis).

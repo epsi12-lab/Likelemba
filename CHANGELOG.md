@@ -8,6 +8,28 @@ Catégories : Ajouté, Modifié, Obsolète, Retiré, Corrigé, Sécurité.
 
 ## [Non publié]
 
+### Ajouté
+
+- Saisons : l'administrateur d'une tontine terminée la relance (`POST /tontines/:id/relaunch`). La saison suivante est une nouvelle tontine reliée à la précédente (`season`, `series_id`, `previous_id`), avec les mêmes réglages modifiables avant le démarrage et un nouveau code ; une saison ne se relance qu'une fois. Chaque membre resté jusqu'au bout reçoit une invitation et répond « Je participe » ou « Je ne participe pas » (`GET /tontines/season-invitations/mine`, `POST /tontines/season-invitations/:id/accept|decline`) ; il reprend son rang en ordre fixe. Sans réponse au démarrage, l'invitation expire. L'administrateur suit les réponses (`GET /tontines/:id/season-invitations`) ; `GET /tontines/:id` indique les saisons voisines et si la relance est possible. App : « Relancer une nouvelle saison », invitations sur l'accueil, pastille « Saison N », lien vers l'historique de la saison précédente.
+- Ordre de passage choisi par l'administrateur (`PUT /tontines/:id/order`) : en ordre fixe et avant le démarrage, il range les autres membres et garde le dernier tour ; les demandes d'échange en attente sont annulées. App : « Organiser l'ordre » dans la liste des membres, par glisser-déposer.
+- Relevé PDF de la tontine : page « Vue d'ensemble » avec les membres en lignes, les tours en colonnes et l'état de chaque versement (validé, en cours, non déclaré, bénéficiaire).
+- App : relevé PDF d'une tontine, pour chaque membre depuis les réglages : chaque tour avec son bénéficiaire, sa cagnotte et le versement de chacun, les totaux validés, les tours clôturés et ce qui reste à verser.
+
+### Modifié
+
+- Relevé PDF de la tontine réservé à l'administrateur (document de référence en cas de litige, qui ne doit pas circuler entre membres).
+- App : le bandeau d'une notification reçue app ouverte disparaît seul après 5 secondes ; elle reste dans le centre de notifications.
+- App : ouvrir le centre de notifications vaut lecture ; le compteur de la cloche retombe à zéro, et les nouvelles restent signalées pendant la visite. Le bouton « Tout marquer comme lu » disparaît.
+
+### Corrigé
+
+- App : « Quitter la tontine », « Supprimer la tontine » et « Régénérer le code » n'aboutissaient pas ou n'affichaient aucun message, la feuille des réglages étant déjà fermée au retour du serveur.
+- Une tontine terminée ne se modifie plus (API et app).
+
+### Sécurité
+
+- Un membre qui a déjà reçu la cagnotte ne peut plus quitter une tontine en cours : il doit encore sa part aux tours suivants.
+
 ## [0.1.0] - 2026-12-12
 
 Première version déployée pour le pilote en famille. Les données de l'ancienne

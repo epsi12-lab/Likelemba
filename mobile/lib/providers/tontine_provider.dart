@@ -77,6 +77,16 @@ final joinRequestsProvider = FutureProvider.autoDispose.family<List<dynamic>, St
   return ref.read(apiServiceProvider).getJoinRequests(tontineId);
 });
 
+/// Mes invitations à une nouvelle saison.
+final mySeasonInvitationsProvider = FutureProvider.autoDispose<List<dynamic>>((ref) async {
+  return ref.read(apiServiceProvider).getMySeasonInvitations();
+});
+
+/// Réponses des anciens membres à une nouvelle saison (administrateur).
+final seasonInvitationsProvider = FutureProvider.autoDispose.family<List<dynamic>, String>((ref, tontineId) async {
+  return ref.read(apiServiceProvider).getSeasonInvitations(tontineId);
+});
+
 /// Mes demandes d'adhésion en attente.
 final myJoinRequestsProvider = FutureProvider.autoDispose<List<dynamic>>((ref) async {
   return ref.read(apiServiceProvider).getMyJoinRequests();

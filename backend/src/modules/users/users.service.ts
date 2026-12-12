@@ -14,6 +14,7 @@ import { DeclarationProof } from '../../common/entities/declaration-proof.entity
 import { DeviceToken } from '../../common/entities/device-token.entity';
 import { Notification } from '../../common/entities/notification.entity';
 import { JoinRequest } from '../../common/entities/join-request.entity';
+import { SeasonInvitation } from '../../common/entities/season-invitation.entity';
 import { Tontine, TontineStatus } from '../../common/entities/tontine.entity';
 import { Membership } from '../../common/entities/membership.entity';
 import { User } from '../../common/entities/user.entity';
@@ -136,6 +137,7 @@ export class UsersService {
         }
         await m.delete(Notification, { user_id: userId });
         await m.delete(JoinRequest, { user_id: userId });
+        await m.delete(SeasonInvitation, { user_id: userId });
         await m.delete(DeviceToken, { user_id: userId });
         await m
           .createQueryBuilder()

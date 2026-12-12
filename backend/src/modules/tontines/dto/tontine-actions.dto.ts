@@ -1,5 +1,13 @@
 import { PartialType } from '@nestjs/swagger';
-import { IsString, IsUUID, Length, Matches } from 'class-validator';
+import {
+  ArrayMaxSize,
+  ArrayUnique,
+  IsArray,
+  IsString,
+  IsUUID,
+  Length,
+  Matches,
+} from 'class-validator';
 import { CreateTontineDto } from './create-tontine.dto';
 
 export class JoinTontineDto {
@@ -19,4 +27,16 @@ export class TransferAdminDto {
   @IsString()
   @Matches(/^\d{4,6}$/, { message: 'PIN invalide' })
   pin: string;
+}
+
+/**
+ * Ordre de passage choisi par l'administrateur (ordre fixe, avant le
+ * démarrage) : tous les membres sauf lui, du premier au dernier tour.
+ */
+export class SetOrderDto {
+  @IsArray()
+  @ArrayUnique()
+  @ArrayMaxSize(200)
+  @IsUUID('4', { each: true })
+  user_ids: string[];
 }
