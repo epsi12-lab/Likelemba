@@ -3,6 +3,7 @@ import {
   Post,
   Get,
   Patch,
+  Put,
   Delete,
   Body,
   UseGuards,
@@ -20,6 +21,7 @@ import { TontinesService } from './tontines.service';
 import { CreateTontineDto } from './dto/create-tontine.dto';
 import {
   JoinTontineDto,
+  SetOrderDto,
   TransferAdminDto,
   UpdateTontineDto,
 } from './dto/tontine-actions.dto';
@@ -138,6 +140,16 @@ export class TontinesController {
       search: search?.trim() || undefined,
       year: year ? parseInt(year, 10) : undefined,
     });
+  }
+
+  /** Ordre de passage choisi par l'administrateur (ordre fixe, avant le démarrage). */
+  @Put(':id/order')
+  setOrder(
+    @Param('id', ParseUUIDPipe) id: string,
+    @Body() dto: SetOrderDto,
+    @CurrentUser() user: AuthUser,
+  ) {
+    return this.tontinesService.setOrder(id, user.userId, dto.user_ids);
   }
 
   @Get(':id')

@@ -11,6 +11,7 @@ import { InjectRepository } from '@nestjs/typeorm';
 import { Repository, In, IsNull, Not } from 'typeorm';
 import {
   MAX_GRACE_DAYS,
+  SelectionMethod,
   Tontine,
   TontineStatus,
 } from '../../common/entities/tontine.entity';
@@ -819,6 +820,76 @@ export class TontinesService {
       body: "L'administration de la tontine a été confiée à un autre membre.",
     });
     return { admin_id: targetUserId };
+  }
+
+  /**
+   * L'administrateur fixe l'ordre de passage avant le démarrage, en ordre
+   * fixe : la liste doit contenir chacun des autres membres une fois. Il
+   * garde le dernier tour, comme toujours en ordre fixe : celui qui organise
+   * reçoit après tout le monde. Renvoie le nouvel ordre de passage.
+   */
+  async setOrder(tontineId: string, adminId: string, userIds: string[]) {
+    const tontine = await this.tontineRepository.findOne({
+      where: { id: tontineId },
+    });
+    if (!tontine) throw new NotFoundException('Tontine introuvable');
+    const memberships = await this.membershipRepository.find({
+      where: { tontine_id: tontineId },
+    });
+    const admin = memberships.find((m) => m.user_id === adminId);
+    if (!admin || admin.role !== MembershipRole.ADMIN) {
+      throw new ForbiddenException(
+        "Seul l'administrateur organise l'ordre de passage.",
+      );
+    }
+    if (tontine.status !== TontineStatus.PENDING) {
+      throw new BadRequestException(
+        "L'ordre de passage ne se change plus une fois la tontine démarrée ; deux membres peuvent encore échanger leurs tours.",
+      );
+    }
+    if (tontine.selection_method !== SelectionMethod.FIXED) {
+      throw new BadRequestException(
+        "Cette tontine tire ses bénéficiaires au sort : il n'y a pas d'ordre à organiser.",
+      );
+    }
+    const others = memberships.filter((m) => m.role !== MembershipRole.ADMIN);
+    const byUser = new Map(others.map((m) => [m.user_id, m]));
+    if (
+      userIds.length !== others.length ||
+      userIds.some((id) => !byUser.has(id))
+    ) {
+      throw new BadRequestException(
+        "La liste doit contenir chacun des membres une fois, sans l'administrateur.",
+      );
+    }
+
+    await this.tontineRepository.manager.transaction(async (tx) => {
+      for (const [index, userId] of userIds.entries()) {
+        await tx.update(
+          Membership,
+          { id: byUser.get(userId)!.id },
+          { position: index + 1 },
+        );
+      }
+      await tx.update(
+        Membership,
+        { id: admin.id },
+        { position: userIds.length + 1 },
+      );
+    });
+    // Une demande d'échange en attente portait sur l'ancien ordre.
+    await this.swapRepository.update(
+      {
+        tontine_id: tontineId,
+        status: In([SwapStatus.PENDING_TARGET, SwapStatus.PENDING_ADMIN]),
+      },
+      { status: SwapStatus.CANCELLED },
+    );
+
+    const updated = await this.membershipRepository.find({
+      where: { tontine_id: tontineId },
+    });
+    return { rotation: computeRotation(updated, [], tontine.selection_method) };
   }
 
   async removeMember(
