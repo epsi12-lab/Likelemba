@@ -21,9 +21,9 @@ Source : [tarifs Supabase](https://supabase.com/pricing), consultés le 10/12/20
 | Mise en pause | après une semaine d'inactivité | jamais |
 | Sauvegardes automatiques | aucune | quotidiennes, conservées 7 jours |
 
-Décision : Free pour la recette et le test en famille, avec la sauvegarde
-manuelle décrite plus bas. Passage en Pro avant le lancement en RDC ou dès
-qu'un groupe hors famille utilise l'app.
+Décision : Free pour la recette et le pilote, avec la sauvegarde manuelle
+décrite plus bas. Passage en Pro avant l'ouverture au public ou le lancement
+en RDC.
 
 ## 2. Créer les deux projets
 
@@ -160,7 +160,7 @@ Les fichiers du stockage (preuves, photos) ne sont pas dans ce fichier : ils
 restent dans Supabase Storage, que cette sauvegarde ne couvre pas.
 
 Une restauration doit être testée au moins une fois sur `likelemba-recette`
-avant le test en famille.
+avant le lancement de l'équipe pilote.
 
 ## 7. Questions ouvertes
 

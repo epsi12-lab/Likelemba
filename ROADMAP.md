@@ -24,7 +24,7 @@ Comptes par téléphone et PIN, tontines, cycles, historique, export PDF, site v
 
 - Publier la version 0.1.0 (branche de release vers `main`, tag) après sauvegarde de la base ; compléter les variables de Render (`TRUST_PROXY`, `PHONE_VERIFICATION`, `NOTIFICATION_PROVIDER`).
 - Tester de bout en bout sur téléphone : photo de profil, preuves, notifications push, suppression du compte.
-- Pilote en famille entre la France, la Belgique et la RDC, avec le [guide des testeurs](./docs/testing/guide-testeurs.md).
+- Pilote avec une équipe de testeurs volontaires entre la France, la Belgique et la RDC, avec le [guide des testeurs](./docs/testing/guide-testeurs.md).
 - Faire relire les CGU et la politique de confidentialité par un juriste avant l'ouverture au public ; les mettre à jour si une société reprend l'édition de l'app.
 
 ## Publication sur les stores

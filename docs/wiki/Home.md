@@ -18,5 +18,5 @@ Likelemba est le registre de confiance des tontines : chaque membre déclare ses
 | API | NestJS, TypeORM, PostgreSQL |
 | Hébergement | API sur Render (Francfort), base et stockage Supabase (Paris) |
 | Notifications | Firebase Cloud Messaging |
-| Version en production | 0.1.0 (pilote en famille) |
+| Version en production | 0.1.0 (avant le pilote) |
 | Éditeur | Bruce Tumpa Madila |
