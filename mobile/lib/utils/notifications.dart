@@ -17,6 +17,7 @@ IconData notificationIcon(String? type) => switch (type) {
       'MEMBER_JOINED' || 'JOIN_REQUESTED' || 'JOIN_ACCEPTED' => Icons.person_add_alt,
       'JOIN_DECLINED' => Icons.person_off_outlined,
       'ADMIN_TRANSFERRED' => Icons.admin_panel_settings_outlined,
+      'SEASON_INVITED' || 'SEASON_ANSWERED' => Icons.autorenew,
       _ => Icons.notifications_none,
     };
 

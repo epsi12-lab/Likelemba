@@ -8,6 +8,7 @@ import {
   UpdateDateColumn,
   ManyToOne,
   JoinColumn,
+  Index,
 } from 'typeorm';
 import { User } from './user.entity';
 import { fromMinor } from '../money';
@@ -103,6 +104,22 @@ export class Tontine {
   /** Jours de tolérance après l'échéance avant qu'un versement soit en retard. */
   @Column({ type: 'smallint', default: MAX_GRACE_DAYS })
   grace_days: number;
+
+  /** Numéro de saison : 1 à la création, puis +1 à chaque relance. */
+  @Column({ type: 'smallint', default: 1 })
+  season: number;
+
+  /** Première saison de la série ; null pour une première saison. */
+  @Column({ type: 'uuid', nullable: true })
+  series_id: string | null;
+
+  /** Saison relancée ; une saison ne se relance qu'une fois. */
+  @Index('UQ_tontines_previous', {
+    unique: true,
+    where: '"previous_id" IS NOT NULL',
+  })
+  @Column({ type: 'uuid', nullable: true })
+  previous_id: string | null;
 
   @Column({ unique: true, nullable: true })
   invite_code: string;

@@ -12,6 +12,7 @@ import '../../utils/currency.dart';
 import 'cycle_board.dart';
 import 'members_section.dart';
 import 'tontine_statement.dart';
+import 'seasons_section.dart';
 import '../../utils/reliability.dart';
 import '../../widgets/member_avatar.dart';
 import '../../utils/links.dart';
@@ -71,6 +72,7 @@ class TontineDetailScreen extends ConsumerWidget {
             onRefresh: () async {
               ref.invalidate(tontineDetailsProvider(tontineId));
               ref.invalidate(joinRequestsProvider(tontineId));
+              ref.invalidate(seasonInvitationsProvider(tontineId));
               if (activeCycle != null) ref.invalidate(cycleBoardProvider(activeCycle['id'] as String));
             },
             child: SingleChildScrollView(
@@ -80,6 +82,7 @@ class TontineDetailScreen extends ConsumerWidget {
               children: [
                 // En-tête avec infos principales
                 _buildHeader(context, tontine),
+                PreviousSeasonLink(tontine: tontine),
 
                 // Tour en cours : cagnotte, versements de chacun, échéance
                 if (activeCycle != null)
@@ -91,6 +94,12 @@ class TontineDetailScreen extends ConsumerWidget {
                 // Demandes d'adhésion, à accepter ou refuser avant le démarrage
                 if (tontine['status'] == 'PENDING' && tontine['creator_id'] == userProfile?['id'])
                   JoinRequestsSection(tontineId: tontineId),
+
+                // Nouvelle saison : réponses des anciens membres
+                if (tontine['status'] == 'PENDING' &&
+                    tontine['creator_id'] == userProfile?['id'] &&
+                    ((tontine['season'] as num?)?.toInt() ?? 1) > 1)
+                  SeasonInvitationsSection(tontineId: tontineId),
 
                 // Échanges de tours en attente d'une réponse
                 SwapsSection(tontine: tontine),
@@ -158,7 +167,15 @@ class TontineDetailScreen extends ConsumerWidget {
             style: text.bodyMedium?.copyWith(color: colors.onHeader.withAlpha(210)),
           ),
           const SizedBox(height: 10),
-          StatusPill(label: label, tone: tone),
+          Wrap(
+            spacing: 8,
+            runSpacing: 6,
+            children: [
+              StatusPill(label: label, tone: tone),
+              if (((tontine['season'] as num?)?.toInt() ?? 1) > 1)
+                StatusPill(label: 'Saison ${tontine['season']}', tone: StatusTone.neutral),
+            ],
+          ),
           if (description != null && description.isNotEmpty) ...[
             const SizedBox(height: 12),
             Text(description, style: text.bodyMedium?.copyWith(color: colors.onHeader)),
@@ -184,16 +201,7 @@ class TontineDetailScreen extends ConsumerWidget {
     final current = cycles.length;
 
     if (tontine['status'] == 'COMPLETED') {
-      return const Padding(
-        padding: EdgeInsets.fromLTRB(16, 0, 16, 8),
-        child: Card(
-          child: ListTile(
-            leading: Icon(Icons.celebration_outlined),
-            title: Text('Tontine terminée'),
-            subtitle: Text('Chaque membre a reçu son tour. L’historique reste consultable.'),
-          ),
-        ),
-      );
+      return CompletedTontineCard(tontine: tontine);
     }
 
     if (tontine['status'] == 'PENDING' || total == 0) {
