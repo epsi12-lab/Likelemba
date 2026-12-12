@@ -597,11 +597,13 @@ class TontineSettingsSheet extends StatelessWidget {
                     ? 'Chaque membre a reçu son tour. L’historique reste consultable.'
                     : 'On ne rejoint plus une tontine une fois les tours lancés.'),
               ),
-            if (!pending)
+            // Réservé à l'administrateur : un document à l'en-tête de Likelemba
+            // qui recense les versements de chacun ne circule pas entre membres.
+            if (!pending && isCreator)
               ListTile(
                 leading: const Icon(Icons.picture_as_pdf_outlined),
                 title: const Text('Relevé PDF de la tontine'),
-                subtitle: const Text('Tous les tours et les versements de chacun'),
+                subtitle: const Text('Synthèse, tous les tours et les versements de chacun'),
                 onTap: () {
                   Navigator.pop(context);
                   exportTontineStatement(host, hostRef, tontine);

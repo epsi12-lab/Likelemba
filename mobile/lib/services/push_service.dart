@@ -149,6 +149,10 @@ class PushService {
     rootScaffoldMessengerKey.currentState?.showSnackBar(
       SnackBar(
         content: Text(title),
+        // Un bandeau avec bouton ne disparaît plus seul depuis Flutter 3.35 :
+        // la notification reste de toute façon dans le centre.
+        persist: false,
+        duration: const Duration(seconds: 5),
         action: message.data['tontine_id'] == null
             ? null
             : SnackBarAction(label: 'Voir', onPressed: () => _open(message)),

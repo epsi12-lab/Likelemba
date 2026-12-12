@@ -81,10 +81,12 @@ String statementPeriod({int? year, String search = ''}) {
 // ---------------------------------------------------------------------------
 
 class TontineStatementRow {
-  TontineStatementRow({required this.name, required this.status, this.paidOn, this.method});
+  TontineStatementRow({this.userId = '', required this.name, required this.status, this.paidOn, this.method});
+
+  final String userId;
+  final String name;
 
   /// Statut de la déclaration, ou 'MISSING' si rien n'a été déclaré.
-  final String name;
   final String status;
   final DateTime? paidOn;
   final String? method;
@@ -93,6 +95,7 @@ class TontineStatementRow {
 class TontineStatementRound {
   TontineStatementRound({
     required this.number,
+    this.beneficiaryId = '',
     required this.beneficiary,
     required this.start,
     required this.end,
@@ -110,6 +113,7 @@ class TontineStatementRound {
       final d = c['declaration'] as Map?;
       final refused = d?['status'] == 'REFUSED';
       rows.add(TontineStatementRow(
+        userId: (c['user_id'] as String?) ?? '',
         name: (c['full_name'] as String?) ?? 'Membre',
         // Un refus non remplacé laisse le versement à faire.
         status: d == null || refused ? 'MISSING' : (d['status'] as String? ?? 'MISSING'),
@@ -120,6 +124,7 @@ class TontineStatementRound {
     rows.sort((a, b) => a.name.toLowerCase().compareTo(b.name.toLowerCase()));
     return TontineStatementRound(
       number: (cycle['number'] as num?)?.toInt() ?? 0,
+      beneficiaryId: (cycle['beneficiary']?['id'] as String?) ?? '',
       beneficiary: (cycle['beneficiary']?['full_name'] as String?) ?? 'Bénéficiaire',
       start: parseApiDate(cycle['start_date']),
       end: parseApiDate(cycle['end_date']),
@@ -131,6 +136,7 @@ class TontineStatementRound {
   }
 
   final int number;
+  final String beneficiaryId;
   final String beneficiary;
   final DateTime? start;
   final DateTime? end;
@@ -166,6 +172,52 @@ class TontineStatementSummary {
       validated,
       validated * contribution,
       toPay,
+    );
+  }
+}
+
+/// Case du tableau de synthèse : un membre dans un tour.
+enum GridCell { receives, validated, pending, missing, none }
+
+/// Tableau de synthèse du relevé : les membres en lignes, dans l'ordre où ils
+/// ont reçu puis par nom, et les tours en colonnes.
+class TontineGrid {
+  TontineGrid._(this.members, this._cells, this.rounds);
+
+  /// (identifiant, nom) de chaque membre apparu dans au moins un tour.
+  final List<({String id, String name})> members;
+  final Map<String, Map<int, GridCell>> _cells;
+  final int rounds;
+
+  GridCell cell(String memberId, int round) => _cells[memberId]?[round] ?? GridCell.none;
+
+  static TontineGrid of(List<TontineStatementRound> rounds, int totalRounds) {
+    final names = <String, String>{};
+    final cells = <String, Map<int, GridCell>>{};
+    final receivedOrder = <String>[];
+    for (final r in rounds) {
+      if (r.beneficiaryId.isNotEmpty) {
+        names[r.beneficiaryId] = r.beneficiary;
+        receivedOrder.add(r.beneficiaryId);
+        (cells[r.beneficiaryId] ??= {})[r.number] = GridCell.receives;
+      }
+      for (final x in r.rows) {
+        final id = x.userId.isEmpty ? x.name : x.userId;
+        names[id] = x.name;
+        (cells[id] ??= {})[r.number] = switch (x.status) {
+          'VALIDATED' => GridCell.validated,
+          'MISSING' => GridCell.missing,
+          _ => GridCell.pending,
+        };
+      }
+    }
+    final others = names.keys.where((id) => !receivedOrder.contains(id)).toList()
+      ..sort((a, b) => names[a]!.toLowerCase().compareTo(names[b]!.toLowerCase()));
+    final order = [...receivedOrder.toSet(), ...others];
+    return TontineGrid._(
+      [for (final id in order) (id: id, name: names[id]!)],
+      cells,
+      totalRounds < rounds.length ? rounds.length : totalRounds,
     );
   }
 }

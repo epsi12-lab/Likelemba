@@ -10,10 +10,13 @@ Catégories : Ajouté, Modifié, Obsolète, Retiré, Corrigé, Sécurité.
 
 ### Ajouté
 
+- Relevé PDF de la tontine : page « Vue d'ensemble » avec les membres en lignes, les tours en colonnes et l'état de chaque versement (validé, en cours, non déclaré, bénéficiaire).
 - App : relevé PDF d'une tontine, pour chaque membre depuis les réglages : chaque tour avec son bénéficiaire, sa cagnotte et le versement de chacun, les totaux validés, les tours clôturés et ce qui reste à verser.
 
 ### Modifié
 
+- Relevé PDF de la tontine réservé à l'administrateur (document de référence en cas de litige, qui ne doit pas circuler entre membres).
+- App : le bandeau d'une notification reçue app ouverte disparaît seul après 5 secondes ; elle reste dans le centre de notifications.
 - App : ouvrir le centre de notifications vaut lecture ; le compteur de la cloche retombe à zéro, et les nouvelles restent signalées pendant la visite. Le bouton « Tout marquer comme lu » disparaît.
 
 ### Corrigé
