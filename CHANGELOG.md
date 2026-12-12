@@ -10,6 +10,7 @@ Catégories : Ajouté, Modifié, Obsolète, Retiré, Corrigé, Sécurité.
 
 ### Ajouté
 
+- Ordre de passage choisi par l'administrateur (`PUT /tontines/:id/order`) : en ordre fixe et avant le démarrage, il range les autres membres et garde le dernier tour ; les demandes d'échange en attente sont annulées. App : « Organiser l'ordre » dans la liste des membres, par glisser-déposer.
 - Relevé PDF de la tontine : page « Vue d'ensemble » avec les membres en lignes, les tours en colonnes et l'état de chaque versement (validé, en cours, non déclaré, bénéficiaire).
 - App : relevé PDF d'une tontine, pour chaque membre depuis les réglages : chaque tour avec son bénéficiaire, sa cagnotte et le versement de chacun, les totaux validés, les tours clôturés et ce qui reste à verser.
 

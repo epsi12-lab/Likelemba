@@ -476,6 +476,12 @@ class ApiService {
     await logout();
   }
 
+  /// Ordre de passage choisi par l'administrateur (ordre fixe, avant le démarrage) :
+  /// les autres membres, du premier au dernier tour.
+  Future<void> setOrder(String tontineId, List<String> userIds) async {
+    await _dio.put('/tontines/$tontineId/order', data: {'user_ids': userIds});
+  }
+
   /// L'administrateur confie son rôle à un autre membre (PIN requis).
   Future<void> transferAdmin(String tontineId, String userId, {required String pin}) async {
     await _dio.post('/tontines/$tontineId/transfer-admin', data: {'user_id': userId, 'pin': pin});
