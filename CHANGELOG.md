@@ -8,8 +8,17 @@ Catégories : Ajouté, Modifié, Obsolète, Retiré, Corrigé, Sécurité.
 
 ## [Non publié]
 
+### Sécurité
+
+- Analyse du code par Semgrep à chaque PR et chaque semaine (`semgrep.yml`), utilisable sur un dépôt privé ; CodeQL ne tourne plus que si le dépôt est public.
+- Base de données : l'API refuse de démarrer en production sans `DATABASE_SSL_CA` ; le mode TLS sans vérification du certificat est supprimé.
+- Back-office : l'étiquette d'authentification AES-GCM des secrets de double authentification doit faire 16 octets (une étiquette tronquée est refusée).
+- Actions GitHub épinglées par SHA de commit ; Dependabot attend 7 jours après la sortie d'une version avant de la proposer.
+- Contact sécurité publié sur le site dans `/.well-known/security.txt` (RFC 9116) ; `SECURITY.md` donne l'e-mail et le WhatsApp du support à la place du signalement privé GitHub, réservé aux dépôts publics.
+
 ### Documentation
 
+- Procédure de passage du dépôt en privé : `docs/operations/depot-prive.md`.
 - Décisions d'architecture rédigées dans `docs/adr/` (ADR 0001 à 0008 proposées, 0009 acceptée : back-office d'exploitation), avec un modèle et un index.
 
 ### Ajouté

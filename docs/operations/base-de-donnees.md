@@ -87,7 +87,8 @@ une erreur.
 
 Avec `DATABASE_SSL_CA`, le certificat et le nom d'hôte du serveur sont
 réellement vérifiés, ce qui équivaut au mode `verify-full` recommandé par
-Supabase.
+Supabase. Cette variable est obligatoire en production : sans elle, l'API
+refuse de démarrer, au lieu d'ouvrir une connexion chiffrée sans vérification.
 
 ## 5. Premier démarrage
 

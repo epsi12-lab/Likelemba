@@ -1,4 +1,8 @@
 # Analyse de sécurité du code (SAST) par GitHub CodeQL.
+# CodeQL n'est gratuit que sur un dépôt public : sur un dépôt privé (offre
+# GitHub Pro), le job se désactive tout seul et Semgrep (semgrep.yml) prend le
+# relais. Il se réactive si le dépôt redevient public ou passe sur une offre
+# qui inclut GitHub Code Security.
 name: CodeQL
 
 on:
@@ -11,16 +15,34 @@ on:
 
 permissions:
   contents: read
-  security-events: write
 
 jobs:
+  visibility:
+    name: Visibilité du dépôt
+    runs-on: ubuntu-latest
+    outputs:
+      public: ${{ steps.check.outputs.public }}
+    steps:
+      - id: check
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          private=$(gh api "repos/${GITHUB_REPOSITORY}" --jq .private)
+          if [ "$private" = "false" ]; then echo "public=true" >> "$GITHUB_OUTPUT"; else echo "public=false" >> "$GITHUB_OUTPUT"; fi
+          echo "Dépôt privé : $private"
+
   analyze:
     name: Analyse JavaScript / TypeScript
+    needs: visibility
+    if: needs.visibility.outputs.public == 'true'
     runs-on: ubuntu-latest
+    permissions:
+      contents: read
+      security-events: write
     steps:
-      - uses: actions/checkout@v4
-      - uses: github/codeql-action/init@v3
+      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4.4.0
+      - uses: github/codeql-action/init@bd1677e6543e453c6fa94c1e3b3227af5a7d69d6 # v3.39.6
         with:
           languages: javascript-typescript
           queries: security-extended
-      - uses: github/codeql-action/analyze@v3
+      - uses: github/codeql-action/analyze@bd1677e6543e453c6fa94c1e3b3227af5a7d69d6 # v3.39.6

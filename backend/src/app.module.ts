@@ -51,6 +51,10 @@ const paymentModules = () =>
     }),
     ServeStaticModule.forRoot({
       rootPath: join(__dirname, '..', 'public'),
+      // Les chemins commençant par un point sont refusés par défaut ; il faut
+      // les autoriser pour servir /.well-known/security.txt (RFC 9116).
+      // Le dossier public ne contient aucun autre fichier caché.
+      serveStaticOptions: { dotfiles: 'allow' },
     }),
     NotificationsModule,
     AuthModule,
