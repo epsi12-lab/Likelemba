@@ -90,4 +90,34 @@ void main() {
       expect(summary.toPay, 1);
     });
   });
+
+  test('synthèse : ordre de passage puis nom, une case par tour', () {
+    Map<String, dynamic> b(int n, String benId, String benName, List<Map<String, dynamic>> contributors, {bool closed = true}) => {
+          'cycle': {
+            'number': n,
+            'start_date': '2026-11-01',
+            'closed_at': closed ? '2026-11-30T17:00:00Z' : null,
+            'beneficiary': {'id': benId, 'full_name': benName},
+          },
+          'pot': '40',
+          'contributors': contributors,
+        };
+    Map<String, dynamic> c(String id, String name, String? status) => {
+          'user_id': id,
+          'full_name': name,
+          'declaration': status == null ? null : {'status': status, 'paid_on': '2026-11-05', 'method': 'CASH'},
+        };
+    final rounds = [
+      TontineStatementRound.fromBoard(b(1, 'm', 'Marie', [c('p', 'Paul', 'VALIDATED'), c('j', 'Jean', 'VALIDATED')])),
+      TontineStatementRound.fromBoard(b(2, 'p', 'Paul', [c('m', 'Marie', 'DECLARED'), c('j', 'Jean', null)], closed: false)),
+    ];
+    final grid = TontineGrid.of(rounds, 3);
+    expect(grid.rounds, 3);
+    expect(grid.members.map((m) => m.name), ['Marie', 'Paul', 'Jean']);
+    expect(grid.cell('m', 1), GridCell.receives);
+    expect(grid.cell('p', 1), GridCell.validated);
+    expect(grid.cell('m', 2), GridCell.pending);
+    expect(grid.cell('j', 2), GridCell.missing);
+    expect(grid.cell('j', 3), GridCell.none);
+  });
 }

@@ -318,6 +318,7 @@ class PdfService {
       svg: String.fromCharCodes((await rootBundle.load('assets/images/logo_full_white.svg')).buffer.asUint8List()),
     );
     final summary = TontineStatementSummary.of(rounds, contribution);
+    final grid = TontineGrid.of(rounds, totalRounds);
     final now = DateTime.now();
     final edited =
         'Édité le ${formatDayMonthYear(now)} à ${now.hour.toString().padLeft(2, '0')}:${now.minute.toString().padLeft(2, '0')}';
@@ -418,6 +419,90 @@ class PdfService {
         ),
       );
     }
+
+    // Synthèse : une case par membre et par tour.
+    const green = PdfColor.fromInt(0xFF2E7D4F);
+    const greenSoft = PdfColor.fromInt(0xFFD9EDDF);
+    const blueSoft = PdfColor.fromInt(0xFFDCE8F5);
+    const blue = PdfColor.fromInt(0xFF2F5E8C);
+    const orangeSoft = PdfColor.fromInt(0xFFFCE7C8);
+    const orange = PdfColor.fromInt(0xFFA85F00);
+
+    ({PdfColor bg, PdfColor fg, String text}) look(GridCell c) => switch (c) {
+          GridCell.receives => (bg: _gold, fg: PdfColors.white, text: 'R'),
+          GridCell.validated => (bg: greenSoft, fg: green, text: 'V'),
+          GridCell.pending => (bg: blueSoft, fg: blue, text: '?'),
+          GridCell.missing => (bg: orangeSoft, fg: orange, text: '!'),
+          GridCell.none => (bg: PdfColors.white, fg: _faded, text: ''),
+        };
+
+    pw.Widget box(GridCell c) {
+      final l = look(c);
+      return pw.Container(
+        height: 15,
+        margin: const pw.EdgeInsets.symmetric(horizontal: 1.5, vertical: 2),
+        alignment: pw.Alignment.center,
+        decoration: pw.BoxDecoration(
+          color: l.bg,
+          borderRadius: pw.BorderRadius.circular(4),
+          border: c == GridCell.none ? pw.Border.all(color: _line, width: 0.6) : null,
+        ),
+        child: pw.Text(l.text, style: style(bold, 8, l.fg)),
+      );
+    }
+
+    pw.Widget legendItem(GridCell c, String label) => pw.Row(mainAxisSize: pw.MainAxisSize.min, children: [
+          pw.SizedBox(width: 16, child: box(c)),
+          pw.SizedBox(width: 4),
+          pw.Text(label, style: style(regular, 8.5, _muted)),
+          pw.SizedBox(width: 12),
+        ]);
+
+    List<pw.Widget> synthesis() => [
+          pw.SizedBox(height: 22),
+          pw.Text('Vue d’ensemble', style: style(bold, 12)),
+          pw.SizedBox(height: 6),
+          pw.Wrap(children: [
+            legendItem(GridCell.receives, 'reçoit la cagnotte'),
+            legendItem(GridCell.validated, 'versement validé'),
+            legendItem(GridCell.pending, 'en cours de validation'),
+            legendItem(GridCell.missing, 'non déclaré'),
+            legendItem(GridCell.none, 'tour à venir'),
+          ]),
+          pw.SizedBox(height: 8),
+          pw.Table(
+            columnWidths: {
+              0: const pw.FixedColumnWidth(130),
+              for (var i = 1; i <= grid.rounds; i++) i: const pw.FlexColumnWidth(),
+            },
+            border: const pw.TableBorder(horizontalInside: pw.BorderSide(color: _line, width: 0.5)),
+            children: [
+              pw.TableRow(
+                decoration: const pw.BoxDecoration(border: pw.Border(bottom: pw.BorderSide(color: _ink, width: 0.8))),
+                children: [
+                  pw.Padding(
+                    padding: const pw.EdgeInsets.only(bottom: 4),
+                    child: pw.Text('MEMBRE · TOUR', style: style(semiBold, 7.5, _muted)),
+                  ),
+                  for (var i = 1; i <= grid.rounds; i++)
+                    pw.Center(child: pw.Text('$i', style: style(semiBold, 8, _muted))),
+                ],
+              ),
+              for (final m in grid.members)
+                pw.TableRow(
+                  verticalAlignment: pw.TableCellVerticalAlignment.middle,
+                  children: [
+                    pw.Padding(
+                      padding: const pw.EdgeInsets.only(right: 6),
+                      child: pw.Text(m.name, maxLines: 1, style: style(medium, 9)),
+                    ),
+                    for (var i = 1; i <= grid.rounds; i++) box(grid.cell(m.id, i)),
+                  ],
+                ),
+            ],
+          ),
+          pw.SizedBox(height: 6),
+        ];
 
     pw.Widget firstPageHeader() => pw.Column(
           crossAxisAlignment: pw.CrossAxisAlignment.stretch,
@@ -522,6 +607,12 @@ class PdfService {
             pw.Padding(
               padding: const pw.EdgeInsets.symmetric(vertical: 24),
               child: pw.Text('Aucun tour pour le moment.', style: style(regular, 11, _muted)),
+            ),
+          if (rounds.isNotEmpty) ...synthesis(),
+          if (rounds.isNotEmpty)
+            pw.Padding(
+              padding: const pw.EdgeInsets.only(top: 14),
+              child: pw.Text('Détail des tours', style: style(bold, 12)),
             ),
           for (final r in rounds) ...[
             roundHeader(r),
