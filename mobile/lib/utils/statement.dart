@@ -75,3 +75,97 @@ String statementPeriod({int? year, String search = ''}) {
   final base = year == null ? 'Tout l’historique' : 'Année $year';
   return search.trim().isEmpty ? base : '$base · « ${search.trim()} »';
 }
+
+// ---------------------------------------------------------------------------
+// Relevé d'une tontine : tous les tours, et le versement de chaque membre
+// ---------------------------------------------------------------------------
+
+class TontineStatementRow {
+  TontineStatementRow({required this.name, required this.status, this.paidOn, this.method});
+
+  /// Statut de la déclaration, ou 'MISSING' si rien n'a été déclaré.
+  final String name;
+  final String status;
+  final DateTime? paidOn;
+  final String? method;
+}
+
+class TontineStatementRound {
+  TontineStatementRound({
+    required this.number,
+    required this.beneficiary,
+    required this.start,
+    required this.end,
+    required this.closed,
+    required this.receiptConfirmed,
+    required this.pot,
+    required this.rows,
+  });
+
+  /// Tour tel que décrit par le tableau du tour (`GET /cycles/:id/board`).
+  factory TontineStatementRound.fromBoard(Map board) {
+    final cycle = Map<String, dynamic>.from(board['cycle'] as Map);
+    final rows = <TontineStatementRow>[];
+    for (final c in (board['contributors'] as List? ?? const []).cast<Map>()) {
+      final d = c['declaration'] as Map?;
+      final refused = d?['status'] == 'REFUSED';
+      rows.add(TontineStatementRow(
+        name: (c['full_name'] as String?) ?? 'Membre',
+        // Un refus non remplacé laisse le versement à faire.
+        status: d == null || refused ? 'MISSING' : (d['status'] as String? ?? 'MISSING'),
+        paidOn: d == null || refused ? null : parseApiDate(d['paid_on']),
+        method: d == null || refused ? null : paymentMethodLabel(d['method'] as String?).split(' (').first,
+      ));
+    }
+    rows.sort((a, b) => a.name.toLowerCase().compareTo(b.name.toLowerCase()));
+    return TontineStatementRound(
+      number: (cycle['number'] as num?)?.toInt() ?? 0,
+      beneficiary: (cycle['beneficiary']?['full_name'] as String?) ?? 'Bénéficiaire',
+      start: parseApiDate(cycle['start_date']),
+      end: parseApiDate(cycle['end_date']),
+      closed: cycle['closed_at'] != null,
+      receiptConfirmed: cycle['receipt_confirmed_at'] != null,
+      pot: double.tryParse('${board['pot'] ?? ''}') ?? 0,
+      rows: rows,
+    );
+  }
+
+  final int number;
+  final String beneficiary;
+  final DateTime? start;
+  final DateTime? end;
+  final bool closed;
+  final bool receiptConfirmed;
+  final double pot;
+  final List<TontineStatementRow> rows;
+
+  int get validated => rows.where((r) => r.status == 'VALIDATED').length;
+}
+
+class TontineStatementSummary {
+  TontineStatementSummary._(this.closedRounds, this.validatedCount, this.validatedAmount, this.toPay);
+
+  final int closedRounds;
+  final int validatedCount;
+
+  /// Somme des versements validés, dans la devise de la tontine.
+  final double validatedAmount;
+
+  /// Versements encore à faire dans les tours non clôturés.
+  final int toPay;
+
+  static TontineStatementSummary of(List<TontineStatementRound> rounds, double contribution) {
+    var validated = 0;
+    var toPay = 0;
+    for (final r in rounds) {
+      validated += r.validated;
+      if (!r.closed) toPay += r.rows.where((x) => x.status == 'MISSING').length;
+    }
+    return TontineStatementSummary._(
+      rounds.where((r) => r.closed).length,
+      validated,
+      validated * contribution,
+      toPay,
+    );
+  }
+}
