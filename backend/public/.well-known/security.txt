@@ -1,0 +1,5 @@
+Contact: mailto:likelemba.rdc@gmail.com
+Contact: https://wa.me/33749199894
+Expires: 2027-12-31T23:00:00.000Z
+Preferred-Languages: fr, en
+Canonical: https://likelemba-7au3.onrender.com/.well-known/security.txt

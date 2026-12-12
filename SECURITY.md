@@ -4,8 +4,11 @@
 
 Ne publiez jamais une faille dans un ticket, une pull request ou un message public.
 
-Utilisez le signalement privé de GitHub :
-[Report a vulnerability](https://github.com/epsi12-lab/Likelemba/security/advisories/new).
+Écrivez à likelemba.rdc@gmail.com avec « Sécurité » dans l'objet, ou
+contactez le support sur WhatsApp au +33 7 49 19 98 94 pour convenir d'un
+échange. Le site publie les mêmes coordonnées dans
+[`/.well-known/security.txt`](https://likelemba-7au3.onrender.com/.well-known/security.txt)
+(RFC 9116).
 
 Merci d'indiquer la partie concernée (API, application mobile, site), les
 étapes pour reproduire et l'impact estimé. N'accédez pas aux données d'autres

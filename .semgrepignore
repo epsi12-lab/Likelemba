@@ -1,0 +1,9 @@
+# Fichiers ignorés par Semgrep (voir .github/workflows/semgrep.yml).
+node_modules/
+dist/
+build/
+coverage/
+mobile/build/
+mobile/.dart_tool/
+backend/public/fonts/
+*.min.js

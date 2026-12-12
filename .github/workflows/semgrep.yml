@@ -1,0 +1,47 @@
+# Analyse de sécurité du code (SAST) par Semgrep, en ligne de commande.
+# Fonctionne sur un dépôt public comme privé, sans compte Semgrep : les règles
+# publiques sont téléchargées depuis le registre, aucune donnée n'est envoyée
+# (--metrics=off). Le job échoue si une règle trouve un problème ; les
+# résultats sont dans le journal du job et dans l'artefact semgrep-resultats.
+name: Semgrep
+
+on:
+  pull_request:
+    branches: [develop, main]
+  push:
+    branches: [develop, main]
+  schedule:
+    - cron: '41 3 * * 1'
+
+permissions:
+  contents: read
+
+jobs:
+  semgrep:
+    name: Analyse Semgrep
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.12'
+      - name: Installer Semgrep
+        run: pip install semgrep==1.189.0
+      - name: Analyser
+        run: >-
+          semgrep scan
+          --config p/typescript
+          --config p/javascript
+          --config p/nodejs
+          --config p/owasp-top-ten
+          --config p/github-actions
+          --metrics=off
+          --error
+          --json-output=semgrep.json
+      - name: Conserver les résultats
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: semgrep-resultats
+          path: semgrep.json
+          retention-days: 30
