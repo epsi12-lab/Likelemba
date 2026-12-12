@@ -265,6 +265,45 @@ export class AuthService {
   }
 
   // ---------------------------------------------------------------------
+  // Actions du support (back-office, ADR-0009)
+  // ---------------------------------------------------------------------
+
+  /**
+   * Code de réinitialisation remis par le support, après vérification que la
+   * demande vient du numéro du compte. Même code et même écran que la
+   * réinitialisation par SMS ; aucun envoi, le code est renvoyé une fois au
+   * membre de l'équipe. Remplace tout code précédent.
+   */
+  async issueSupportResetCode(
+    userId: string,
+  ): Promise<{ code: string; expires_at: Date }> {
+    const user = await this.userRepository.findOne({
+      where: { id: userId },
+      select: [...AUTH_COLUMNS, 'deleted_at'],
+    });
+    if (!user || user.deleted_at) {
+      throw new BadRequestException('Compte introuvable ou supprimé');
+    }
+    const code = randomInt(0, 1_000_000).toString().padStart(6, '0');
+    const now = Date.now();
+    user.otp_hash = await bcrypt.hash(code, await bcrypt.genSalt());
+    user.otp_purpose = OtpPurpose.RESET_PIN;
+    user.otp_expires_at = new Date(now + this.config.otpTtlMinutes * 60_000);
+    user.otp_attempts = 0;
+    user.otp_sent_at = new Date(now);
+    await this.userRepository.save(user);
+    return { code, expires_at: user.otp_expires_at };
+  }
+
+  /** Lève le blocage après des échecs de PIN, sans toucher au PIN. */
+  async unlockAccount(userId: string): Promise<void> {
+    await this.userRepository.update(
+      { id: userId },
+      { pin_attempts: 0, lock_until: null },
+    );
+  }
+
+  // ---------------------------------------------------------------------
   // Mécanique interne
   // ---------------------------------------------------------------------
 

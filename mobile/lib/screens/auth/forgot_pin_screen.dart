@@ -14,6 +14,10 @@ class ForgotPinScreen extends ConsumerStatefulWidget {
   ConsumerState<ForgotPinScreen> createState() => _ForgotPinScreenState();
 }
 
+/// Envoi du code par SMS. Désactivé tant que la vérification des numéros
+/// n'est pas en service : pendant le pilote, le code vient du support.
+const bool kSmsPinResetEnabled = false;
+
 class _ForgotPinScreenState extends ConsumerState<ForgotPinScreen> {
   final _formKey = GlobalKey<FormState>();
   final _phone = PhoneInputController();
@@ -23,6 +27,12 @@ class _ForgotPinScreenState extends ConsumerState<ForgotPinScreen> {
   void dispose() {
     _phone.dispose();
     super.dispose();
+  }
+
+  /// Le membre a reçu un code du support : il passe directement à la saisie.
+  void _haveSupportCode() {
+    if (!_formKey.currentState!.validate()) return;
+    context.pushNamed('reset-pin', extra: _phone.e164);
   }
 
   Future<void> _handleRequestOtp() async {
@@ -69,21 +79,29 @@ class _ForgotPinScreenState extends ConsumerState<ForgotPinScreen> {
           child: Column(
             crossAxisAlignment: CrossAxisAlignment.stretch,
             children: [
-              const Text(
-                'Entrez votre numéro de téléphone pour recevoir un code de réinitialisation.',
-                style: TextStyle(fontSize: 16),
-              ),
-              const SizedBox(height: 32),
-              PhoneInput(controller: _phone),
-              const SizedBox(height: 24),
-              ElevatedButton(
-                onPressed: _isLoading ? null : _handleRequestOtp,
-                child: _isLoading
-                    ? const SizedBox(height: 20, width: 20, child: CircularProgressIndicator(strokeWidth: 2))
-                    : const Text('Envoyer le code'),
+              Text(
+                kSmsPinResetEnabled
+                    ? 'Entrez votre numéro de téléphone pour recevoir un code de réinitialisation.'
+                    : 'Écrivez au support depuis le numéro de votre compte : nous vous renverrons un code '
+                        'sur le même fil. Saisissez ensuite votre numéro ici, puis le code.',
+                style: Theme.of(context).textTheme.bodyLarge,
               ),
               const SizedBox(height: 24),
               const SupportHint(),
+              const SizedBox(height: 24),
+              PhoneInput(controller: _phone),
+              const SizedBox(height: 24),
+              if (kSmsPinResetEnabled) ...[
+                FilledButton(
+                  onPressed: _isLoading ? null : _handleRequestOtp,
+                  child: _isLoading
+                      ? const SizedBox(height: 20, width: 20, child: CircularProgressIndicator(strokeWidth: 2))
+                      : const Text('Recevoir un code par SMS'),
+                ),
+                const SizedBox(height: 8),
+                OutlinedButton(onPressed: _haveSupportCode, child: const Text('J’ai un code du support')),
+              ] else
+                FilledButton(onPressed: _haveSupportCode, child: const Text('J’ai un code du support')),
             ],
           ),
         ),
@@ -161,8 +179,15 @@ class _ResetPinScreenState extends ConsumerState<ResetPinScreen> {
             crossAxisAlignment: CrossAxisAlignment.stretch,
             children: [
               Text(
-                'Code envoyé au ${widget.phoneNumber}',
+                'Compte ${widget.phoneNumber}',
                 style: const TextStyle(fontWeight: FontWeight.bold),
+                textAlign: TextAlign.center,
+              ),
+              const SizedBox(height: 4),
+              Text(
+                'Saisissez le code à 6 chiffres reçu du support, puis choisissez un nouveau PIN. '
+                'Le code ne sert qu’une fois et expire au bout de quelques minutes.',
+                style: Theme.of(context).textTheme.bodySmall,
                 textAlign: TextAlign.center,
               ),
               const SizedBox(height: 24),
@@ -171,7 +196,7 @@ class _ResetPinScreenState extends ConsumerState<ResetPinScreen> {
                 keyboardType: TextInputType.number,
                 maxLength: 6,
                 decoration: const InputDecoration(
-                  labelText: 'Code de vérification (OTP)',
+                  labelText: 'Code reçu (6 chiffres)',
                   prefixIcon: Icon(Icons.security),
                   counterText: '',
                 ),
@@ -234,9 +259,20 @@ class _ResetPinScreenState extends ConsumerState<ResetPinScreen> {
 class SupportHint extends StatelessWidget {
   const SupportHint({super.key});
 
+  /// Message prérempli : la demande part du numéro du compte, seule preuve
+  /// acceptée par le support tant que les numéros ne sont pas vérifiés.
+  static String get _whatsAppUrl {
+    final digits = SiteLinks.supportPhone.replaceAll(RegExp(r'[^0-9]'), '');
+    final text = Uri.encodeComponent(
+      'Bonjour, j’ai oublié mon code PIN Likelemba. Je vous écris depuis le numéro de mon compte.',
+    );
+    return 'https://wa.me/$digits?text=$text';
+  }
+
   @override
   Widget build(BuildContext context) {
     final scheme = Theme.of(context).colorScheme;
+    final text = Theme.of(context).textTheme;
     return Container(
       padding: const EdgeInsets.all(14),
       decoration: BoxDecoration(
@@ -246,18 +282,23 @@ class SupportHint extends StatelessWidget {
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.start,
         children: [
-          Text('Vous ne recevez pas de code ?', style: Theme.of(context).textTheme.titleSmall),
+          Text('Contacter le support', style: text.titleSmall),
           const SizedBox(height: 4),
           Text(
-            'Écrivez-nous depuis votre adresse habituelle en indiquant votre numéro. '
-            'Nous ne vous demanderons jamais votre code PIN.',
-            style: Theme.of(context).textTheme.bodySmall?.copyWith(color: scheme.onSurfaceVariant),
+            'Écrivez-nous sur WhatsApp depuis le numéro de votre compte : c’est ainsi que nous vérifions '
+            'que la demande vient bien de vous. Nous ne vous demanderons jamais votre code PIN.',
+            style: text.bodySmall?.copyWith(color: scheme.onSurfaceVariant),
           ),
-          TextButton.icon(
+          const SizedBox(height: 8),
+          FilledButton.tonalIcon(
+            onPressed: () => openLink(context, _whatsAppUrl),
+            icon: const Icon(Icons.chat_outlined),
+            label: const Text('Écrire sur WhatsApp'),
+          ),
+          TextButton(
             style: TextButton.styleFrom(padding: EdgeInsets.zero),
-            onPressed: () => openLink(context, 'mailto:${SiteLinks.supportEmail}?subject=Code%20PIN%20oubli%C3%A9'),
-            icon: const Icon(Icons.mail_outline),
-            label: const Text(SiteLinks.supportEmail),
+            onPressed: () => openLink(context, 'sms:${SiteLinks.supportPhone}'),
+            child: Text('Pas de WhatsApp ? SMS au ${SiteLinks.supportPhoneLabel}'),
           ),
         ],
       ),

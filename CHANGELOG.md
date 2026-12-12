@@ -14,6 +14,17 @@ Catégories : Ajouté, Modifié, Obsolète, Retiré, Corrigé, Sécurité.
 
 ### Ajouté
 
+- Back-office d'exploitation (ADR-0009), premier palier, à l'adresse `/backoffice/` : comptes d'équipe créés en ligne de commande (`npm run staff:create`, mot de passe saisi sans affichage), mot de passe et double authentification TOTP (secret chiffré AES-256-GCM avec `BACKOFFICE_ENCRYPTION_KEY`), sessions de 30 minutes, blocage après 5 échecs. Indicateurs, recherche d'un compte par numéro complet, déblocage, code de réinitialisation du PIN (demande reçue du numéro du compte, à confirmer), vue en lecture seule d'une tontine, journal des actions avec motif (rôle administrateur). Numéros toujours masqués. Migration `Backoffice`.
+- App : « Code PIN oublié » mène au support par WhatsApp depuis le numéro du compte, puis à la saisie du code reçu (« J'ai un code du support ») ; l'envoi par SMS reste désactivé jusqu'à la vérification des numéros.
+
+### Modifié
+
+- Politique de confidentialité : accès de l'équipe aux données pour le support, tracé et limité.
+- Numéro du support (téléphone et WhatsApp) : +33 7 49 19 98 94, dans l'app et sur le site.
+- Site : pied de page refait en colonnes verticales (Likelemba, Légal, Contact avec lien WhatsApp), précédé pendant la phase pilote d'un bandeau « Rejoindre le pilote » ; ce bandeau sera retiré à l'ouverture au public.
+
+### Ajouté
+
 - Saisons : l'administrateur d'une tontine terminée la relance (`POST /tontines/:id/relaunch`). La saison suivante est une nouvelle tontine reliée à la précédente (`season`, `series_id`, `previous_id`), avec les mêmes réglages modifiables avant le démarrage et un nouveau code ; une saison ne se relance qu'une fois. Chaque membre resté jusqu'au bout reçoit une invitation et répond « Je participe » ou « Je ne participe pas » (`GET /tontines/season-invitations/mine`, `POST /tontines/season-invitations/:id/accept|decline`) ; il reprend son rang en ordre fixe. Sans réponse au démarrage, l'invitation expire. L'administrateur suit les réponses (`GET /tontines/:id/season-invitations`) ; `GET /tontines/:id` indique les saisons voisines et si la relance est possible. App : « Relancer une nouvelle saison », invitations sur l'accueil, pastille « Saison N », lien vers l'historique de la saison précédente.
 - Ordre de passage choisi par l'administrateur (`PUT /tontines/:id/order`) : en ordre fixe et avant le démarrage, il range les autres membres et garde le dernier tour ; les demandes d'échange en attente sont annulées. App : « Organiser l'ordre » dans la liste des membres, par glisser-déposer.
 - Relevé PDF de la tontine : page « Vue d'ensemble » avec les membres en lignes, les tours en colonnes et l'état de chaque versement (validé, en cours, non déclaré, bénéficiaire).
