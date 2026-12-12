@@ -21,6 +21,7 @@ Catégories : Ajouté, Modifié, Obsolète, Retiré, Corrigé, Sécurité.
 
 - Politique de confidentialité : accès de l'équipe aux données pour le support, tracé et limité.
 - Numéro du support (téléphone et WhatsApp) : +33 7 49 19 98 94, dans l'app et sur le site.
+- Site : pied de page refait en colonnes verticales (Likelemba, Légal, Contact avec lien WhatsApp), précédé pendant la phase pilote d'un bandeau « Rejoindre le pilote » ; ce bandeau sera retiré à l'ouverture au public.
 
 ### Ajouté
 
