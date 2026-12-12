@@ -1,0 +1,49 @@
+# Publie docs/wiki/ dans le wiki GitHub du dépôt. Le wiki ne se modifie pas
+# à la main : on change les pages dans docs/wiki/ par PR, et ce workflow les
+# recopie à chaque fusion dans develop.
+name: Wiki
+
+on:
+  push:
+    branches: [develop]
+    paths:
+      - 'docs/wiki/**'
+      - '.github/workflows/wiki.yml'
+  workflow_dispatch:
+
+concurrency:
+  group: wiki
+  cancel-in-progress: true
+
+permissions:
+  contents: write # pousser dans le dépôt du wiki avec le jeton du workflow
+
+jobs:
+  publish:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          path: repo
+
+      - uses: actions/checkout@v4
+        with:
+          repository: ${{ github.repository }}.wiki
+          path: wiki
+
+      - name: Recopier les pages
+        run: |
+          rsync -a --delete --exclude '.git' --exclude 'README.md' repo/docs/wiki/ wiki/
+
+      - name: Publier
+        working-directory: wiki
+        run: |
+          if [ -z "$(git status --porcelain)" ]; then
+            echo "Wiki déjà à jour."
+            exit 0
+          fi
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git add -A
+          git commit -m "Wiki depuis ${GITHUB_REPOSITORY}@${GITHUB_SHA::7}"
+          git push
