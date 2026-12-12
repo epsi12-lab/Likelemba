@@ -1,6 +1,6 @@
 # ADR-0009 : Back-office d'exploitation séparé de l'app
 
-- Statut : Proposée, à discuter
+- Statut : Acceptée
 - Date : 2026-12-12
 - Décideur : Bruce Tumpa Madila
 

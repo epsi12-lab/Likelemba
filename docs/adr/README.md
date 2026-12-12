@@ -12,7 +12,7 @@ Chaque fichier consigne une décision importante : son contexte, la décision, s
 | [0006](0006-mode-declaratif.md) | Mode déclaratif : Likelemba ne détient pas l'argent | Proposée, déjà appliquée |
 | [0007](0007-nestjs-typeorm.md) | API NestJS et TypeORM | Proposée, déjà appliquée |
 | [0008](0008-ia-rag.md) | IA : modèle existant, RAG et outils aux droits limités | Proposée, à construire |
-| [0009](0009-back-office.md) | Back-office d'exploitation séparé de l'app | Proposée, à discuter |
+| [0009](0009-back-office.md) | Back-office d'exploitation séparé de l'app | Acceptée |
 
 Statuts : Proposée, Acceptée, Rejetée, Remplacée. « Déjà appliquée » signale qu'une décision proposée correspond au code actuel et n'attend qu'une validation formelle.
 

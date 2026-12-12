@@ -122,7 +122,7 @@ Un post-mortem suit tout hotfix lié à un incident visible des utilisateurs.
 | Local | n'importe laquelle | PostgreSQL via `backend/docker-compose.yml` | Développement |
 | CI | PR, `develop`, `main` | PostgreSQL éphémère de GitHub Actions | Tests automatiques |
 | Recette | `develop` | Projet Supabase `likelemba-recette` | Essais avant publication |
-| Production | `main` (tag) | Projet Supabase `likelemba-prod` | Test en famille, puis utilisateurs |
+| Production | `main` (tag) | Projet Supabase `likelemba-prod` | Équipe pilote, puis utilisateurs |
 
 Procédure de mise en place de la base : [docs/operations/base-de-donnees.md](docs/operations/base-de-donnees.md).
 

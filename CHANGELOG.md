@@ -10,7 +10,7 @@ Catégories : Ajouté, Modifié, Obsolète, Retiré, Corrigé, Sécurité.
 
 ### Documentation
 
-- Décisions d'architecture rédigées dans `docs/adr/` (ADR 0001 à 0008, et 0009 : back-office d'exploitation, à discuter), avec un modèle et un index.
+- Décisions d'architecture rédigées dans `docs/adr/` (ADR 0001 à 0008 proposées, 0009 acceptée : back-office d'exploitation), avec un modèle et un index.
 
 ### Ajouté
 
