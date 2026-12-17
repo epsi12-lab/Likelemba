@@ -51,7 +51,7 @@ dependencies:
 
   # Loading & Feedback
   flutter_spinkit: ^5.2.0
-  fluttertoast: ^9.0.0
+  fluttertoast: ^10.0.3
 
 dev_dependencies:
   flutter_test:
