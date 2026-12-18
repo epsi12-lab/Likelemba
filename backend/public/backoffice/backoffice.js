@@ -72,7 +72,7 @@
     $('#who').hidden = !session;
     if (!session) return;
     $('#who').textContent = `${session.staff.full_name} · ${session.staff.role === 'ADMIN' ? 'administrateur' : 'support'}`;
-    $('#tab-audit').hidden = session.staff.role !== 'ADMIN';
+    $('#tab-button-audit').hidden = session.staff.role !== 'ADMIN';
     openTab('stats');
   }
 

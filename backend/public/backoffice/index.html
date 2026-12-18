@@ -27,12 +27,12 @@
       </form>
     </section>
 
-    <section id="app" hidden>
+    <div id="app" hidden>
       <nav class="tabs">
         <button data-tab="stats" class="active">Tableau de bord</button>
         <button data-tab="users">Comptes</button>
         <button data-tab="tontines">Tontines</button>
-        <button data-tab="audit" id="tab-audit" hidden>Journal</button>
+        <button data-tab="audit" id="tab-button-audit" hidden>Journal</button>
       </nav>
 
       <div id="tab-stats" class="tab">
@@ -59,7 +59,7 @@
       <div id="tab-audit" class="tab" hidden>
         <div id="audit"></div>
       </div>
-    </section>
+    </div>
   </main>
 
   <dialog id="reset-dialog">
